@@ -18,6 +18,7 @@ import { sampleSkills } from '../../data/skills';
 import { loadSkillCatalog } from '../../domain/skillCatalog';
 import { advanceSkillTiming, beginSkillCast, type SkillTimingState } from '../../domain/skillTiming';
 import { dashPlayer } from '../systems/dodgeDash';
+import { moveEnemyToward } from '../systems/enemyChase';
 import type { Skill } from '../../domain/skillCatalog';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
@@ -121,6 +122,7 @@ export class BattleScene extends Phaser.Scene {
       this.playerHitWindow.invulnerableMs = 250;
     }
     this.dodgeWasDown = dodgeDown;
+    if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable);
     const pointer = this.input.activePointer;
     const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
     if (direction && this.aimMarker) {
