@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 021 필드 상태 스냅샷 완료. 다음 작업은 Day 022 물 애니메이션. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 022 물 애니메이션 완료. 다음 작업은 Day 023 환경 파티클. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -25,6 +25,8 @@
 | 020 | 완료(임시 접촉 이벤트) | `src/game/systems/encounterContact.ts`, `src/game/systems/encounterContact.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 48/48 통과; 첫 실행에서 테스트 모형의 `setDepth` 반환 오류로 1개 실패 후 수정·재실행 통과. `npm run build` 통과 | Chrome에서 몬스터 접촉 메시지 확인. 재접촉 1500ms 유예·만료, Scene 이벤트 전달을 자동 검증 | BattleContext 및 전투 전환은 Day 026. Vite 청크 경고 |
 
 | 021 | 완료 | `src/domain/fieldSnapshot.ts`, `src/domain/fieldSnapshot.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 49/49 통과; `npm run build` 통과 | 접촉 경계에서 버전 1 스냅샷의 맵·위치·방향·몬스터 위치·재접촉 유예를 생성해 브리지 이벤트에 전달하는 경로와 손상·미지원 버전 거부를 자동 확인. 브라우저 스냅샷 복원은 미검증 | 전투 후 복원은 Day 044, 영속 저장은 Day 104~109 범위. Vite 청크 경고 |
+
+| 022 | 완료 | `public/assets/tiles/field-tiles.svg`, Tiled 맵 2개, `src/game/systems/waterAnimation.ts`, `src/game/systems/waterAnimation.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 `npm run test`는 기존 충돌 레이어 모형이 새 물 레이어를 빠뜨려 1개 실패, 수정 후 51/51 통과; `npm run build` 통과 | Chrome에서 맵·NPC·접촉·재시작 회귀 확인. 물 타일의 300ms 프레임 전환과 누락 레이어 오류를 자동 검증. 물의 실제 프레임별 시각 비교는 미검증 | 임시 2프레임 타일, Vite 청크 경고 |
 
 ## Day 016~020 주차 검수 (2026-12-01)
 

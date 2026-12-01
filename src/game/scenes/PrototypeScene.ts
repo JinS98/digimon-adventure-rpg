@@ -7,12 +7,15 @@ import { movePlayer } from '../systems/playerMovement';
 import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
 import { findEncounter } from '../systems/encounterContact';
 import { createFieldSnapshot } from '../../domain/fieldSnapshot';
+import { advanceWaterAnimation, type WaterAnimationState } from '../systems/waterAnimation';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
   private spawn = { x: 320, y: 180 };
   private actor: Phaser.GameObjects.Sprite | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private waterLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private npcs: Array<{ roleId: string; x: number; y: number }> = [];
   private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
@@ -39,7 +42,7 @@ export class PrototypeScene extends Phaser.Scene {
   preload(): void {
     this.load.tilemapTiledJSON('sample-field', 'assets/maps/sample-field.json');
     this.load.tilemapTiledJSON('sample-grove', 'assets/maps/sample-grove.json');
-    this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 64, height: 32 });
+    this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 128, height: 32 });
     this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
   }
 
@@ -52,6 +55,9 @@ export class PrototypeScene extends Phaser.Scene {
     if (!tiles || !map.createLayer('ground', tiles)) {
       throw new Error('Sample field map is missing the ground layer or tileset');
     }
+    this.waterLayer = map.createLayer('water', tiles);
+    if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
+    this.waterState = { elapsed: 0, frame: 2 };
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     const foreground = map.getObjectLayer('foreground');
@@ -124,6 +130,9 @@ export class PrototypeScene extends Phaser.Scene {
     if (!actor || !input) return;
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
+    if (advanceWaterAnimation(this.waterState, delta)) {
+      this.waterLayer?.replaceByIndex(this.waterState.frame === 2 ? 3 : 2, this.waterState.frame);
+    }
     actor.setDepth(actor.y + 14);
     if (movement.x || movement.y) {
       this.facing = Math.abs(movement.x) > Math.abs(movement.y)
@@ -211,6 +220,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.monsters = [];
     this.actor = null;
     this.collisionLayer = null;
+    this.waterLayer = null;
     this.exits = [];
     this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);

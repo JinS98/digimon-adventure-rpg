@@ -43,7 +43,7 @@ vi.mock('phaser', () => {
       heightInPixels: 640,
       getObjectLayer: () => ({ objects: [{ x: 425, y: 210, width: 24, height: 40 }] }),
       addTilesetImage: () => ({}),
-      createLayer: () => ({ getTileAtWorldXY: () => null }),
+      createLayer: () => ({ getTileAtWorldXY: () => null, replaceByIndex: vi.fn() }),
     }) };
     input: { keyboard: {
       addKey: (code: number) => { isDown: boolean };
@@ -158,7 +158,7 @@ describe('PrototypeScene lifecycle', () => {
       widthInPixels: 960, heightInPixels: 640,
       getObjectLayer: () => ({ objects: [] }),
       addTilesetImage: () => ({}),
-      createLayer: (name?: string) => name === 'ground' ? {} : null,
+      createLayer: (name?: string) => name === 'collision' ? null : {},
     });
     expect(() => scene.create()).toThrow('missing the collision layer');
   });
@@ -262,6 +262,13 @@ describe('PrototypeScene lifecycle', () => {
     const existing = view.make.tilemap;
     view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'monsters' ? null : { objects: [] } });
     expect(() => scene.create()).toThrow('missing the monsters layer');
+  });
+  it('reports a missing water layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), createLayer: (name?: string) => name === 'water' ? null : {} });
+    expect(() => scene.create()).toThrow('missing the water layer');
   });
   it('emits monster contact once per cooldown window', () => {
     const bridge = new GameBridge();
