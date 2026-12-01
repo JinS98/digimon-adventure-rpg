@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="64" viewBox="0 0 48 64" shape-rendering="crispEdges">
+  <title>Original temporary explorer silhouette</title>
+  <rect x="10" y="54" width="28" height="8" fill="#26343a"/>
+  <rect x="12" y="48" width="11" height="12" fill="#342f39"/>
+  <rect x="27" y="47" width="11" height="13" fill="#342f39"/>
+  <rect x="14" y="43" width="10" height="12" fill="#43505b"/>
+  <rect x="27" y="42" width="10" height="12" fill="#43505b"/>
+  <rect x="8" y="22" width="31" height="27" fill="#26343a"/>
+  <rect x="11" y="25" width="25" height="21" fill="#cd8b3e"/>
+  <rect x="12" y="26" width="8" height="17" fill="#f3b658"/>
+  <rect x="27" y="30" width="8" height="15" fill="#a96a34"/>
+  <rect x="18" y="28" width="11" height="15" fill="#cd8b3e"/>
+  <rect x="3" y="28" width="8" height="16" fill="#26343a"/>
+  <rect x="5" y="29" width="5" height="12" fill="#e4b37c"/>
+  <rect x="39" y="27" width="6" height="16" fill="#26343a"/>
+  <rect x="40" y="30" width="4" height="10" fill="#b8875b"/>
+  <rect x="10" y="8" width="27" height="19" fill="#4b3a37"/>
+  <rect x="13" y="5" width="21" height="10" fill="#4b3a37"/>
+  <rect x="13" y="14" width="23" height="13" fill="#e4b37c"/>
+  <rect x="26" y="16" width="10" height="11" fill="#b8875b"/>
+  <rect x="11" y="10" width="9" height="9" fill="#4b3a37"/>
+  <rect x="15" y="7" width="13" height="3" fill="#6b5147"/>
+  <rect x="18" y="20" width="2" height="2" fill="#26343a"/>
+  <rect x="29" y="20" width="2" height="2" fill="#26343a"/>
+  <rect x="19" y="26" width="12" height="4" fill="#26343a"/>
+  <rect x="21" y="27" width="8" height="4" fill="#f3b658"/>
+</svg>

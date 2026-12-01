@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>임시 아트 샘플 검수</title>
+    <style>
+      body { margin: 0; padding: 32px; background: #172329; color: #eff1e9; font: 16px system-ui, sans-serif; }
+      h1 { margin-top: 0; }
+      .samples { display: flex; flex-wrap: wrap; gap: 24px; }
+      figure { margin: 0; padding: 20px; min-width: 320px; background: #24343a; border: 1px solid #4c6266; }
+      .preview { display: flex; align-items: end; gap: 24px; min-height: 280px; }
+      .preview img { image-rendering: pixelated; }
+      .tile-large { width: 192px; height: 192px; }
+      .tile-repeat { width: 192px; height: 192px; background: url('assets/samples/grass-tile-32.svg') repeat 0 0 / 64px 64px; image-rendering: pixelated; }
+      .actor-large { width: 192px; height: 256px; }
+      .composite { width: 192px; height: 256px; background: url('assets/samples/grass-tile-32.svg') repeat 0 0 / 64px 64px; image-rendering: pixelated; }
+      .checker { background: conic-gradient(#cbd0c5 25%, #edf0e8 0 50%, #cbd0c5 0 75%, #edf0e8 0) 0 0 / 16px 16px; }
+      figcaption { margin-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>아트 기준 임시 샘플</h1>
+    <p>원작 리소스가 아닌 프로젝트 자체 제작 검수용 그래픽입니다. 게임에 연결된 정식 에셋은 아닙니다.</p>
+    <div class="samples">
+      <figure>
+        <div class="preview">
+          <img src="assets/samples/grass-tile-32.svg" width="32" height="32" alt="32픽셀 잔디 타일 원본" />
+          <img class="tile-large" src="assets/samples/grass-tile-32.svg" alt="잔디 타일 6배 확대" />
+        </div>
+        <figcaption>잔디 타일 · 32×32 · 1배 / 6배</figcaption>
+      </figure>
+      <figure>
+        <div class="preview checker">
+          <img src="assets/samples/explorer-48x64.svg" width="48" height="64" alt="48×64 탐험가 원본" />
+          <img class="actor-large" src="assets/samples/explorer-48x64.svg" alt="탐험가 4배 확대" />
+        </div>
+        <figcaption>오리지널 탐험가 실루엣 · 48×64 · 1배 / 4배</figcaption>
+      </figure>
+      <figure>
+        <div class="preview"><div class="tile-repeat" aria-label="잔디 타일 3×3 반복 검수"></div></div>
+        <figcaption>잔디 타일 · 3×3 반복 · 2배</figcaption>
+      </figure>
+      <figure>
+        <div class="preview"><div class="composite"><img class="actor-large" src="assets/samples/explorer-48x64.svg" alt="잔디 타일 위의 탐험가" /></div></div>
+        <figcaption>잔디 타일 위 탐험가 · 4배</figcaption>
+      </figure>
+    </div>
+  </body>
+</html>
