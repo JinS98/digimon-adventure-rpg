@@ -11,7 +11,7 @@ export default function App() {
   return (
     <main>
       <h1>Digital Adventure RPG</h1>
-      <p>개발용 이동 테스트 · 정식 그래픽 미포함</p>
+      <p>전투·성장 시제품 · 임시 그래픽 사용</p>
       <label>
         난이도{' '}
         <select
@@ -29,7 +29,7 @@ export default function App() {
       <GameHost />
       <KeyBindings />
       <SettingsPersistenceStatus />
-      <p>WASD 또는 방향키로 이동 · 난이도는 아직 전투에 연결되지 않음</p>
+      <p>이동 WASD/방향키 · 공격 마우스 좌/우 · 스킬 Q/E/R · 회피 Space · 진화 F · 퇴화 G</p>
     </main>
   );
 }

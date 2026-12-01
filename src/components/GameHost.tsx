@@ -9,6 +9,7 @@ import { battleRewards } from '../data/battleRewards';
 import { levelForExperience } from '../domain/experience';
 import { loadProgress, saveProgress } from '../storage/progressStorage';
 import { unlockEligibleForm } from '../domain/progressData';
+import { switchForm, skillsForForm } from '../domain/formSwitch';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -32,6 +33,7 @@ export function GameHost() {
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
   const [battleResult, setBattleResult] = useState<'victory' | 'defeat' | null>(null);
+  const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -49,6 +51,8 @@ export function GameHost() {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
+        bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
+          formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
         setStatus('battle');
         setBattleResult(null);
         setNpcMessage(`${event.encounterId} 전투 시작`);
@@ -75,10 +79,24 @@ export function GameHost() {
             const newForm = unlocked !== progress;
             progress = unlocked;
             saveProgress(window.localStorage, progress);
+            setProgressView(progress);
             setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
               + (newForm ? ' · 그레이몬 해금' : ''));
           } else setNpcMessage('승리 · 이미 받은 보상');
         } else setNpcMessage('패배');
+        return;
+      }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'form-request') {
+        const target = event.action === 'evolve' ? 'greymon' : 'agumon';
+        try {
+          const next = switchForm(progress, target);
+          if (next === progress) return;
+          progress = next;
+          saveProgress(window.localStorage, progress);
+          setProgressView(progress);
+          bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: target });
+          setNpcMessage(`${target === 'greymon' ? '그레이몬' : '아구몬'} 형태 · Q ${skillsForForm(target)[0]}`);
+        } catch { setNpcMessage('아직 해금되지 않은 형태입니다.'); }
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-left') {
@@ -139,6 +157,7 @@ export function GameHost() {
       <div className="game" ref={parentRef} />
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
+      <p>성장: Lv{levelForExperience(progressView.experience)} · XP {progressView.experience} · 형태 {progressView.player.currentForm}</p>
       {status === 'battle' && <button type="button" onClick={() => bridgeRef.current?.sendCommand({
         type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: battleResult ? 'return' : 'flee',
       })}>{battleResult ? '필드 복귀' : '도주'}</button>}

@@ -24,9 +24,10 @@ import type { Skill } from '../../domain/skillCatalog';
 import { phaseForHealth, type BossPhase } from '../../domain/bossPhase';
 import { decideBattleOutcome, type BattleOutcome } from '../../domain/battleOutcome';
 import { statsForLevel } from '../../domain/levelStats';
+import { skillsForForm } from '../../domain/formSwitch';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
-const skillIds: Record<SkillAction, string> = {
+const baseSkillIds: Record<SkillAction, string> = {
   skillOne: 'ember-burst', skillTwo: 'guard-break', skillThree: 'rapid-shot',
 };
 
@@ -50,9 +51,12 @@ export class BattleScene extends Phaser.Scene {
   private playerDefense = 2;
   private outcome: BattleOutcome | null = null;
   private skillCatalog: ReadonlyMap<string, Skill> = new Map();
+  private equippedSkills: Record<SkillAction, string> = { ...baseSkillIds };
   private skillTiming: SkillTimingState = { cooldowns: new Map(), casting: null };
   private skillKeys: Partial<Record<SkillAction, Phaser.Input.Keyboard.Key>> = {};
   private skillWasDown: Partial<Record<SkillAction, boolean>> = {};
+  private formKeys: Partial<Record<'evolve' | 'devolve', Phaser.Input.Keyboard.Key>> = {};
+  private formWasDown: Partial<Record<'evolve' | 'devolve', boolean>> = {};
   private dodgeKey: Phaser.Input.Keyboard.Key | null = null;
   private dodgeWasDown = false;
   private dodgeCooldownMs = 0;
@@ -79,6 +83,7 @@ export class BattleScene extends Phaser.Scene {
   create(): void {
     if (!this.context) throw new Error('Battle scene is missing its context');
     this.skillCatalog = loadSkillCatalog(sampleSkills);
+    this.equippedSkills = { ...baseSkillIds };
     this.skillTiming = { cooldowns: new Map(), casting: null };
     this.dodgeCooldownMs = 0;
     this.playerHitWindow = { invulnerableMs: 0 };
@@ -123,6 +128,13 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type === 'set-battle-form' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
+        const [one, two, three] = skillsForForm(command.formId);
+        this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
+        this.skillTiming = { cooldowns: new Map(), casting: null };
+        this.player?.setFillStyle(command.formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
+        return;
+      }
       if (command.type === 'set-battle-level' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
         const stats = statsForLevel(command.level);
         this.playerHealth = { current: stats.maxHp, max: stats.maxHp };
@@ -242,16 +254,23 @@ export class BattleScene extends Phaser.Scene {
       this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
         skillId: completedSkill, phase: 'resolved' });
     }
-    for (const action of Object.keys(skillIds) as SkillAction[]) {
+    for (const action of Object.keys(baseSkillIds) as SkillAction[]) {
       const down = this.skillKeys[action]?.isDown ?? false;
       if (down && !this.skillWasDown[action]) {
-        const skill = this.skillCatalog.get(skillIds[action]);
+        const skill = this.skillCatalog.get(this.equippedSkills[action]);
         if (skill && beginSkillCast(this.skillTiming, skill)) {
           this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
             skillId: skill.id, phase: 'casting' });
         }
       }
       this.skillWasDown[action] = down;
+    }
+    for (const action of ['evolve', 'devolve'] as const) {
+      const down = this.formKeys[action]?.isDown ?? false;
+      if (down && !this.formWasDown[action]) {
+        this.bridge.emitEvent({ type: 'form-request', sceneId: BATTLE_SCENE_ID, action });
+      }
+      this.formWasDown[action] = down;
     }
   }
 
@@ -284,13 +303,22 @@ export class BattleScene extends Phaser.Scene {
 
   private bindSkillKeys(): void {
     for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
+    for (const key of Object.values(this.formKeys)) this.input.keyboard?.removeKey(key, true, true);
     if (this.dodgeKey) this.input.keyboard?.removeKey(this.dodgeKey, true, true);
     this.skillKeys = {};
     this.skillWasDown = {};
-    for (const action of Object.keys(skillIds) as SkillAction[]) {
+    this.formKeys = {};
+    this.formWasDown = {};
+    for (const action of Object.keys(baseSkillIds) as SkillAction[]) {
       const binding = this.bindings[action].find((entry) => entry.device === 'keyboard');
       if (binding && this.input.keyboard) {
         this.skillKeys[action] = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[binding.key]);
+      }
+    }
+    for (const action of ['evolve', 'devolve'] as const) {
+      const binding = this.bindings[action].find((entry) => entry.device === 'keyboard');
+      if (binding && this.input.keyboard) {
+        this.formKeys[action] = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[binding.key]);
       }
     }
     const dodgeBinding = this.bindings.dodge.find((entry) => entry.device === 'keyboard');
@@ -304,10 +332,13 @@ export class BattleScene extends Phaser.Scene {
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
     for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
+    for (const key of Object.values(this.formKeys)) this.input.keyboard?.removeKey(key, true, true);
     if (this.dodgeKey) this.input.keyboard?.removeKey(this.dodgeKey, true, true);
     this.dodgeKey = null;
     this.skillKeys = {};
     this.skillWasDown = {};
+    this.formKeys = {};
+    this.formWasDown = {};
     this.skillTiming = { cooldowns: new Map(), casting: null };
     this.movementInput = null;
     this.player = null;

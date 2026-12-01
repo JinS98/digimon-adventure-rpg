@@ -118,7 +118,7 @@ vi.mock('phaser', () => {
     default: {
       Scene,
       Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82, SPACE: 32,
+      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82, F: 70, G: 71, SPACE: 32,
         UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
       Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
     },
@@ -496,6 +496,17 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   scene.create();
   const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void };
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
+  bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
+  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 108/108');
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
+  expect(view.rectangles[3].setFillStyle).toHaveBeenCalledWith(0xe36e46);
+  view.addedKeys.find((key) => key.code === 70)!.isDown = true;
+  scene.update(0, 16);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'form-request', sceneId: BATTLE_SCENE_ID, action: 'evolve' });
+  view.addedKeys.find((key) => key.code === 81)!.isDown = true;
+  scene.update(0, 16);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
+    skillId: 'mega-claw', phase: 'casting' });
   view.applyEnemyDamage(50);
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 2 });
   view.applyEnemyDamage(50);

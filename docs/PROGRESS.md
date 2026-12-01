@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 049 진화 해금 저장 모델 완료. 다음 작업은 Day 050 형태 전환 및 스킬 교체. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 050 형태 전환 및 스킬 교체 완료. 다음 작업은 Day 051 에너지와 퇴화(사용자 요청 범위 밖). 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -72,6 +72,13 @@
 | 047 | 완료 | `src/domain/levelStats.ts`, `src/domain/levelStats.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 75/75 통과; `npm run build` 통과 | Lv1·Lv2 HP/공격/방어 수치와 상한 외 입력 자동 검증. 다음 전투 시작 시 레벨 능력치 반영 코드 연결, 실화면은 최종 검수 예정 | 성장 능력치 수치는 샘플 밸런스, Vite 청크 경고 |
 | 048 | 완료(샘플 사건) | `src/data/evolutions.ts`, `src/domain/evolutionCondition.ts`, `src/domain/evolutionCondition.test.ts`, `docs/PROGRESS.md` | `npm run test` 76/76 통과; `npm run build` 통과 | 용기 역할·문장, Lv2, roamer-defeated 플래그의 충족·미충족과 플레이어/NPC 주체 구분 자동 검증 | 실제 프로필 선택·스토리 이벤트는 후속 Day. 현재 아구몬 경로 임시 프로필, Vite 청크 경고 |
 | 049 | 완료(시제품 로컬 저장) | `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/storage/progressStorage.ts`, `src/storage/progressStorage.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 `npm run build`는 unknown 타입 오류로 실패, 수정 후 `npm run test` 78/78·`npm run build` 통과 | Chrome에서 승리 후 경험치 +25·Lv2·그레이몬 해금 표시와 필드 복귀 확인. 저장 손상·v0→v1 이행·중복 동료 거부 자동 검증 | 브라우저 새로고침 후 해금 지속은 Day 050 실화면 검수 예정. 시제품 localStorage 사용, 정식 저장 슬롯은 후속 Day. Vite 청크 경고 |
+| 050 | 완료(시제품) | `src/data/forms.ts`, `src/data/evolutions.ts`, `src/data/skills.ts`, `src/domain/formSwitch.ts`, `src/domain/formSwitch.test.ts`, `src/domain/skillCatalog.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `src/App.tsx`, `docs/MANUAL-TEST-CHECKLIST.md`, `README.md`, `docs/PROGRESS.md` | 첫 `npm run test`는 신규 스킬 목록 기대값으로 1개 실패, 수정 후 79/79 통과; `npm run build` 통과 | Chrome에서 일반 몬스터 승리·Lv2·그레이몬 해금, 재진입 F/G 전환, Q mega-claw, 새로고침 후 XP·형태 보존, 보스 진입·1페이즈, 일반 전투 패배·필드 복귀 확인. 브라우저 예외 0건 | 보스 2·3페이즈·승리의 실화면 조작은 미검증(자동 테스트 통과). 에너지·퇴화 비용·정식 진화 연출은 Day 051~052. 임시 그래픽, Vite 청크 경고 |
+
+## Day 046~050 주차 검수 (2026-12-02)
+
+- 각 Day에서 `npm run test`와 `npm run build`를 실행했다. 최종 39파일 79/79 통과, 프로덕션 빌드 성공. Day 049 타입 오류와 Day 050 스킬 목록 테스트 실패는 수정 후 재실행했다.
+- Chrome 헤드리스에서 첫 승리 보상·Lv2 해금, 다음 전투 F/G 전환과 Q 스킬 변경, 새로고침 후 XP·형태 복원, 보스 진입·1페이즈, 일반 전투 패배·복귀를 확인했다. 브라우저 예외는 없었다.
+- 사용자가 직접 조작할 체크리스트는 [Day 050 플레이 검수](MANUAL-TEST-CHECKLIST.md)에 기록했다. 보스 후반 페이즈·승리, 여러 난이도, 실제 모니터의 픽셀 선명도는 직접 검증하지 못했다.
 
 ## Day 041~045 주차 검수 (2026-12-02)
 

@@ -1,4 +1,6 @@
 # Digital Adventure RPG
+
+[Day 050까지 직접 플레이 검수 체크리스트](docs/MANUAL-TEST-CHECKLIST.md)
 개인용 2D 픽셀 액션 RPG 개발 스타터. 원작 IP 에셋은 포함하지 않는다.
 
 ## 실행
