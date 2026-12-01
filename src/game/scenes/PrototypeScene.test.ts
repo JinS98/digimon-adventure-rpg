@@ -31,6 +31,7 @@ vi.mock('phaser', () => {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
     rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }> = [];
+    texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
@@ -88,7 +89,11 @@ vi.mock('phaser', () => {
         this.actors.push(actor);
         return actor;
       },
-      text: () => ({ setText: vi.fn() }),
+      text: () => {
+        const value = { setText: vi.fn() };
+        this.texts.push(value);
+        return value;
+      },
     };
   }
 
@@ -124,6 +129,7 @@ import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings'
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
   rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>;
+  texts: Array<{ setText: ReturnType<typeof vi.fn> }>;
   ellipses: Array<{ x: number; y: number; depth: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
@@ -437,6 +443,7 @@ it('starts a battle scene from a validated context', () => {
   view.input.activePointer.pressed = true;
   scene.update(0, 16);
   expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
+  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('ENEMY HP 34/42');
   view.input.activePointer.pressed = false;
   view.input.activePointer.rightPressed = true;
   scene.update(0, 50);
