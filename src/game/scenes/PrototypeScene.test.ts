@@ -482,3 +482,31 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 16);
   expect(player.x).toBe(stoppedX);
 });
+
+it('advances boss phases, resolves victory once, and returns to the field', () => {
+  const bridge = new GameBridge();
+  const onEvent = vi.fn();
+  bridge.onEvent(onEvent);
+  const scene = new BattleScene(bridge, createDefaultBindings());
+  scene.init({ schemaVersion: 1, arenaId: 'sample-arena', encounterId: 'boss-001',
+    enemyIds: ['guardian'], difficulty: 'normal', field: {
+      schemaVersion: 1, mapId: 'sample-grove', position: { x: 700, y: 430 }, facing: 'right',
+      monsterPositions: {}, encounterCooldowns: {},
+    } });
+  scene.create();
+  const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void };
+  expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
+  view.applyEnemyDamage(50);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 2 });
+  view.applyEnemyDamage(50);
+  view.applyEnemyDamage(50);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 3 });
+  view.applyEnemyDamage(50);
+  view.applyEnemyDamage(50);
+  expect(onEvent.mock.calls.filter(([event]) => event.type === 'battle-ended')).toEqual([
+    [{ type: 'battle-ended', sceneId: BATTLE_SCENE_ID, encounterId: 'boss-001', outcome: 'victory' }],
+  ]);
+  bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return' });
+  expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
+  expect(view.scene.resume).toHaveBeenCalledWith(PROTOTYPE_SCENE_ID);
+});
