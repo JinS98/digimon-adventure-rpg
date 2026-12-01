@@ -6,10 +6,13 @@ import type { BindingMap } from '../../domain/keyBindings';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer } from '../systems/playerMovement';
 import { isArenaPositionWalkable } from '../../domain/arena';
+import { calculateAimDirection, type AimDirection } from '../systems/battleAim';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
   private player: Phaser.GameObjects.Rectangle | null = null;
+  private aimMarker: Phaser.GameObjects.Rectangle | null = null;
+  private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
@@ -34,6 +37,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
     this.add.rectangle(460, 180, 24, 28, 0xc17864);
+    this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
@@ -49,6 +53,13 @@ export class BattleScene extends Phaser.Scene {
     if (!this.player || !this.movementInput) return;
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
       { width: sampleArena.width, height: sampleArena.height });
+    const pointer = this.input.activePointer;
+    const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
+    if (direction && this.aimMarker) {
+      this.aimDirection = direction;
+      this.aimMarker.x = pointer.worldX;
+      this.aimMarker.y = pointer.worldY;
+    }
   }
 
   private clearReferences(): void {
@@ -57,6 +68,7 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput?.dispose();
     this.movementInput = null;
     this.player = null;
+    this.aimMarker = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
   }

@@ -48,10 +48,11 @@ vi.mock('phaser', () => {
       addTilesetImage: () => ({}),
       createLayer: () => ({ getTileAtWorldXY: () => null, replaceByIndex: vi.fn() }),
     }) };
-    input: { keyboard: {
+    input: { activePointer: { worldX: number; worldY: number }; keyboard: {
       addKey: (code: number) => { isDown: boolean };
       removeKey: (key: { code: number; isDown: boolean }) => void;
     } | null } = {
+      activePointer: { worldX: 460, worldY: 180 },
       keyboard: {
         addKey: (code: number) => {
           const key = { code, isDown: false };
@@ -128,7 +129,7 @@ type TestSceneView = {
   restartData: unknown;
   scene: { pause: ReturnType<typeof vi.fn>; launch: ReturnType<typeof vi.fn> };
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
-  input: { keyboard: unknown };
+  input: { keyboard: unknown; activePointer: { worldX: number; worldY: number } };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
@@ -424,6 +425,10 @@ it('starts a battle scene from a validated context', () => {
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 16);
   expect(player.x).toBeGreaterThan(180);
+  view.input.activePointer.worldX = 300;
+  view.input.activePointer.worldY = 200;
+  scene.update(0, 16);
+  expect(view.rectangles[5]).toMatchObject({ x: 300, y: 200 });
   view.events.emit('shutdown');
   expect(view.removedCodes).toContain(68);
   const stoppedX = player.x;
