@@ -1,18 +1,10 @@
-import { useEffect, useRef } from 'react';
-import { createGame } from './game/createGame';
+import { GameHost } from './components/GameHost';
 import { difficultyProfiles, isDifficulty } from './domain/difficulty';
 import { useSettings } from './state/settings';
 
 export default function App() {
-  const host = useRef<HTMLDivElement>(null);
   const difficulty = useSettings((state) => state.difficulty);
   const setDifficulty = useSettings((state) => state.setDifficulty);
-
-  useEffect(() => {
-    if (!host.current) return;
-    const game = createGame(host.current);
-    return () => game.destroy(true);
-  }, []);
 
   return (
     <main>
@@ -32,7 +24,7 @@ export default function App() {
           ))}
         </select>
       </label>
-      <div className="game" ref={host} />
+      <GameHost />
       <p>WASD 또는 방향키로 이동 · 난이도는 아직 전투에 연결되지 않음</p>
     </main>
   );

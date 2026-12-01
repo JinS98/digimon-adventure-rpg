@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
 
 type MovementKeys = Record<
   'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT',
@@ -8,9 +9,10 @@ type MovementKeys = Record<
 export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Rectangle | null = null;
   private keys: MovementKeys | null = null;
+  private unsubscribeCommand: (() => void) | null = null;
 
-  constructor() {
-    super('Prototype');
+  constructor(private readonly bridge: GameBridge) {
+    super(PROTOTYPE_SCENE_ID);
   }
 
   create(): void {
@@ -21,10 +23,13 @@ export class PrototypeScene extends Phaser.Scene {
     this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
       .setStrokeStyle(2, 0x684c2d);
     this.keys = this.createMovementKeys();
+    this.unsubscribeCommand?.();
+    this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
     this.add.text(12, 12, 'PLACEHOLDER / WASD', {
       fontSize: '14px',
       color: '#ffffff',
     });
+    this.bridge.emitEvent({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
   }
 
   update(_time: number, delta: number): void {
@@ -71,10 +76,19 @@ export class PrototypeScene extends Phaser.Scene {
     };
   }
 
+  private handleCommand(command: GameCommand): void {
+    if (command.type === 'restart-scene' && command.sceneId === PROTOTYPE_SCENE_ID) {
+      this.scene.restart();
+    }
+  }
+
   private clearSceneReferences(): void {
+    this.unsubscribeCommand?.();
+    this.unsubscribeCommand = null;
     this.actor = null;
     this.keys = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
+    this.bridge.emitEvent({ type: 'scene-stopped', sceneId: PROTOTYPE_SCENE_ID });
   }
 }

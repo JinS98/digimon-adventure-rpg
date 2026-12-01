@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react';
+import type Phaser from 'phaser';
+import { createGame } from '../game/createGame';
+import { GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
+
+type HostStatus = 'starting' | 'ready' | 'stopped' | 'error';
+
+const statusLabels: Record<HostStatus, string> = {
+  starting: '시제품 시작 중',
+  ready: '시제품 준비 완료',
+  stopped: '시제품 종료됨',
+  error: '시제품을 시작할 수 없음',
+};
+
+export function GameHost() {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const bridgeRef = useRef<GameBridge | null>(null);
+  const [status, setStatus] = useState<HostStatus>('starting');
+
+  useEffect(() => {
+    const parent = parentRef.current;
+    if (!parent) return;
+
+    const bridge = new GameBridge();
+    bridgeRef.current = bridge;
+    let game: Phaser.Game | null = null;
+    let cancelled = false;
+
+    const unsubscribe = bridge.onEvent((event) => {
+      if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
+      setStatus(event.type === 'scene-ready' ? 'ready' : 'stopped');
+    });
+
+    // StrictMode immediately tears down its first effect; avoid booting that Game.
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        game = createGame(parent, bridge);
+      } catch (error) {
+        console.error('Failed to start the Phaser prototype', error);
+        setStatus('error');
+        bridge.dispose();
+        bridgeRef.current = null;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      bridge.dispose();
+      if (bridgeRef.current === bridge) bridgeRef.current = null;
+      game?.destroy(true);
+    };
+  }, []);
+
+  return (
+    <section aria-label="게임 시제품">
+      <div className="game" ref={parentRef} />
+      <p role="status">{statusLabels[status]}</p>
+      <button
+        type="button"
+        disabled={status !== 'ready'}
+        onClick={() => bridgeRef.current?.sendCommand({
+          type: 'restart-scene',
+          sceneId: PROTOTYPE_SCENE_ID,
+        })}
+      >
+        시제품 다시 시작
+      </button>
+    </section>
+  );
+}

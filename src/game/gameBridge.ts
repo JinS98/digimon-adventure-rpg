@@ -1,0 +1,44 @@
+export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
+
+export type GameEvent =
+  | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
+  | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID };
+
+export type GameCommand = { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID };
+
+type EventListener = (event: GameEvent) => void;
+type CommandListener = (command: GameCommand) => void;
+
+export class GameBridge {
+  private readonly eventListeners = new Set<EventListener>();
+  private readonly commandListeners = new Set<CommandListener>();
+  private disposed = false;
+
+  onEvent(listener: EventListener): () => void {
+    if (this.disposed) return () => {};
+    this.eventListeners.add(listener);
+    return () => this.eventListeners.delete(listener);
+  }
+
+  onCommand(listener: CommandListener): () => void {
+    if (this.disposed) return () => {};
+    this.commandListeners.add(listener);
+    return () => this.commandListeners.delete(listener);
+  }
+
+  emitEvent(event: GameEvent): void {
+    if (this.disposed) return;
+    for (const listener of this.eventListeners) listener(event);
+  }
+
+  sendCommand(command: GameCommand): void {
+    if (this.disposed) return;
+    for (const listener of this.commandListeners) listener(command);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.eventListeners.clear();
+    this.commandListeners.clear();
+  }
+}

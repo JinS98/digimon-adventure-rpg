@@ -1,11 +1,20 @@
 # 진행 기록
-현재: Day 003 Phaser Scene 수명주기 완료. Day 004는 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 004 React 게임 호스트 및 이벤트 브리지 완료. Day 005는 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
 | 001 | 완료 | `package.json`, `package-lock.json`, `README.md`, `docs/00-overview.md`, `docs/01-architecture.md`, `docs/03-story.md`, `docs/04-data.md`, `docs/05-roadmap.md`, 관련 `docs/days/day-*.md` 45개, `docs/PROGRESS.md` | `npx tsc --noEmit` 통과; `npm run test` 2/2 통과; `npm run build` 통과; 최종 설치 감사 취약점 0건 | 개발 서버 `127.0.0.1:5173` 시작 및 HTTP 200 확인; `--strictPort` 중복 포트 실패 재현. 브라우저 화면·이동은 미검증 | 빌드 청크 크기 경고, 브라우저 접근 호스트 불가 |
 | 002 | 완료 | `src/App.tsx`, `src/domain/difficulty.ts`, `src/domain/difficulty.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `docs/01-architecture.md`, `README.md`, `docs/PROGRESS.md` | `npm run test` 4/4 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저 화면·WASD 이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 003 | 완료 | `AGENTS.md`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-003.md`, `docs/PROGRESS.md` | `npm run test` 6/6 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저의 Scene 재시작·이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+| 004 | 완료 | `src/components/GameHost.tsx`, `src/App.tsx`, `src/game/gameBridge.ts`, `src/game/gameBridge.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-004.md`, `docs/PROGRESS.md` | `npm run test` 8/8 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 및 게임 호스트 모듈 HTTP 200 확인. 화면·버튼 직접 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+
+## Day 004 상세 기록 (2026-12-01)
+- 선행 확인: Day 003은 테스트 6/6·빌드 통과 상태로 `a226077`을 `main`에 push했다. 브라우저 통합 검증은 계속 미검증이다.
+- 구현: `GameHost` 컴포넌트가 Phaser 부모 요소와 게임 인스턴스를 소유하고 Scene 상태·개발용 재시작 버튼을 표시한다. React `StrictMode`의 즉시 정리 경로에서는 예약된 게임 생성을 취소한다. 순수 TS `GameBridge`가 `Prototype` Scene의 시작·종료 이벤트와 재시작 명령을 전달하며, 호스트와 Scene이 각자 구독을 정리한다. 프레임마다 Zustand를 갱신하지 않는다. 콘텐츠 ID·저장 데이터·에셋은 추가하지 않았다.
+- 자동 검증: `npm run test` 3파일 8/8 통과. 브리지 전달·구독 해제·폐기 후 무시, Scene 시작·종료·재시작 명령과 이전 이동 회귀를 확인했다. `npm run build` 성공(TypeScript 검사 포함). JS 청크 1,714.37 kB로 기존 Vite 크기 경고가 출력됐다.
+- 수동·실행 검증: `npm run dev -- --host 127.0.0.1` 준비 완료. 루트와 `src/components/GameHost.tsx` 응답이 각각 HTTP 200이었다. 브라우저 자동화 호스트가 `The browser access host is unavailable`을 반환해 화면 렌더링, 재시작 버튼, `StrictMode` 실제 마운트·언마운트는 직접 검증하지 못했다. 기존 사각형·타일은 개발용 임시 그래픽이다.
+- 남은 문제: 실제 브라우저 통합 검증과 Vite 청크 크기 경고. 전투·퀘스트·저장 메시지, 입력 액션 및 키 재설정은 후속 Day 범위다.
+- 다음 Day: [Day 005](days/day-005.md) 입력 액션 정의. 사용자 확인 후 진행.
 
 ## Day 003 상세 기록 (2026-12-01)
 - 선행 확인: Day 002 테스트·빌드는 통과했고 브라우저 화면 검증만 미검증으로 남아 있었다.

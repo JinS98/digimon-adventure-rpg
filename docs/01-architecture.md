@@ -13,3 +13,7 @@ React의 게임 호스트는 `HTMLElement`를 `createGame`에 전달하고 `Phas
 
 ## 시제품 Scene 수명주기 (Day 003)
 `PrototypeScene.create`는 시작할 때마다 화면 객체와 이동 키 참조를 새로 연결하고, Scene의 `SHUTDOWN` 또는 `DESTROY`가 발생하면 소유한 필드 참조와 수명주기 리스너를 해제한다. 화면 객체와 키 객체의 실제 파괴는 Phaser의 DisplayList·KeyboardPlugin에 맡긴다. 종료 후 `update`가 호출되거나 키보드 입력이 없는 경우에는 이동을 수행하지 않는다. 재시작하면 새 화면 객체와 이동 키를 연결한다. React의 게임 호스트와 Scene 사이 이벤트 브리지는 Day 004 범위다.
+
+## React 호스트와 이벤트 브리지 (Day 004)
+`GameHost`가 Phaser 부모 요소, 게임 인스턴스의 생성·파괴, 시제품 상태 표시를 소유한다. React `StrictMode`의 첫 effect가 즉시 정리될 수 있으므로 게임 생성은 마이크로태스크로 예약하고 정리된 effect에서는 생성하지 않는다. `GameBridge`는 단일 시제품 Scene ID와 구분된 이벤트(`scene-ready`, `scene-stopped`)·명령(`restart-scene`)을 타입으로 정의한다. Scene은 생성 시 명령을 구독하고 종료·파괴 시 해제한다. 호스트는 구독을 해제하고 브리지를 폐기한 뒤 게임을 파괴한다. 브리지 폐기 후 메시지는 전달되지 않는다.
+React 상태는 Scene 시작·종료 같은 경계 이벤트에서만 변경하며 프레임 위치를 Zustand에 전달하지 않는다. 현재 재시작 버튼은 브리지 왕복을 확인하기 위한 개발용 제어다. 전투·퀘스트·저장 이벤트와 일반화된 메시지 계약은 해당 Day에서 추가한다.

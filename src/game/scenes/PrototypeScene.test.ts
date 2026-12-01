@@ -31,6 +31,8 @@ vi.mock('phaser', () => {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number }> = [];
     addedKeys: Array<{ isDown: boolean }> = [];
+    restartCount = 0;
+    scene = { restart: () => { this.restartCount += 1; } };
     input: { keyboard: { addKey: (code: number) => { isDown: boolean } } | null } = {
       keyboard: {
         addKey: () => {
@@ -76,31 +78,44 @@ vi.mock('phaser', () => {
 });
 
 import { PrototypeScene } from './PrototypeScene';
+import { GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number }>;
   addedKeys: Array<{ isDown: boolean }>;
+  restartCount: number;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
 };
 
 describe('PrototypeScene lifecycle', () => {
   it('releases scene references on shutdown and binds new ones after restart', () => {
-    const scene = new PrototypeScene();
+    const bridge = new GameBridge();
+    const onEvent = vi.fn();
+    bridge.onEvent(onEvent);
+    const scene = new PrototypeScene(bridge);
     const view = scene as unknown as TestSceneView;
     scene.create();
+    expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
     const firstActor = view.actors[0];
     view.addedKeys[3].isDown = true;
     scene.update(0, 16);
     expect(firstActor.x).toBeGreaterThan(320);
 
+    bridge.sendCommand({ type: 'restart-scene', sceneId: PROTOTYPE_SCENE_ID });
+    expect(view.restartCount).toBe(1);
+
     view.events.emit('shutdown');
     expect(view.events.listenerCount('destroy')).toBe(0);
+    expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-stopped', sceneId: PROTOTYPE_SCENE_ID });
+    bridge.sendCommand({ type: 'restart-scene', sceneId: PROTOTYPE_SCENE_ID });
+    expect(view.restartCount).toBe(1);
     const stoppedX = firstActor.x;
     scene.update(0, 16);
     expect(firstActor.x).toBe(stoppedX);
 
     scene.create();
+    expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
     expect(view.actors).toHaveLength(2);
     view.addedKeys[11].isDown = true;
     scene.update(0, 16);
@@ -109,7 +124,7 @@ describe('PrototypeScene lifecycle', () => {
   });
 
   it('handles a missing keyboard and direct destroy without stale updates', () => {
-    const scene = new PrototypeScene();
+    const scene = new PrototypeScene(new GameBridge());
     const view = scene as unknown as TestSceneView;
     view.input.keyboard = null;
     scene.create();
