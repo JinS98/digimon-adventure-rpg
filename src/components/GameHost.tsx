@@ -21,6 +21,7 @@ export function GameHost() {
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
   const [status, setStatus] = useState<HostStatus>('starting');
+  const [npcMessage, setNpcMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -34,6 +35,11 @@ export function GameHost() {
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
+      if (event.type === 'npc-interaction') {
+        setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
+        return;
+      }
+      if (event.type === 'scene-stopped') setNpcMessage(null);
       if (event.type === 'scene-ready') {
         bridge.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings: bindingsRef.current });
       }
@@ -74,6 +80,7 @@ export function GameHost() {
     <section aria-label="게임 시제품">
       <div className="game" ref={parentRef} />
       <p role="status">{statusLabels[status]}</p>
+      {npcMessage && <p>{npcMessage}</p>}
       <button
         type="button"
         disabled={status !== 'ready'}

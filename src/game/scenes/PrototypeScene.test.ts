@@ -95,7 +95,7 @@ vi.mock('phaser', () => {
     default: {
       Scene,
       Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
+      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
       Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
     },
   };
@@ -226,6 +226,32 @@ describe('PrototypeScene lifecycle', () => {
     scene.init({ mapId: 'sample-grove', spawnX: 160, spawnY: 180 });
     scene.create();
     expect(view.actors.at(-1)?.x).toBe(160);
+  });
+  it('interacts once per press with a nearby active NPC', () => {
+    const bridge = new GameBridge();
+    const onEvent = vi.fn();
+    bridge.onEvent(onEvent);
+    const scene = new PrototypeScene(bridge, createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'actors' ? [
+      { x: 320, y: 185, width: 20, height: 24, type: 'npc', properties: [{ name: 'roleId', value: 'courage' }] },
+      { x: 320, y: 185, width: 20, height: 24, type: 'npc', properties: [{ name: 'roleId', value: 'friendship' }] },
+    ] : [] }) });
+    scene.create();
+    const interact = view.addedKeys.find((key) => key.code === 84)!;
+    interact.isDown = true;
+    scene.update(0, 16);
+    scene.update(0, 16);
+    expect(onEvent).toHaveBeenCalledWith({ type: 'npc-interaction', sceneId: PROTOTYPE_SCENE_ID, roleId: 'friendship' });
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'npc-interaction')).toHaveLength(1);
+  });
+  it('reports a missing actors layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'actors' ? null : { objects: [] } });
+    expect(() => scene.create()).toThrow('missing the actors layer');
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();

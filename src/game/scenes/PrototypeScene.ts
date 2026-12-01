@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { BindingMap } from '../../domain/keyBindings';
+import { resolveActiveTeams, roleTeams } from '../../domain/characterResolver';
 import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer } from '../systems/playerMovement';
@@ -10,6 +11,9 @@ export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Sprite | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
+  private npcs: Array<{ roleId: string; x: number; y: number }> = [];
+  private interactKey: Phaser.Input.Keyboard.Key | null = null;
+  private interactionWasDown = false;
   private worldSize = { width: 960, height: 640 };
   private facing: 'down' | 'up' | 'left' | 'right' = 'down';
   private movementInput: MovementInput | null = null;
@@ -50,6 +54,19 @@ export class PrototypeScene extends Phaser.Scene {
     const triggers = map.getObjectLayer('triggers');
     if (!triggers) throw new Error('Sample field map is missing the triggers layer');
     this.exits = triggers.objects.filter((object) => object.type === 'exit');
+    const actors = map.getObjectLayer('actors');
+    if (!actors) throw new Error('Sample field map is missing the actors layer');
+    const activeRoles: Set<string> = new Set(resolveActiveTeams('agumon', new Set(roleTeams.map((team) => team.roleId)))
+      .npcTeams.map((team) => team.roleId));
+    this.npcs = actors.objects.flatMap((object) => {
+      const roleId = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'roleId')?.value;
+      if (typeof roleId !== 'string' || !activeRoles.has(roleId)) return [];
+      const x = (object.x ?? 0) + (object.width ?? 0) / 2;
+      const y = (object.y ?? 0) + (object.height ?? 0);
+      this.add.rectangle(x, y - (object.height ?? 0) / 2, object.width ?? 0, object.height ?? 0, 0x9b8fb7)
+        .setDepth(y);
+      return [{ roleId, x, y }];
+    });
     for (const object of foreground.objects) {
       const width = object.width ?? 0;
       const height = object.height ?? 0;
@@ -71,6 +88,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+    this.bindInteractionKey();
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
     this.add.text(12, 12, `${this.mapId.toUpperCase()} / KEY CONFIG`, {
@@ -87,6 +105,12 @@ export class PrototypeScene extends Phaser.Scene {
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     actor.setDepth(actor.y + 14);
+    const interactionDown = this.interactKey?.isDown ?? false;
+    if (interactionDown && !this.interactionWasDown) {
+      const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);
+      if (nearby) this.bridge.emitEvent({ type: 'npc-interaction', sceneId: PROTOTYPE_SCENE_ID, roleId: nearby.roleId });
+    }
+    this.interactionWasDown = interactionDown;
     for (const exit of this.exits) {
       if (actor.x < (exit.x ?? 0) || actor.x >= (exit.x ?? 0) + (exit.width ?? 0)
         || actor.y < (exit.y ?? 0) || actor.y >= (exit.y ?? 0) + (exit.height ?? 0)) continue;
@@ -129,15 +153,27 @@ export class PrototypeScene extends Phaser.Scene {
       this.bindings = command.bindings;
       this.movementInput?.dispose();
       this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+      this.bindInteractionKey();
     } else if (command.type === 'restart-scene') {
       this.scene.restart();
     }
+  }
+
+  private bindInteractionKey(): void {
+    if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
+    const binding = this.bindings.interact.find((candidate) => candidate.device === 'keyboard');
+    this.interactKey = binding && this.input.keyboard
+      ? this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[binding.key]) : null;
+    this.interactionWasDown = false;
   }
 
   private clearSceneReferences(): void {
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
+    if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
+    this.interactKey = null;
+    this.npcs = [];
     this.actor = null;
     this.collisionLayer = null;
     this.exits = [];
