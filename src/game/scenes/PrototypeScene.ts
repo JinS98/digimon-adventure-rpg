@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { BindingMap } from '../../domain/keyBindings';
 import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
+import { movePlayer } from '../systems/playerMovement';
 
 export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Rectangle | null = null;
@@ -46,16 +47,7 @@ export class PrototypeScene extends Phaser.Scene {
     const input = this.movementInput;
     if (!actor || !input) return;
 
-    const x = Number(input.isDown('moveRight')) - Number(input.isDown('moveLeft'));
-    const y = Number(input.isDown('moveDown')) - Number(input.isDown('moveUp'));
-    const movement = new Phaser.Math.Vector2(x, y)
-      .normalize()
-      .scale(130 * Math.min(delta, 50) / 1000);
-
-    const nextX = Phaser.Math.Clamp(actor.x + movement.x, 12, 948);
-    const nextY = Phaser.Math.Clamp(actor.y + movement.y, 14, 626);
-    if (this.canOccupy(nextX, actor.y)) actor.x = nextX;
-    if (this.canOccupy(actor.x, nextY)) actor.y = nextY;
+    movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y));
   }
 
   private canOccupy(x: number, y: number): boolean {
