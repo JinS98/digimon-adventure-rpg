@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 024 조명과 그림자 완료. 다음 작업은 Day 025 필드 통합 검증. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 025 필드 통합 검증 완료. 다음 작업은 Day 026 BattleContext 및 Scene 전환. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -31,6 +31,13 @@
 | 023 | 완료 | `src/game/systems/ambientParticles.ts`, `src/game/systems/ambientParticles.test.ts`, `src/game/scenes/PrototypeScene.ts`, `docs/PROGRESS.md` | `npm run test` 52/52 통과; `npm run build` 통과 | 물가의 자체 제작 2×2 사각형 6개가 delta 기준으로 떠다니며 수명 끝에 재순환. 음수·긴 프레임 경계 테스트, Chrome에서 기존 조작·재시작 회귀 확인. 입자 움직임의 프레임별 시각 비교는 미검증 | 임시 효과, Vite 청크 경고 |
 
 | 024 | 완료 | Tiled 맵 2개, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 53/53 통과; `npm run build` 통과 | Tiled lighting 객체를 반투명 광원으로 표시하고 플레이어 발 위치를 따라가는 그림자를 추가했다. 누락 레이어와 이동·깊이 추적을 자동 확인. Chrome 캡처에서 광원·그림자·재시작 확인 | 조명은 임시 단색 타원. 브라우저 접촉 테스트 경로는 몬스터 순찰 위치에 따라 재현 불안정. Vite 청크 경고 |
+
+| 025 | 완료 | `src/game/systems/fieldIntegration.test.js`, `docs/PROGRESS.md` | 첫 `npm run build`는 테스트 파일의 `node:fs` TypeScript 선언 부재로 실패, 테스트를 JS로 옮긴 뒤 `npm run test` 55/55 및 `npm run build` 통과 | 맵 2개의 레이어·타일 수·출입구 대상·8개 역할 ID 일관성과 누락 레이어 실패 사례 확인. Chrome에서 필드 렌더링·NPC·재시작·이동·설정 복원 확인 | 몬스터 접촉 브라우저 자동 경로는 순찰 위치에 따라 불안정하고 전투 전환은 Day 026. Vite 청크 경고 |
+
+## Day 021~025 주차 검수 (2026-12-01)
+
+- Day별 테스트·빌드 실행 결과는 위 표에 기록했다. 최종 17파일 55/55 테스트와 TypeScript 포함 빌드가 통과했다. 맵 데이터 계약과 손상 스냅샷·레이어 누락 경로를 확인했다.
+- Chrome 헤드리스에서 필드 화면, NPC 상호작용, 이동, Scene 재시작, 키 설정 복원을 확인했다. 물·입자의 프레임별 시각 비교와 몬스터 접촉의 일정한 브라우저 재현은 추가 검증이 필요하다.
 
 ## Day 016~020 주차 검수 (2026-12-01)
 
