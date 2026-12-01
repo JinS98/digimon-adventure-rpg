@@ -30,13 +30,13 @@ vi.mock('phaser', () => {
   class Scene {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number }> = [];
-    addedKeys: Array<{ isDown: boolean }> = [];
+    addedKeys: Array<{ code: number; isDown: boolean }> = [];
     restartCount = 0;
     scene = { restart: () => { this.restartCount += 1; } };
     input: { keyboard: { addKey: (code: number) => { isDown: boolean } } | null } = {
       keyboard: {
-        addKey: () => {
-          const key = { isDown: false };
+        addKey: (code: number) => {
+          const key = { code, isDown: false };
           this.addedKeys.push(key);
           return key;
         },
@@ -82,7 +82,7 @@ import { GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number }>;
-  addedKeys: Array<{ isDown: boolean }>;
+  addedKeys: Array<{ code: number; isDown: boolean }>;
   restartCount: number;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
@@ -98,9 +98,19 @@ describe('PrototypeScene lifecycle', () => {
     scene.create();
     expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
     const firstActor = view.actors[0];
-    view.addedKeys[3].isDown = true;
+    view.addedKeys.find((key) => key.code === 68)!.isDown = true;
     scene.update(0, 16);
     expect(firstActor.x).toBeGreaterThan(320);
+
+    const movedX = firstActor.x;
+    view.addedKeys.find((key) => key.code === 37)!.isDown = true;
+    scene.update(0, 16);
+    expect(firstActor.x).toBe(movedX);
+    view.addedKeys.find((key) => key.code === 68)!.isDown = false;
+    view.addedKeys.find((key) => key.code === 37)!.isDown = false;
+    view.addedKeys.find((key) => key.code === 39)!.isDown = true;
+    scene.update(0, 16);
+    expect(firstActor.x).toBeGreaterThan(movedX);
 
     bridge.sendCommand({ type: 'restart-scene', sceneId: PROTOTYPE_SCENE_ID });
     expect(view.restartCount).toBe(1);
@@ -117,7 +127,7 @@ describe('PrototypeScene lifecycle', () => {
     scene.create();
     expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
     expect(view.actors).toHaveLength(2);
-    view.addedKeys[11].isDown = true;
+    view.addedKeys.filter((key) => key.code === 68).at(-1)!.isDown = true;
     scene.update(0, 16);
     expect(view.actors[1].x).toBeGreaterThan(320);
     expect(firstActor.x).toBe(stoppedX);

@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 004 React 게임 호스트 및 이벤트 브리지 완료. Day 005는 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 005 입력 액션 정의 완료. Day 006은 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -7,6 +7,15 @@
 | 002 | 완료 | `src/App.tsx`, `src/domain/difficulty.ts`, `src/domain/difficulty.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `docs/01-architecture.md`, `README.md`, `docs/PROGRESS.md` | `npm run test` 4/4 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저 화면·WASD 이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 003 | 완료 | `AGENTS.md`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-003.md`, `docs/PROGRESS.md` | `npm run test` 6/6 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저의 Scene 재시작·이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 004 | 완료 | `src/components/GameHost.tsx`, `src/App.tsx`, `src/game/gameBridge.ts`, `src/game/gameBridge.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-004.md`, `docs/PROGRESS.md` | `npm run test` 8/8 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 및 게임 호스트 모듈 HTTP 200 확인. 화면·버튼 직접 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+| 005 | 완료 | `src/domain/inputActions.ts`, `src/domain/inputActions.test.ts`, `src/game/systems/movementInput.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-005.md`, `docs/PROGRESS.md` | `npm run test` 10/10 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 HTTP 200 확인. 브라우저 이동 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+
+## Day 005 상세 기록 (2026-12-01)
+- 선행 확인: Day 004 테스트 8/8·빌드 통과, 원격 `main` 반영 완료. 브라우저 통합 검증은 미검증으로 남아 있다.
+- 구현: 순수 TS `inputActions`에 월드·전투·메뉴 액션 ID, 사용 맥락, 키보드·포인터 기본 바인딩을 정의했다. 이동은 월드와 전투에서 같은 4개 ID를 공유하고 WASD·방향키를 대체 입력으로 사용한다. Phaser `movementInput` 어댑터가 기본 키를 등록·판독하며 시제품 Scene은 이동 액션만 소비한다. 달리기·상호작용·조준·공격·스킬·진화·회피·메뉴 액션은 계약만 정의했다. 저장 데이터와 새 에셋은 없다.
+- 검증: `npm run test` 4파일 10/10 통과. 액션 맥락·바인딩, 포인터 조준·공격 기본값, WASD·방향키 이동, 반대 방향 동시 입력 상쇄, Scene 종료·재시작 회귀를 확인했다. `npm run build` 성공(TypeScript 검사 포함). 기존 Vite 500 kB 청크 크기 경고가 남는다.
+- 실행·수동 검증: `npm run dev -- --host 127.0.0.1` 준비 완료 및 루트 HTTP 200 확인. 브라우저 자동화 호스트가 `The browser access host is unavailable`을 반환해 실제 화면에서 WASD·방향키 이동은 확인하지 못했다. 시제품의 사각형·타일은 개발용 임시 그래픽이다.
+- 남은 문제: 브라우저 통합 동작은 미검증. 키 재설정·중복 검사·설정 저장·비이동 액션 실행은 아직 구현 전이며 각각 후속 Day 범위다.
+- 다음 Day: [Day 006](days/day-006.md) 키 재설정 및 중복 검사. 사용자 확인 후 진행.
 
 ## Day 004 상세 기록 (2026-12-01)
 - 선행 확인: Day 003은 테스트 6/6·빌드 통과 상태로 `a226077`을 `main`에 push했다. 브라우저 통합 검증은 계속 미검증이다.

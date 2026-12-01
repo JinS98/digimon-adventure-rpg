@@ -1,14 +1,10 @@
 import Phaser from 'phaser';
 import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
-
-type MovementKeys = Record<
-  'W' | 'A' | 'S' | 'D' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT',
-  Phaser.Input.Keyboard.Key
->;
+import { createMovementInput, type MovementInput } from '../systems/movementInput';
 
 export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Rectangle | null = null;
-  private keys: MovementKeys | null = null;
+  private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
   constructor(private readonly bridge: GameBridge) {
@@ -22,7 +18,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.drawPlaceholderMap();
     this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
       .setStrokeStyle(2, 0x684c2d);
-    this.keys = this.createMovementKeys();
+    this.movementInput = createMovementInput(this.input.keyboard);
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
     this.add.text(12, 12, 'PLACEHOLDER / WASD', {
@@ -34,13 +30,11 @@ export class PrototypeScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     const actor = this.actor;
-    const keys = this.keys;
-    if (!actor || !keys) return;
+    const input = this.movementInput;
+    if (!actor || !input) return;
 
-    const x = Number(keys.D.isDown || keys.RIGHT.isDown)
-      - Number(keys.A.isDown || keys.LEFT.isDown);
-    const y = Number(keys.S.isDown || keys.DOWN.isDown)
-      - Number(keys.W.isDown || keys.UP.isDown);
+    const x = Number(input.isDown('moveRight')) - Number(input.isDown('moveLeft'));
+    const y = Number(input.isDown('moveDown')) - Number(input.isDown('moveUp'));
     const movement = new Phaser.Math.Vector2(x, y)
       .normalize()
       .scale(130 * Math.min(delta, 50) / 1000);
@@ -59,23 +53,6 @@ export class PrototypeScene extends Phaser.Scene {
     }
   }
 
-  private createMovementKeys(): MovementKeys | null {
-    const keyboard = this.input.keyboard;
-    if (!keyboard) return null;
-
-    const codes = Phaser.Input.Keyboard.KeyCodes;
-    return {
-      W: keyboard.addKey(codes.W),
-      A: keyboard.addKey(codes.A),
-      S: keyboard.addKey(codes.S),
-      D: keyboard.addKey(codes.D),
-      UP: keyboard.addKey(codes.UP),
-      DOWN: keyboard.addKey(codes.DOWN),
-      LEFT: keyboard.addKey(codes.LEFT),
-      RIGHT: keyboard.addKey(codes.RIGHT),
-    };
-  }
-
   private handleCommand(command: GameCommand): void {
     if (command.type === 'restart-scene' && command.sceneId === PROTOTYPE_SCENE_ID) {
       this.scene.restart();
@@ -86,7 +63,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.actor = null;
-    this.keys = null;
+    this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
     this.bridge.emitEvent({ type: 'scene-stopped', sceneId: PROTOTYPE_SCENE_ID });

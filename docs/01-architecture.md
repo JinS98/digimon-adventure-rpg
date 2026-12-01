@@ -17,3 +17,7 @@ React의 게임 호스트는 `HTMLElement`를 `createGame`에 전달하고 `Phas
 ## React 호스트와 이벤트 브리지 (Day 004)
 `GameHost`가 Phaser 부모 요소, 게임 인스턴스의 생성·파괴, 시제품 상태 표시를 소유한다. React `StrictMode`의 첫 effect가 즉시 정리될 수 있으므로 게임 생성은 마이크로태스크로 예약하고 정리된 effect에서는 생성하지 않는다. `GameBridge`는 단일 시제품 Scene ID와 구분된 이벤트(`scene-ready`, `scene-stopped`)·명령(`restart-scene`)을 타입으로 정의한다. Scene은 생성 시 명령을 구독하고 종료·파괴 시 해제한다. 호스트는 구독을 해제하고 브리지를 폐기한 뒤 게임을 파괴한다. 브리지 폐기 후 메시지는 전달되지 않는다.
 React 상태는 Scene 시작·종료 같은 경계 이벤트에서만 변경하며 프레임 위치를 Zustand에 전달하지 않는다. 현재 재시작 버튼은 브리지 왕복을 확인하기 위한 개발용 제어다. 전투·퀘스트·저장 이벤트와 일반화된 메시지 계약은 해당 Day에서 추가한다.
+
+## 입력 액션 계약 (Day 005)
+`src/domain/inputActions.ts`가 조작 의미를 안정적인 액션 ID로 정의한다. 각 액션에는 사용 맥락(`world`, `battle`, `menu`)과 키보드·포인터 기본 바인딩이 있다. 월드와 전투 이동은 같은 `moveUp`·`moveDown`·`moveLeft`·`moveRight` ID를 공유하며, WASD와 방향키를 기본 대체 입력으로 둔다. `aim`은 포인터 위치 입력이고 공격은 좌·우 버튼이다. `src/game/systems/movementInput.ts`가 Phaser 키 코드를 해석하여 시제품 Scene에 이동 액션의 눌림 상태만 전달한다. Scene은 구체적인 키 이름을 알 필요가 없다.
+이번 Day의 나머지 액션은 계약과 기본값만 정의했다. 커스텀 바인딩, 중복 검사, 저장, 입력 포커스 정책은 후속 Day에서 다룬다. 해당 기능을 구현할 때 액션 ID와 바인딩 데이터를 분리한 채 프로필 버전을 유지한다.
