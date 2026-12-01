@@ -8,6 +8,7 @@ import { movePlayer } from '../systems/playerMovement';
 import { isArenaPositionWalkable } from '../../domain/arena';
 import { calculateAimDirection, type AimDirection } from '../systems/battleAim';
 import { isMeleeHit } from '../systems/meleeAttack';
+import { advanceProjectile, projectileHits, type ProjectileState } from '../systems/projectile';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
@@ -17,6 +18,8 @@ export class BattleScene extends Phaser.Scene {
   private hitText: Phaser.GameObjects.Text | null = null;
   private hitCount = 0;
   private attackWasDown = false;
+  private secondaryWasDown = false;
+  private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
   private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
@@ -46,6 +49,9 @@ export class BattleScene extends Phaser.Scene {
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
     this.hitCount = 0;
     this.attackWasDown = false;
+    this.secondaryWasDown = false;
+    this.projectiles = [];
+    this.input.mouse?.disableContextMenu();
     this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
@@ -76,6 +82,26 @@ export class BattleScene extends Phaser.Scene {
       this.hitText?.setText(`HITS ${this.hitCount}`);
     }
     this.attackWasDown = attackDown;
+    const secondaryDown = pointer.rightButtonDown();
+    if (secondaryDown && !this.secondaryWasDown) {
+      const state: ProjectileState = { x: this.player.x, y: this.player.y,
+        direction: { ...this.aimDirection }, age: 0 };
+      this.projectiles.push({ state, sprite: this.add.rectangle(state.x, state.y, 6, 6, 0x8bd5e1) });
+    }
+    this.secondaryWasDown = secondaryDown;
+    this.projectiles = this.projectiles.filter((projectile) => {
+      const expired = advanceProjectile(projectile.state, delta);
+      projectile.sprite.x = projectile.state.x;
+      projectile.sprite.y = projectile.state.y;
+      const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
+      if (hit) {
+        this.hitCount += 1;
+        this.enemy?.setFillStyle(0xf7bb5a);
+        this.hitText?.setText(`HITS ${this.hitCount}`);
+      }
+      if (hit || expired) projectile.sprite.destroy();
+      return !hit && !expired;
+    });
   }
 
   private clearReferences(): void {
@@ -87,6 +113,7 @@ export class BattleScene extends Phaser.Scene {
     this.aimMarker = null;
     this.enemy = null;
     this.hitText = null;
+    this.projectiles = [];
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
   }

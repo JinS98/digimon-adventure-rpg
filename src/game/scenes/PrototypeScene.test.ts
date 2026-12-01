@@ -30,7 +30,7 @@ vi.mock('phaser', () => {
   class Scene {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
-    rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn> }> = [];
+    rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
@@ -48,11 +48,13 @@ vi.mock('phaser', () => {
       addTilesetImage: () => ({}),
       createLayer: () => ({ getTileAtWorldXY: () => null, replaceByIndex: vi.fn() }),
     }) };
-    input: { activePointer: { worldX: number; worldY: number; pressed: boolean; leftButtonDown: () => boolean }; keyboard: {
+    input: { activePointer: { worldX: number; worldY: number; pressed: boolean; rightPressed: boolean;
+      leftButtonDown: () => boolean; rightButtonDown: () => boolean }; keyboard: {
       addKey: (code: number) => { isDown: boolean };
       removeKey: (key: { code: number; isDown: boolean }) => void;
     } | null } = {
-      activePointer: { worldX: 460, worldY: 180, pressed: false, leftButtonDown() { return this.pressed; } },
+      activePointer: { worldX: 460, worldY: 180, pressed: false, rightPressed: false,
+        leftButtonDown() { return this.pressed; }, rightButtonDown() { return this.rightPressed; } },
       keyboard: {
         addKey: (code: number) => {
           const key = { code, isDown: false };
@@ -68,7 +70,7 @@ vi.mock('phaser', () => {
     add = {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
       rectangle: (x: number, y: number) => {
-        const rectangle = { x, y, setDepth: () => rectangle, setFillStyle: vi.fn() };
+        const rectangle = { x, y, setDepth: () => rectangle, setFillStyle: vi.fn(), destroy: vi.fn() };
         this.rectangles.push(rectangle);
         return rectangle;
       },
@@ -121,7 +123,7 @@ import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings'
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
-  rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn> }>;
+  rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>;
   ellipses: Array<{ x: number; y: number; depth: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
@@ -129,7 +131,7 @@ type TestSceneView = {
   restartData: unknown;
   scene: { pause: ReturnType<typeof vi.fn>; launch: ReturnType<typeof vi.fn> };
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
-  input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean } };
+  input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean; rightPressed: boolean } };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
@@ -435,6 +437,12 @@ it('starts a battle scene from a validated context', () => {
   view.input.activePointer.pressed = true;
   scene.update(0, 16);
   expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
+  view.input.activePointer.pressed = false;
+  view.input.activePointer.rightPressed = true;
+  scene.update(0, 50);
+  view.input.activePointer.rightPressed = false;
+  for (let frame = 0; frame < 4; frame += 1) scene.update(0, 50);
+  expect(view.rectangles.at(-1)?.destroy).toHaveBeenCalledOnce();
   view.events.emit('shutdown');
   expect(view.removedCodes).toContain(68);
   const stoppedX = player.x;
