@@ -5,9 +5,10 @@ import { createMovementInput, type MovementInput } from '../systems/movementInpu
 import { movePlayer } from '../systems/playerMovement';
 
 export class PrototypeScene extends Phaser.Scene {
-  private actor: Phaser.GameObjects.Rectangle | null = null;
+  private actor: Phaser.GameObjects.Sprite | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private worldSize = { width: 960, height: 640 };
+  private facing: 'down' | 'up' | 'left' | 'right' = 'down';
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
@@ -18,6 +19,7 @@ export class PrototypeScene extends Phaser.Scene {
   preload(): void {
     this.load.tilemapTiledJSON('sample-field', 'assets/maps/sample-field.json');
     this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 64, height: 32 });
+    this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
   }
 
   create(): void {
@@ -32,8 +34,15 @@ export class PrototypeScene extends Phaser.Scene {
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
-    this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
-      .setStrokeStyle(2, 0x684c2d);
+    const directions = ['down', 'up', 'left', 'right'] as const;
+    directions.forEach((direction, index) => {
+      const key = `explorer-walk-${direction}`;
+      if (!this.anims.exists(key)) {
+        this.anims.create({ key, frames: this.anims.generateFrameNumbers('explorer-temp', { start: index * 2, end: index * 2 + 1 }), frameRate: 6, repeat: -1 });
+      }
+    });
+    this.facing = 'down';
+    this.actor = this.add.sprite(320, 180, 'explorer-temp', 0);
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -51,7 +60,16 @@ export class PrototypeScene extends Phaser.Scene {
     const input = this.movementInput;
     if (!actor || !input) return;
 
-    movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
+    const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
+    if (movement.x || movement.y) {
+      this.facing = Math.abs(movement.x) > Math.abs(movement.y)
+        ? movement.x > 0 ? 'right' : 'left'
+        : movement.y > 0 ? 'down' : 'up';
+      actor.anims.play(`explorer-walk-${this.facing}`, true);
+    } else {
+      actor.anims.stop();
+      actor.setFrame(['down', 'up', 'left', 'right'].indexOf(this.facing) * 2);
+    }
   }
 
   private canOccupy(x: number, y: number): boolean {
@@ -81,7 +99,6 @@ export class PrototypeScene extends Phaser.Scene {
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
-    this.cameras.main.stopFollow();
     this.actor = null;
     this.collisionLayer = null;
     this.movementInput = null;

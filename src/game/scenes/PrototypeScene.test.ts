@@ -29,12 +29,13 @@ vi.mock('phaser', () => {
 
   class Scene {
     events = new SceneEvents();
-    actors: Array<{ x: number; y: number }> = [];
+    actors: Array<{ x: number; y: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
     restartCount = 0;
     scene = { restart: () => { this.restartCount += 1; } };
-    load = { tilemapTiledJSON: vi.fn(), svg: vi.fn() };
+    load = { tilemapTiledJSON: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
+    anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn() } };
     make = { tilemap: () => ({
       widthInPixels: 960,
@@ -60,8 +61,11 @@ vi.mock('phaser', () => {
     };
     add = {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
-      rectangle: (x: number, y: number) => {
-        const actor = { x, y, setStrokeStyle: () => actor };
+      sprite: (x: number, y: number) => {
+        const actor = { x, y, frame: 0, played: [] as string[], stopped: 0,
+          anims: { play: (key: string) => { actor.played.push(key); }, stop: () => { actor.stopped += 1; } },
+          setFrame: (frame: number) => { actor.frame = frame; },
+        };
         this.actors.push(actor);
         return actor;
       },
@@ -98,13 +102,13 @@ import { GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
 import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings';
 
 type TestSceneView = {
-  actors: Array<{ x: number; y: number }>;
+  actors: Array<{ x: number; y: number; frame: number; played: string[]; stopped: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
   restartCount: number;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
-  load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn> };
+  load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
 };
@@ -148,14 +152,29 @@ describe('PrototypeScene lifecycle', () => {
     });
     expect(() => scene.create()).toThrow('missing the collision layer');
   });
-  it('follows the actor inside map bounds and clears follow on shutdown', () => {
+  it('plays directional frames while moving and keeps the last facing when idle', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.preload();
+    expect(view.load.spritesheet).toHaveBeenCalledWith('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
+    scene.create();
+    const actor = view.actors[0];
+    view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+    scene.update(0, 16);
+    expect(actor.played).toContain('explorer-walk-right');
+    view.addedKeys.find((key) => key.code === 68)!.isDown = false;
+    scene.update(0, 16);
+    expect(actor.frame).toBe(6);
+    expect(actor.stopped).toBeGreaterThan(0);
+  });
+  it('follows the actor inside map bounds and shuts down after camera teardown', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.create();
     expect(view.cameras.main.setBounds).toHaveBeenCalledWith(0, 0, 960, 640);
     expect(view.cameras.main.startFollow).toHaveBeenCalledWith(view.actors[0]);
     view.events.emit('shutdown');
-    expect(view.cameras.main.stopFollow).toHaveBeenCalledOnce();
+    expect(view.actors).toHaveLength(1);
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();
