@@ -9,6 +9,7 @@ import { isArenaPositionWalkable } from '../../domain/arena';
 import { calculateAimDirection, type AimDirection } from '../systems/battleAim';
 import { isMeleeHit } from '../systems/meleeAttack';
 import { advanceProjectile, projectileHits, type ProjectileState } from '../systems/projectile';
+import { acceptHit, advanceHitWindow, type HitWindow } from '../systems/hitWindow';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
@@ -17,6 +18,7 @@ export class BattleScene extends Phaser.Scene {
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private hitText: Phaser.GameObjects.Text | null = null;
   private hitCount = 0;
+  private enemyHitWindow: HitWindow = { invulnerableMs: 0 };
   private attackWasDown = false;
   private secondaryWasDown = false;
   private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
@@ -48,6 +50,7 @@ export class BattleScene extends Phaser.Scene {
     this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
     this.hitCount = 0;
+    this.enemyHitWindow = { invulnerableMs: 0 };
     this.attackWasDown = false;
     this.secondaryWasDown = false;
     this.projectiles = [];
@@ -65,6 +68,8 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (!this.player || !this.movementInput) return;
+    advanceHitWindow(this.enemyHitWindow, delta);
+    if (this.enemyHitWindow.invulnerableMs === 0) this.enemy?.setFillStyle(0xc17864);
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
       { width: sampleArena.width, height: sampleArena.height });
     const pointer = this.input.activePointer;
@@ -76,7 +81,8 @@ export class BattleScene extends Phaser.Scene {
     }
     const attackDown = pointer.leftButtonDown();
     if (attackDown && !this.attackWasDown && this.enemy
-      && isMeleeHit(this.player, this.enemy, this.aimDirection)) {
+      && isMeleeHit(this.player, this.enemy, this.aimDirection)
+      && acceptHit(this.enemyHitWindow)) {
       this.hitCount += 1;
       this.enemy.setFillStyle(0xf7bb5a);
       this.hitText?.setText(`HITS ${this.hitCount}`);
@@ -94,7 +100,7 @@ export class BattleScene extends Phaser.Scene {
       projectile.sprite.x = projectile.state.x;
       projectile.sprite.y = projectile.state.y;
       const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
-      if (hit) {
+      if (hit && acceptHit(this.enemyHitWindow)) {
         this.hitCount += 1;
         this.enemy?.setFillStyle(0xf7bb5a);
         this.hitText?.setText(`HITS ${this.hitCount}`);
