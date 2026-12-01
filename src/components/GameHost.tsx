@@ -6,6 +6,7 @@ import { observePixelScale } from '../game/systems/pixelScale';
 import { useSettings } from '../state/settings';
 import { claimReward, type RewardClaim } from '../domain/rewardClaim';
 import { battleRewards } from '../data/battleRewards';
+import { levelForExperience } from '../domain/experience';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -62,7 +63,8 @@ export function GameHost() {
         if (event.outcome === 'victory') {
           const previous = rewards;
           rewards = claimReward(rewards, event.encounterId, battleRewards[event.encounterId] ?? 0);
-          setNpcMessage(rewards === previous ? '승리 · 이미 받은 보상' : `승리 · 경험치 +${rewards.experience - previous.experience}`);
+          setNpcMessage(rewards === previous ? '승리 · 이미 받은 보상'
+            : `승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`);
         } else setNpcMessage('패배');
         return;
       }
