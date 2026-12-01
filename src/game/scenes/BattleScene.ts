@@ -21,6 +21,7 @@ import { dashPlayer } from '../systems/dodgeDash';
 import { moveEnemyToward } from '../systems/enemyChase';
 import { advanceEnemyTelegraph, type EnemyTelegraph } from '../systems/enemyTelegraph';
 import type { Skill } from '../../domain/skillCatalog';
+import { phaseForHealth, type BossPhase } from '../../domain/bossPhase';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const skillIds: Record<SkillAction, string> = {
@@ -40,6 +41,9 @@ export class BattleScene extends Phaser.Scene {
   private playerHealth: Health = { current: 100, max: 100 };
   private playerHealthText: Phaser.GameObjects.Text | null = null;
   private damageMultiplier = 1;
+  private bossPhase: BossPhase | null = null;
+  private enemySpeed = 30;
+  private enemyAttack = 8;
   private skillCatalog: ReadonlyMap<string, Skill> = new Map();
   private skillTiming: SkillTimingState = { cooldowns: new Map(), casting: null };
   private skillKeys: Partial<Record<SkillAction, Phaser.Input.Keyboard.Key>> = {};
@@ -88,12 +92,16 @@ export class BattleScene extends Phaser.Scene {
     this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
     this.hitCount = 0;
-    const maxHp = Math.round(30 * difficultyProfiles[this.context.difficulty].enemyHp);
-    this.enemyHealth = { current: maxHp, max: maxHp };
-    this.playerHealth = { current: 100, max: 100 };
-    this.enemyProjectiles = [];
     const enemyId = this.context.enemyIds[0];
     if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
+    const enemyData = combatants[enemyId as 'roamer' | 'guardian'];
+    const maxHp = Math.round(enemyData.baseHp * difficultyProfiles[this.context.difficulty].enemyHp);
+    this.enemyHealth = { current: maxHp, max: maxHp };
+    this.playerHealth = { current: combatants.agumon.baseHp, max: combatants.agumon.baseHp };
+    this.enemyProjectiles = [];
+    this.enemySpeed = enemyData.chaseSpeed;
+    this.enemyAttack = enemyData.attack;
+    this.bossPhase = enemyId === 'guardian' ? 1 : null;
     this.damageMultiplier = attributeMultiplier(combatants.agumon.attribute,
       combatants[enemyId as keyof typeof combatants].attribute);
     this.enemyHitWindow = { invulnerableMs: 0 };
@@ -114,6 +122,7 @@ export class BattleScene extends Phaser.Scene {
       this.bindSkillKeys();
     });
     this.bridge.emitEvent({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: this.context.encounterId });
+    if (this.bossPhase) this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: this.bossPhase });
   }
 
   update(_time: number, delta: number): void {
@@ -133,7 +142,8 @@ export class BattleScene extends Phaser.Scene {
       this.playerHitWindow.invulnerableMs = 250;
     }
     this.dodgeWasDown = dodgeDown;
-    if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable);
+    if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable,
+      this.enemySpeed * (this.bossPhase ?? 1));
     if (this.enemy && this.warningVisual) {
       const telegraph = advanceEnemyTelegraph(this.enemyTelegraph,
         Math.hypot(this.enemy.x - this.player.x, this.enemy.y - this.player.y), delta);
@@ -155,7 +165,8 @@ export class BattleScene extends Phaser.Scene {
       projectile.sprite.y = projectile.state.y;
       const hit = projectileHits(projectile.state, this.player!);
       if (hit && acceptHit(this.playerHitWindow)) {
-        const damage = calculateDamage(8, 2, difficultyProfiles[this.context!.difficulty].enemyAttack);
+        const damage = calculateDamage(this.enemyAttack, 2,
+          difficultyProfiles[this.context!.difficulty].enemyAttack * (this.bossPhase ? 1 + (this.bossPhase - 1) * 0.2 : 1));
         this.playerHealth = applyDamage(this.playerHealth, damage);
         this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
       }
@@ -173,11 +184,7 @@ export class BattleScene extends Phaser.Scene {
     if (attackDown && !this.attackWasDown && this.enemy
       && isMeleeHit(this.player, this.enemy, this.aimDirection)
       && acceptHit(this.enemyHitWindow)) {
-      this.hitCount += 1;
-      this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(10, 2, this.damageMultiplier));
-      this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
-      this.enemy.setFillStyle(0xf7bb5a);
-      this.hitText?.setText(`HITS ${this.hitCount}`);
+      this.applyEnemyDamage(10);
     }
     this.attackWasDown = attackDown;
     const secondaryDown = pointer.rightButtonDown();
@@ -193,11 +200,7 @@ export class BattleScene extends Phaser.Scene {
       projectile.sprite.y = projectile.state.y;
       const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
       if (hit && acceptHit(this.enemyHitWindow)) {
-        this.hitCount += 1;
-        this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(6, 2, this.damageMultiplier));
-        this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
-        this.enemy?.setFillStyle(0xf7bb5a);
-        this.hitText?.setText(`HITS ${this.hitCount}`);
+        this.applyEnemyDamage(6);
       }
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
@@ -207,12 +210,7 @@ export class BattleScene extends Phaser.Scene {
       const skill = this.skillCatalog.get(completedSkill);
       if (skill && this.enemy && isMeleeHit(this.player, this.enemy, this.aimDirection, skill.range)
         && acceptHit(this.enemyHitWindow)) {
-        this.hitCount += 1;
-        this.enemyHealth = applyDamage(this.enemyHealth,
-          calculateDamage(skill.damage, 2, this.damageMultiplier));
-        this.enemy.setFillStyle(0xf7bb5a);
-        this.hitText?.setText(`HITS ${this.hitCount}`);
-        this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
+        this.applyEnemyDamage(skill.damage);
       }
       this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
         skillId: completedSkill, phase: 'resolved' });
@@ -227,6 +225,21 @@ export class BattleScene extends Phaser.Scene {
         }
       }
       this.skillWasDown[action] = down;
+    }
+  }
+
+  private applyEnemyDamage(attack: number): void {
+    this.hitCount += 1;
+    this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(attack, 2, this.damageMultiplier));
+    this.enemy?.setFillStyle(0xf7bb5a);
+    this.hitText?.setText(`HITS ${this.hitCount}`);
+    this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
+    if (this.bossPhase) {
+      const next = phaseForHealth(this.enemyHealth.current, this.enemyHealth.max);
+      if (next !== this.bossPhase) {
+        this.bossPhase = next;
+        this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: next });
+      }
     }
   }
 

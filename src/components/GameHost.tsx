@@ -48,6 +48,10 @@ export function GameHost() {
         setNpcMessage(`${event.skillId} ${event.phase === 'casting' ? '시전 중' : '시전 완료'}`);
         return;
       }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-phase') {
+        setNpcMessage(`보스 ${event.phase}페이즈`);
+        return;
+      }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
       if (event.type === 'npc-interaction') {
         setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);

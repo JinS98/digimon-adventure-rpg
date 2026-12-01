@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 040 적 원거리 AI 완료. 다음 작업은 Day 041 보스 페이즈. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 041 보스 페이즈 완료. 다음 작업은 Day 042 승패 판정. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -63,6 +63,7 @@
 | 039 | 완료 | `src/game/systems/enemyTelegraph.ts`, `src/game/systems/enemyTelegraph.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 69/69 통과; `npm run build` 통과 | 적이 90px 이내에서 600ms 공격을 예고하고 이탈 시 취소, 재사용 1200ms 유예. 테스트에서 시작·발사 경계·취소 확인. Chrome에서 적 주변 붉은 예고 영역 표시 확인 | 실제 원거리 발사·피격은 Day 040, 임시 원형 연출과 Vite 청크 경고 |
 
 | 040 | 완료 | `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 `npm run test`는 HUD 테스트 인덱스, 두 번째는 hard 난이도 기대 피해 수치가 맞지 않아 실패. 수정 후 69/69 통과; `npm run build` 통과 | 예고 종료 시 플레이어 방향으로 적 투사체 발사, 적 난이도 공격 배율과 회피 무적 창 적용. hard 난이도 9피해 테스트. Chrome에서 PLAYER HP 88/100과 전투 오류 없음 확인 | 보스 페이즈·패배 처리는 후속 Day, Vite 청크 경고 |
+| 041 | 완료 | `src/data/encounters.ts`, `src/data/combatants.ts`, `src/domain/battleContext.ts`, `src/domain/bossPhase.ts`, `src/domain/bossPhase.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `public/assets/maps/sample-grove.json`, `docs/PROGRESS.md` | `npm run test` 70/70 통과; 첫 `npm run build`는 전투원 타입 오류로 실패, 수정 후 통과 | 보스 체력 75%·40% 경계와 잘못된 최대 체력 자동 검증. 실제 보스 접촉·페이즈 화면 조작은 미검증 | 보스는 임시 사각형. 승패 판정은 Day 042, Vite 청크 경고 |
 
 ## Day 036~040 주차 검수 (2026-12-02)
 

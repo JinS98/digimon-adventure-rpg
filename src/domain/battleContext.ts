@@ -1,5 +1,6 @@
 import { difficultyProfiles, type Difficulty } from './difficulty';
 import { parseFieldSnapshot, type FieldSnapshot } from './fieldSnapshot';
+import { encounters } from '../data/encounters';
 
 export type BattleContext = {
   schemaVersion: 1;
@@ -12,7 +13,10 @@ export type BattleContext = {
 
 export function createBattleContext(encounterId: string, difficulty: Difficulty, field: FieldSnapshot): BattleContext {
   if (!encounterId.trim()) throw new Error('Encounter ID is required');
-  return { schemaVersion: 1, arenaId: 'sample-arena', encounterId, enemyIds: ['roamer'], difficulty, field };
+  const encounter = encounters[encounterId as keyof typeof encounters];
+  if (!encounter) throw new Error(`Unknown encounter ID: ${encounterId}`);
+  return { schemaVersion: 1, arenaId: 'sample-arena', encounterId,
+    enemyIds: [encounter.enemyId], difficulty, field };
 }
 
 export function parseBattleContext(value: unknown): BattleContext | null {
