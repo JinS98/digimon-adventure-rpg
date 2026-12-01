@@ -35,7 +35,10 @@ vi.mock('phaser', () => {
     restartCount = 0;
     scene = { restart: () => { this.restartCount += 1; } };
     load = { tilemapTiledJSON: vi.fn(), svg: vi.fn() };
+    cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn() } };
     make = { tilemap: () => ({
+      widthInPixels: 960,
+      heightInPixels: 640,
       addTilesetImage: () => ({}),
       createLayer: () => ({ getTileAtWorldXY: () => null }),
     }) };
@@ -102,7 +105,8 @@ type TestSceneView = {
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn> };
-  make: { tilemap: () => { addTilesetImage: () => object | null; createLayer: () => object | null } };
+  make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null } };
+  cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
 };
 
 describe('PrototypeScene lifecycle', () => {
@@ -111,7 +115,7 @@ describe('PrototypeScene lifecycle', () => {
     const view = scene as unknown as TestSceneView;
     scene.preload();
     expect(view.load.tilemapTiledJSON).toHaveBeenCalledWith('sample-field', 'assets/maps/sample-field.json');
-    view.make.tilemap = () => ({ addTilesetImage: () => ({}), createLayer: () => null });
+    view.make.tilemap = () => ({ widthInPixels: 960, heightInPixels: 640, addTilesetImage: () => ({}), createLayer: () => null });
     expect(() => scene.create()).toThrow('missing the ground layer');
   });
 
@@ -119,6 +123,7 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     view.make.tilemap = () => ({
+      widthInPixels: 960, heightInPixels: 640,
       addTilesetImage: () => ({}),
       createLayer: (name?: string) => name === 'collision'
         ? { getTileAtWorldXY: (x: number) => x >= 330 ? { index: 1 } : null }
@@ -137,10 +142,20 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     view.make.tilemap = () => ({
+      widthInPixels: 960, heightInPixels: 640,
       addTilesetImage: () => ({}),
       createLayer: (name?: string) => name === 'ground' ? {} : null,
     });
     expect(() => scene.create()).toThrow('missing the collision layer');
+  });
+  it('follows the actor inside map bounds and clears follow on shutdown', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.create();
+    expect(view.cameras.main.setBounds).toHaveBeenCalledWith(0, 0, 960, 640);
+    expect(view.cameras.main.startFollow).toHaveBeenCalledWith(view.actors[0]);
+    view.events.emit('shutdown');
+    expect(view.cameras.main.stopFollow).toHaveBeenCalledOnce();
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();

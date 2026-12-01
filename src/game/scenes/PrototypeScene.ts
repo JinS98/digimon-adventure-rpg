@@ -7,6 +7,7 @@ import { movePlayer } from '../systems/playerMovement';
 export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Rectangle | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private worldSize = { width: 960, height: 640 };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
@@ -30,8 +31,11 @@ export class PrototypeScene extends Phaser.Scene {
     }
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
+    this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
     this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
       .setStrokeStyle(2, 0x684c2d);
+    this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
+    this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
@@ -47,7 +51,7 @@ export class PrototypeScene extends Phaser.Scene {
     const input = this.movementInput;
     if (!actor || !input) return;
 
-    movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y));
+    movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
   }
 
   private canOccupy(x: number, y: number): boolean {
@@ -77,6 +81,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
+    this.cameras.main.stopFollow();
     this.actor = null;
     this.collisionLayer = null;
     this.movementInput = null;
