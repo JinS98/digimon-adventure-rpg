@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 033 체력 및 피해 수식 완료. 다음 작업은 Day 034 속성 상성. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 034 속성 상성 완료. 다음 작업은 Day 035 스킬 데이터 로더. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -49,6 +49,8 @@
 | 032 | 완료 | `src/game/systems/hitWindow.ts`, `src/game/systems/hitWindow.test.ts`, `src/game/scenes/BattleScene.ts`, `docs/PROGRESS.md` | `npm run test` 62/62 통과; `npm run build` 통과 | 적 피격에 350ms 무적 창을 적용하고 근접·투사체 명중 중복을 차단. 음수 delta·만료 경계 테스트. Chrome에서 연속 우클릭은 HITS 1 유지, 유예 후 다시 HITS 2 확인 | 체력·피해는 Day 033, Vite 청크 경고 |
 
 | 033 | 완료 | `src/domain/combatStats.ts`, `src/domain/combatStats.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 63/63 통과; `npm run build` 통과 | 방어 차감·배율·0 하한 피해와 체력 0 하한을 순수 규칙으로 정의. 전투 난이도 스냅샷으로 적 최대 HP를 정하고 근접·투사체 명중 시 감소. Chrome에서 HITS 2, ENEMY HP 18/30 확인 | 플레이어 피격 및 승패는 후속 Day, Vite 청크 경고 |
+
+| 034 | 완료 | `src/domain/attributes.ts`, `src/domain/attributes.test.ts`, `src/data/combatants.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 64/64 통과; `npm run build` 통과 | 백신·바이러스·데이터 상성 순환과 프리 중립을 순수 규칙으로 정의, ID 기반 전투원 속성 데이터에 연결. Chrome에서 같은 2회 명중 뒤 ENEMY HP 15/30 확인 | 현재 샘플 전투원 2종만 연결, Vite 청크 경고 |
 
 ## Day 026~030 주차 검수 (2026-12-01)
 

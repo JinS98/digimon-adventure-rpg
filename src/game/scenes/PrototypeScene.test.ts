@@ -443,7 +443,7 @@ it('starts a battle scene from a validated context', () => {
   view.input.activePointer.pressed = true;
   scene.update(0, 16);
   expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
-  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('ENEMY HP 34/42');
+  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('ENEMY HP 32/42');
   view.input.activePointer.pressed = false;
   view.input.activePointer.rightPressed = true;
   scene.update(0, 50);

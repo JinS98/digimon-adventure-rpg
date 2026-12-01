@@ -12,6 +12,8 @@ import { advanceProjectile, projectileHits, type ProjectileState } from '../syst
 import { acceptHit, advanceHitWindow, type HitWindow } from '../systems/hitWindow';
 import { applyDamage, calculateDamage, type Health } from '../../domain/combatStats';
 import { difficultyProfiles } from '../../domain/difficulty';
+import { attributeMultiplier } from '../../domain/attributes';
+import { combatants } from '../../data/combatants';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
@@ -21,6 +23,7 @@ export class BattleScene extends Phaser.Scene {
   private hitText: Phaser.GameObjects.Text | null = null;
   private healthText: Phaser.GameObjects.Text | null = null;
   private enemyHealth: Health = { current: 30, max: 30 };
+  private damageMultiplier = 1;
   private hitCount = 0;
   private enemyHitWindow: HitWindow = { invulnerableMs: 0 };
   private attackWasDown = false;
@@ -56,6 +59,10 @@ export class BattleScene extends Phaser.Scene {
     this.hitCount = 0;
     const maxHp = Math.round(30 * difficultyProfiles[this.context.difficulty].enemyHp);
     this.enemyHealth = { current: maxHp, max: maxHp };
+    const enemyId = this.context.enemyIds[0];
+    if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
+    this.damageMultiplier = attributeMultiplier(combatants.agumon.attribute,
+      combatants[enemyId as keyof typeof combatants].attribute);
     this.enemyHitWindow = { invulnerableMs: 0 };
     this.attackWasDown = false;
     this.secondaryWasDown = false;
@@ -91,7 +98,7 @@ export class BattleScene extends Phaser.Scene {
       && isMeleeHit(this.player, this.enemy, this.aimDirection)
       && acceptHit(this.enemyHitWindow)) {
       this.hitCount += 1;
-      this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(10, 2));
+      this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(10, 2, this.damageMultiplier));
       this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
       this.enemy.setFillStyle(0xf7bb5a);
       this.hitText?.setText(`HITS ${this.hitCount}`);
@@ -111,7 +118,7 @@ export class BattleScene extends Phaser.Scene {
       const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
       if (hit && acceptHit(this.enemyHitWindow)) {
         this.hitCount += 1;
-        this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(6, 2));
+        this.enemyHealth = applyDamage(this.enemyHealth, calculateDamage(6, 2, this.damageMultiplier));
         this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
         this.enemy?.setFillStyle(0xf7bb5a);
         this.hitText?.setText(`HITS ${this.hitCount}`);
