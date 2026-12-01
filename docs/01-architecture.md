@@ -1,0 +1,12 @@
+# 아키텍처
+src/domain: 전투 수식, 성장, 퀘스트 조건, 난이도와 캐릭터 역할 해석의 순수 함수. src/game/scenes: Boot, World, Battle, Evolution, Result. src/game/systems: 입력, 이동, AI, 충돌, 연출. src/state: React 메뉴/HUD 상태. src/data: ID 기반 콘텐츠. src/storage: IndexedDB 어댑터. public/assets: 승인된 리소스. 프레임마다 Zustand를 갱신하지 않는다.
+World → BattleContext 생성(맵 ID, 위치, 방향, encounter ID, 적 목록, 난이도 스냅샷) → World pause → Battle → BattleResult 생성 → 보상 트랜잭션 1회 적용 → World resume. 패배는 체크포인트 복귀. 도주는 보상 없음 및 재접촉 유예. Scene 종료 시 이벤트/타이머 해제.
+게임 시간은 delta 기반, 일시정지 시 시뮬레이션 정지. 입력 포커스 및 창 이탈 처리. 저장은 안전한 필드 상태에서만, 버전/검증/백업 지원. Electron은 웹 빌드 안정화 이후 도입.
+
+## 캐릭터 역할 해석 경계 (설계, 미구현)
+새 게임 확정 시 고유 플레이어 ID, 입력 이름, 파트너 ID, 대체 인물 ID, 스토리 역할 ID, 문장 ID, 난이도를 묶은 프로필을 생성한다. 이름은 표시 데이터이며 식별자나 참조 키로 사용하지 않는다. `src/domain`의 CharacterResolver에 해당하는 순수 규칙이 파트너→역할 대응과 활성 동료 7팀을 한 번 결정한다. 필드 NPC, 대화, 퀘스트, 컷신, 초상화, 합류·이탈, 공동 전투, 진화, 일지와 엔딩은 같은 결과를 참조한다. 선택한 파트너는 플레이어 소유이며 동료 팀으로 다시 생성하지 않는다. 적·야생 개체는 별개다.
+스토리는 공통 이벤트와 역할·플래그 조건으로 구성하고 참여자, 관계, 대화 참조를 해석한다. 이름 문자열 치환이나 개별 퀘스트의 파트너별 조건문 복제를 피한다. 원작 인물 관계가 달라지는 장면은 역할별 관계 데이터와 별도 문맥으로 해결한다. Phaser는 해석된 장면을 렌더링하고 React는 메뉴/HUD를 표시한다. 저장 시 프로필과 분기 플래그를 버전이 있는 순수 데이터로 보존·검증·마이그레이션한다.
+
+## 현재 스타터 타입 경계 (Day 002)
+난이도 ID의 단일 정의는 `src/domain/difficulty.ts`의 `difficultyProfiles`이며, React `<select>`가 주는 문자열은 `isDifficulty`로 검증한 뒤 Zustand 설정 상태에 전달한다. UI가 임의 문자열을 `Difficulty`로 단언하지 않는다. 현재 설정은 메모리에만 있고 저장·복원은 Day 007 범위다.
+React의 게임 호스트는 `HTMLElement`를 `createGame`에 전달하고 `Phaser.Game` 인스턴스를 받아 정리한다. Phaser 시제품 Scene은 필요한 이동 키만 명시적으로 등록하고 키보드 입력 객체가 없으면 이동 갱신을 건너뛴다. Scene 재시작의 세부 수명주기와 이벤트 정리는 Day 003, 입력 액션/키 재설정은 Day 005~006에서 다룬다. 지금은 저장 프로필·캐릭터 ID·콘텐츠 로더가 없으므로 해당 경계는 위 설계 계약이며 구현 완료로 보지 않는다.

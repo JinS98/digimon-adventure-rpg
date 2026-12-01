@@ -1,0 +1,10 @@
+# Digital Adventure RPG
+개인용 2D 픽셀 액션 RPG 개발 스타터. 원작 IP 에셋은 포함하지 않는다.
+
+## 실행
+Node.js 22 권장. `npm install` → `npm run dev` → 터미널에 표시되는 주소 접속. `npm run test`, `npm run build`로 검증.
+현재는 React/Phaser 연결, 사각형 이동, 난이도 선택 상태 및 기본 테스트만 제공한다. 전투·저장·스토리는 미구현.
+최신 기획의 새 게임 흐름은 난이도 → 이름 입력 → 8종 시작 파트너 → 확인 → 프롤로그이며, 선택한 원작 인물 역할을 플레이어가 계승한다. 현재 화면의 난이도 선택과 이동 사각형은 개발용 시제품이며 이름·파트너 선택, 역할 대체, 저장은 아직 구현되지 않았다.
+
+## AI 개발 순서
+AGENTS.md → docs/00-overview.md → docs/01-architecture.md → docs/02-art.md → docs/03-story.md → docs/04-data.md → docs/05-roadmap.md → docs/PROGRESS.md → 요청받은 docs/days/day-XXX.md 순서로 읽는다. docs/PROGRESS.md에 실제 검증 결과를 기록한다. 하루는 작업 단위이며 달력 날짜가 아니다.
