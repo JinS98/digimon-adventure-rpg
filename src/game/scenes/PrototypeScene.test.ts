@@ -29,7 +29,7 @@ vi.mock('phaser', () => {
 
   class Scene {
     events = new SceneEvents();
-    actors: Array<{ x: number; y: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void }> = [];
+    actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
     restartCount = 0;
@@ -40,6 +40,7 @@ vi.mock('phaser', () => {
     make = { tilemap: () => ({
       widthInPixels: 960,
       heightInPixels: 640,
+      getObjectLayer: () => ({ objects: [{ x: 425, y: 210, width: 24, height: 40 }] }),
       addTilesetImage: () => ({}),
       createLayer: () => ({ getTileAtWorldXY: () => null }),
     }) };
@@ -61,10 +62,12 @@ vi.mock('phaser', () => {
     };
     add = {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
+      rectangle: (x: number, y: number) => ({ x, y, setDepth: vi.fn() }),
       sprite: (x: number, y: number) => {
-        const actor = { x, y, frame: 0, played: [] as string[], stopped: 0,
+        const actor = { x, y, depth: 0, frame: 0, played: [] as string[], stopped: 0,
           anims: { play: (key: string) => { actor.played.push(key); }, stop: () => { actor.stopped += 1; } },
           setFrame: (frame: number) => { actor.frame = frame; },
+          setDepth: (depth: number) => { actor.depth = depth; },
         };
         this.actors.push(actor);
         return actor;
@@ -102,14 +105,14 @@ import { GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
 import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings';
 
 type TestSceneView = {
-  actors: Array<{ x: number; y: number; frame: number; played: string[]; stopped: number }>;
+  actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
   restartCount: number;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
-  make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null } };
+  make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
 };
 
@@ -119,7 +122,7 @@ describe('PrototypeScene lifecycle', () => {
     const view = scene as unknown as TestSceneView;
     scene.preload();
     expect(view.load.tilemapTiledJSON).toHaveBeenCalledWith('sample-field', 'assets/maps/sample-field.json');
-    view.make.tilemap = () => ({ widthInPixels: 960, heightInPixels: 640, addTilesetImage: () => ({}), createLayer: () => null });
+    view.make.tilemap = () => ({ widthInPixels: 960, heightInPixels: 640, addTilesetImage: () => ({}), createLayer: () => null, getObjectLayer: () => null });
     expect(() => scene.create()).toThrow('missing the ground layer');
   });
 
@@ -128,6 +131,7 @@ describe('PrototypeScene lifecycle', () => {
     const view = scene as unknown as TestSceneView;
     view.make.tilemap = () => ({
       widthInPixels: 960, heightInPixels: 640,
+      getObjectLayer: () => ({ objects: [] }),
       addTilesetImage: () => ({}),
       createLayer: (name?: string) => name === 'collision'
         ? { getTileAtWorldXY: (x: number) => x >= 330 ? { index: 1 } : null }
@@ -147,6 +151,7 @@ describe('PrototypeScene lifecycle', () => {
     const view = scene as unknown as TestSceneView;
     view.make.tilemap = () => ({
       widthInPixels: 960, heightInPixels: 640,
+      getObjectLayer: () => ({ objects: [] }),
       addTilesetImage: () => ({}),
       createLayer: (name?: string) => name === 'ground' ? {} : null,
     });
@@ -175,6 +180,20 @@ describe('PrototypeScene lifecycle', () => {
     expect(view.cameras.main.startFollow).toHaveBeenCalledWith(view.actors[0]);
     view.events.emit('shutdown');
     expect(view.actors).toHaveLength(1);
+  });
+  it('sorts the actor by feet and reports a missing foreground layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.create();
+    expect(view.actors[0].depth).toBe(194);
+    view.addedKeys.find((key) => key.code === 83)!.isDown = true;
+    scene.update(0, 16);
+    expect(view.actors[0].depth).toBeGreaterThan(194);
+    const missing = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const missingView = missing as unknown as TestSceneView;
+    const existing = missingView.make.tilemap;
+    missingView.make.tilemap = () => ({ ...existing(), getObjectLayer: () => null });
+    expect(() => missing.create()).toThrow('missing the foreground layer');
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();

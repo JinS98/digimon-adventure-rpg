@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 015 방향별 이동 애니메이션 완료. 다음 작업은 Day 016 전경 깊이 정렬. 역할 대체·게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 016 전경 깊이 정렬 완료. 다음 작업은 Day 017 맵 출입구 및 이동. 역할 대체·게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -18,6 +18,7 @@
 | 013 | 완료 | `src/game/systems/playerMovement.ts`, `src/game/systems/playerMovement.test.ts`, `src/game/scenes/PrototypeScene.ts`, `docs/PROGRESS.md` | `npm run test` 35/35 통과; `npm run build` 통과 | 대각선과 직선 속도 일치, 반대키 상쇄, 충돌 시 축별 이동, 프레임 지연 상한과 음수 delta 경계를 자동 검증. 브라우저 대각선 조작은 미검증 | 카메라 추적은 Day 014. Vite 청크 경고 |
 | 014 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/systems/playerMovement.ts`, `src/game/systems/playerMovement.test.ts`, `docs/PROGRESS.md` | `npm run test` 36/36 통과; 첫 `npm run build`는 테스트 모형 타입 오류로 실패 후 수정·재실행 성공 | 카메라의 맵 크기 경계·추적을 자동 확인. 브라우저 재시작 검수에서 종료 시 카메라 접근 예외가 발견돼 Day 015 중 정리 코드를 수정했다. 실제 브라우저에서 맵 끝까지 이동하는 조작은 미검증 | Vite 청크 경고 |
 | 015 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `public/assets/sprites/explorer-temp.png`, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 37/37 통과; 첫 `npm run build`는 테스트 모형 타입 오류로 실패 후 수정·재실행 성공 | Chrome 헤드리스에서 임시 스프라이트 표시, 재시작 후 이동, 키 변경·저장·새로고침 확인. 방향별 이동·정지 프레임은 테스트에서 확인 | 정식 캐릭터 아트 미승인, 모니터 배율별 시각 검증 및 모든 방향 브라우저 조작 미검증, Vite 청크 경고 |
+| 016 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `public/assets/maps/sample-field.json`, `docs/PROGRESS.md` | `npm run test` 38/38 통과; `npm run build` 통과 | Tiled foreground 객체와 플레이어 발 위치를 깊이에 반영. 누락 레이어 오류와 이동 후 깊이 변경 자동 확인. Chrome에서 재시작·이동 회귀 확인 | 전경 오브젝트는 임시 단색 사각형. Vite 청크 경고 |
 
 ## Day 011~015 주차 검수 (2026-12-01)
 

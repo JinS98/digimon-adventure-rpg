@@ -33,6 +33,15 @@ export class PrototypeScene extends Phaser.Scene {
     }
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
+    const foreground = map.getObjectLayer('foreground');
+    if (!foreground) throw new Error('Sample field map is missing the foreground layer');
+    for (const object of foreground.objects) {
+      const width = object.width ?? 0;
+      const height = object.height ?? 0;
+      if (width <= 0 || height <= 0) continue;
+      this.add.rectangle(object.x! + width / 2, object.y! + height / 2, width, height, 0x77877a)
+        .setDepth(object.y! + height);
+    }
     this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
     const directions = ['down', 'up', 'left', 'right'] as const;
     directions.forEach((direction, index) => {
@@ -43,6 +52,7 @@ export class PrototypeScene extends Phaser.Scene {
     });
     this.facing = 'down';
     this.actor = this.add.sprite(320, 180, 'explorer-temp', 0);
+    this.actor.setDepth(this.actor.y + 14);
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -61,6 +71,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (!actor || !input) return;
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
+    actor.setDepth(actor.y + 14);
     if (movement.x || movement.y) {
       this.facing = Math.abs(movement.x) > Math.abs(movement.y)
         ? movement.x > 0 ? 'right' : 'left'

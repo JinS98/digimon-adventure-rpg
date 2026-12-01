@@ -1236,10 +1236,44 @@
       "width": 30,
       "x": 0,
       "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 3,
+      "name": "foreground",
+      "objects": [
+        {
+          "height": 40,
+          "id": 1,
+          "name": "stone-pillar",
+          "rotation": 0,
+          "type": "placeholder",
+          "visible": true,
+          "width": 24,
+          "x": 425,
+          "y": 210
+        },
+        {
+          "height": 40,
+          "id": 2,
+          "name": "stone-pillar",
+          "rotation": 0,
+          "type": "placeholder",
+          "visible": true,
+          "width": 24,
+          "x": 690,
+          "y": 380
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
     }
   ],
-  "nextlayerid": 3,
-  "nextobjectid": 1,
+  "nextlayerid": 4,
+  "nextobjectid": 3,
   "tilesets": [
     {
       "columns": 2,
