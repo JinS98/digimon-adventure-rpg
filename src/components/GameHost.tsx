@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { createGame } from '../game/createGame';
 import { GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
+import { observePixelScale } from '../game/systems/pixelScale';
 import { useSettings } from '../state/settings';
 
 type HostStatus = 'starting' | 'ready' | 'stopped' | 'error';
@@ -28,6 +29,7 @@ export function GameHost() {
     const bridge = new GameBridge();
     bridgeRef.current = bridge;
     let game: Phaser.Game | null = null;
+    let stopObservingScale: (() => void) | null = null;
     let cancelled = false;
 
     const unsubscribe = bridge.onEvent((event) => {
@@ -43,11 +45,14 @@ export function GameHost() {
       if (cancelled) return;
       try {
         game = createGame(parent, bridge, bindingsRef.current);
+        stopObservingScale = observePixelScale(game, parent);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);
         setStatus('error');
         bridge.dispose();
         bridgeRef.current = null;
+        game?.destroy(true);
+        game = null;
       }
     });
 
@@ -56,6 +61,7 @@ export function GameHost() {
       unsubscribe();
       bridge.dispose();
       if (bridgeRef.current === bridge) bridgeRef.current = null;
+      stopObservingScale?.();
       game?.destroy(true);
     };
   }, []);

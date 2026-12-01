@@ -2,17 +2,23 @@ import Phaser from 'phaser';
 import type { BindingMap } from '../domain/keyBindings';
 import type { GameBridge } from './gameBridge';
 import { PrototypeScene } from './scenes/PrototypeScene';
+import { calculatePixelZoom, LOGICAL_HEIGHT, LOGICAL_WIDTH } from './systems/pixelScale';
 
 export function createGame(parent: HTMLElement, bridge: GameBridge, bindings: BindingMap): Phaser.Game {
+  const bounds = parent.getBoundingClientRect();
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: 640,
-    height: 360,
+    width: LOGICAL_WIDTH,
+    height: LOGICAL_HEIGHT,
     pixelArt: true,
     roundPixels: true,
     backgroundColor: '#263b32',
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scale: {
+      mode: Phaser.Scale.NONE,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+      zoom: calculatePixelZoom(bounds.width, bounds.height),
+    },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
     scene: [new PrototypeScene(bridge, bindings)],
   });

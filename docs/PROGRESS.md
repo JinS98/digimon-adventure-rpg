@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 007 설정 저장 및 복원 구현 완료. Day 008 픽셀 렌더링 해상도 검증은 사용자 확인 전 미착수. 역할 대체·게임 진행 저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 008 픽셀 렌더링 해상도 검증 구현 완료. Day 009 테스트 및 빌드 기준 확정은 사용자 확인 전 미착수. 역할 대체·게임 진행 저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -10,6 +10,14 @@
 | 005 | 완료 | `src/domain/inputActions.ts`, `src/domain/inputActions.test.ts`, `src/game/systems/movementInput.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-005.md`, `docs/PROGRESS.md` | `npm run test` 10/10 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 HTTP 200 확인. 브라우저 이동 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 006 | 완료 | `src/App.tsx`, `src/components/GameHost.tsx`, `src/components/KeyBindings.tsx`, `src/domain/inputActions.ts`, `src/domain/keyBindings.ts`, `src/domain/keyBindings.test.ts`, `src/game/createGame.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/systems/movementInput.ts`, `src/state/settings.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/days/day-006.md`, `docs/PROGRESS.md` | `npm run test` 15/15 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저 키 설정·이동 조작은 미검증 | 브라우저 통합 검증 미완료, Vite 청크 크기 경고. 설정 저장은 Day 007 범위 |
 | 007 | 완료 | `src/App.tsx`, `src/components/SettingsPersistenceStatus.tsx`, `src/domain/keyBindings.ts`, `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/state/settings.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `README.md`, `docs/01-architecture.md`, `docs/days/day-007.md`, `docs/PROGRESS.md` | `npm run test` 24/24 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 브라우저 자동화 호스트 접근 실패, 사용자의 Chrome 입력 감지로 실제 선택·새로고침 검증은 미실시 | 실제 브라우저 설정 복원 통합 검증 미완료, Vite 청크 크기 경고. 게임 진행 저장은 후속 Day 범위 |
+| 008 | 완료 | `src/components/GameHost.tsx`, `src/game/createGame.ts`, `src/game/systems/pixelScale.ts`, `src/game/systems/pixelScale.test.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/02-art.md`, `docs/days/day-008.md`, `docs/PROGRESS.md` | `npm run test` 27/27 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저와 디스플레이 배율별 시각 검증은 미실시 | 픽셀 번짐의 실화면 검증 미완료, Vite 청크 크기 경고 |
+
+## Day 008 상세 기록 (2026-12-01)
+- 선행 확인: Day 007 테스트 24/24 및 빌드 통과 후 `021c644`로 `main`에 커밋·푸시했다.
+- 구현: Phaser 논리 캔버스 640×360을 유지하고, 표시 영역에 들어갈 때 최대 정수 zoom을 사용한다. 더 작은 화면에서는 잘림 방지를 위해 축소한다. 호스트가 표시 영역 크기 변경을 관찰하고 게임 종료 시 관찰을 해제한다. 기존 `pixelArt`·`roundPixels`와 CSS 픽셀 렌더링 속성을 유지한다.
+- 검증: `npm run test` 8개 파일 27/27 통과. 정수·축소·비정상 크기, Phaser 부팅 전 알림·크기 변경·정리 후 알림을 확인했다. `npm run build` 통과(TypeScript 검사 포함). 개발 서버 `127.0.0.1:5173` 준비 및 HTTP 200 확인. 실제 브라우저에서 확대·축소·운영체제 디스플레이 배율별 픽셀 번짐은 확인하지 못했다.
+- 남은 문제: 실제 화면에서 픽셀 선명도 확인이 필요하다. Vite 500 kB 초과 청크 경고는 계속 출력된다. 정식 에셋은 아직 없고 시제품 그래픽만 있다.
+- 다음 Day: [Day 009](days/day-009.md) 테스트 및 빌드 기준 확정. 사용자 확인 전 진행하지 않는다.
 
 ## Day 007 상세 기록 (2026-12-01)
 - 선행 확인: Day 006 테스트 15/15 및 빌드 통과 후 `9575da8`로 `main`에 커밋·푸시했다.

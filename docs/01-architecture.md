@@ -27,3 +27,6 @@ React 상태는 Scene 시작·종료 같은 경계 이벤트에서만 변경하�
 
 ## 설정 저장 및 복원 (Day 007)
 `src/domain/settingsData.ts`가 난이도와 액션 ID별 바인딩을 버전 1 순수 데이터로 인코딩·검증한다. `keyBindings`의 런타임 검증은 모든 액션·슬롯·장치·키와 사용 맥락 내 중복을 확인한다. 버전 0의 난이도 전용 레코드는 기본 바인딩을 추가해 버전 1로 마이그레이션한다. 알 수 없는 버전과 손상 데이터는 기본값으로 돌아가며 읽기 과정에서 원본을 덮어쓰지 않는다. `src/storage/settingsStorage.ts`는 브라우저 `localStorage` 읽기·쓰기 실패를 결과 상태로 변환한다. Zustand 설정 스토어는 시작할 때 복원하고 변경 직후 저장한다. React 상태 컴포넌트는 저장·복원·오류 상태를 알린다. 이 데이터는 설정 전용이며 게임 진행 저장 스키마 및 IndexedDB 어댑터와 구분한다.
+
+## 픽셀 렌더링 해상도 (Day 008)
+`src/game/systems/pixelScale.ts`가 표시 영역과 640×360 논리 해상도에서 최대 정수 배율을 계산한다. 더 작은 영역은 잘림을 막기 위해 축소 배율을 사용한다. Phaser 캔버스의 논리 크기는 고정하고 `NONE` 모드의 zoom으로 표시 크기만 조정한다. `pixelArt`, `roundPixels`, CSS `image-rendering: pixelated`가 픽셀 보간과 좌표 처리를 제어한다. `ResizeObserver`는 컨테이너 크기 변경 시 zoom을 갱신하고 호스트 정리 시 해제된다. 정식 픽셀 에셋과 모니터 배율별 시각 검수는 후속 작업에 남아 있다.
