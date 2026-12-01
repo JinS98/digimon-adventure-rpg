@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 026 BattleContext 및 Scene 전환 완료. 다음 작업은 Day 027 아레나 경계 및 장애물. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 027 아레나 경계 및 장애물 완료. 다음 작업은 Day 028 전투 이동. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -35,6 +35,8 @@
 | 025 | 완료 | `src/game/systems/fieldIntegration.test.js`, `docs/PROGRESS.md` | 첫 `npm run build`는 테스트 파일의 `node:fs` TypeScript 선언 부재로 실패, 테스트를 JS로 옮긴 뒤 `npm run test` 55/55 및 `npm run build` 통과 | 맵 2개의 레이어·타일 수·출입구 대상·8개 역할 ID 일관성과 누락 레이어 실패 사례 확인. Chrome에서 필드 렌더링·NPC·재시작·이동·설정 복원 확인 | 몬스터 접촉 브라우저 자동 경로는 순찰 위치에 따라 불안정하고 전투 전환은 Day 026. Vite 청크 경고 |
 
 | 026 | 완료(전투 시제품 전환) | `src/domain/battleContext.ts`, `src/domain/battleContext.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/game/createGame.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 57/57 통과; `npm run build` 통과 | 몬스터 접촉 시 난이도·필드 스냅샷을 BattleContext에 넣고 월드를 pause한 뒤 Battle Scene을 launch. 손상 문맥 거부 테스트와 Chrome 실제 전투 화면 전환·오류 없음 확인 | 아레나 장애물·공격·전투 종료·필드 복귀는 후속 Day 범위. Vite 청크 경고 |
+
+| 027 | 완료 | `src/domain/arena.ts`, `src/domain/arena.test.ts`, `src/game/scenes/BattleScene.ts`, `docs/PROGRESS.md` | `npm run test` 58/58 통과; `npm run build` 통과 | 640×360 아레나와 ID 기반 장애물 2개의 배치, 열린 위치·벽·장애물·비정상 좌표 판정을 테스트. Chrome에서 장애물 화면·전투 전환 확인 | 전투 중 이동은 Day 028. 임시 아레나 그래픽, Vite 청크 경고 |
 
 ## Day 021~025 주차 검수 (2026-12-01)
 
