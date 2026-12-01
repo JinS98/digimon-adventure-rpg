@@ -4,6 +4,7 @@ import { resolveActiveTeams, roleTeams } from '../../domain/characterResolver';
 import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer } from '../systems/playerMovement';
+import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -12,6 +13,7 @@ export class PrototypeScene extends Phaser.Scene {
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private npcs: Array<{ roleId: string; x: number; y: number }> = [];
+  private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
   private interactionWasDown = false;
   private worldSize = { width: 960, height: 640 };
@@ -67,6 +69,21 @@ export class PrototypeScene extends Phaser.Scene {
         .setDepth(y);
       return [{ roleId, x, y }];
     });
+    const monsterLayer = map.getObjectLayer('monsters');
+    if (!monsterLayer) throw new Error('Sample field map is missing the monsters layer');
+    this.monsters = monsterLayer.objects.flatMap((object) => {
+      const property = (name: string): unknown => object.properties?.find((entry: { name: string; value: unknown }) => entry.name === name)?.value;
+      const id = property('monsterId');
+      const minX = property('minX');
+      const maxX = property('maxX');
+      const speed = property('speed');
+      if (typeof id !== 'string' || typeof minX !== 'number' || typeof maxX !== 'number'
+        || typeof speed !== 'number' || minX >= maxX || speed <= 0) return [];
+      const y = (object.y ?? 0) + (object.height ?? 0) / 2;
+      const sprite = this.add.rectangle(object.x ?? minX, y, object.width ?? 20, object.height ?? 20, 0xc17864)
+        .setDepth(y + (object.height ?? 0) / 2);
+      return [{ id, y, patrol: { x: object.x ?? minX, minX, maxX, speed, direction: 1 as const }, sprite }];
+    });
     for (const object of foreground.objects) {
       const width = object.width ?? 0;
       const height = object.height ?? 0;
@@ -105,6 +122,10 @@ export class PrototypeScene extends Phaser.Scene {
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     actor.setDepth(actor.y + 14);
+    for (const monster of this.monsters) {
+      updateMonsterPatrol(monster.patrol, delta);
+      monster.sprite.x = monster.patrol.x;
+    }
     const interactionDown = this.interactKey?.isDown ?? false;
     if (interactionDown && !this.interactionWasDown) {
       const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);
@@ -174,6 +195,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
     this.interactKey = null;
     this.npcs = [];
+    this.monsters = [];
     this.actor = null;
     this.collisionLayer = null;
     this.exits = [];

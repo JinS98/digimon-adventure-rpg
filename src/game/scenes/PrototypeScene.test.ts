@@ -253,6 +253,13 @@ describe('PrototypeScene lifecycle', () => {
     view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'actors' ? null : { objects: [] } });
     expect(() => scene.create()).toThrow('missing the actors layer');
   });
+  it('reports a missing monster patrol layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'monsters' ? null : { objects: [] } });
+    expect(() => scene.create()).toThrow('missing the monsters layer');
+  });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();
     const onEvent = vi.fn();

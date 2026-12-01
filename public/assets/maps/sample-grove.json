@@ -1443,10 +1443,55 @@
       "visible": true,
       "x": 0,
       "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 6,
+      "name": "monsters",
+      "objects": [
+        {
+          "height": 20,
+          "id": 12,
+          "name": "sample-roamer",
+          "rotation": 0,
+          "type": "monster",
+          "visible": true,
+          "width": 20,
+          "x": 515,
+          "y": 205,
+          "properties": [
+            {
+              "name": "monsterId",
+              "type": "string",
+              "value": "roamer-001"
+            },
+            {
+              "name": "minX",
+              "type": "int",
+              "value": 500
+            },
+            {
+              "name": "maxX",
+              "type": "int",
+              "value": 600
+            },
+            {
+              "name": "speed",
+              "type": "int",
+              "value": 40
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
     }
   ],
-  "nextlayerid": 6,
-  "nextobjectid": 12,
+  "nextlayerid": 7,
+  "nextobjectid": 13,
   "tilesets": [
     {
       "columns": 2,

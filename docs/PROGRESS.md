@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 018 NPC 상호작용 완료. 다음 작업은 Day 019 심볼 몬스터 순찰. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 019 심볼 몬스터 순찰 완료. 다음 작업은 Day 020 인카운터 접촉 및 재접촉 유예. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -21,6 +21,7 @@
 | 016 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `public/assets/maps/sample-field.json`, `docs/PROGRESS.md` | `npm run test` 38/38 통과; `npm run build` 통과 | Tiled foreground 객체와 플레이어 발 위치를 깊이에 반영. 누락 레이어 오류와 이동 후 깊이 변경 자동 확인. Chrome에서 재시작·이동 회귀 확인 | 전경 오브젝트는 임시 단색 사각형. Vite 청크 경고 |
 | 017 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `public/assets/maps/sample-field.json`, `public/assets/maps/sample-grove.json`, `docs/PROGRESS.md` | `npm run test` 40/40 통과; 첫 `npm run build`는 Tiled 속성 콜백 타입 오류로 실패 후 수정·재실행 통과 | Chrome에서 출입구 진입 뒤 두 번째 맵의 다른 타일 무늬와 안전한 생성 위치 확인. 잘못된 대상 ID 무시, triggers 레이어 누락 오류 자동 검증 | 출입구는 임시 위치·표식. Vite 청크 경고 |
 | 018 | 완료(임시 프로필 계약) | `src/domain/characterResolver.ts`, `src/domain/characterResolver.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, Tiled 맵 2개, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 44/44 통과; 첫 `npm run build` 타입 오류 수정 후 통과 | 8개 시작 파트너 각각 대체 팀 제외·나머지 7팀 산출 테스트, 합류 조건 및 잘못된 ID 거부, 누락 actors 레이어 오류 확인. Chrome에서 가까운 동료에게 T 키로 상호작용 메시지 표시·재시작 회귀 확인 | 실제 프로필 선택·스토리 합류 상태·영속 ID는 Day 102~103 범위. 화면은 임시로 아구몬 경로와 전체 합류 플래그를 사용. NPC 임시 그래픽, Vite 청크 경고 |
+| 019 | 완료 | `src/game/systems/monsterPatrol.ts`, `src/game/systems/monsterPatrol.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, Tiled 맵 2개, `docs/PROGRESS.md` | `npm run test` 46/46 통과; `npm run build` 통과 | Tiled monsters 레이어의 ID·순찰 범위를 읽어 임시 몬스터를 움직인다. 양끝 반전·긴 프레임·음수 delta와 레이어 누락 오류를 테스트 확인. 실제 브라우저 순찰 시각 검증은 미실시 | 몬스터는 임시 사각형. 접촉 이벤트는 Day 020 범위. Vite 청크 경고 |
 
 ## Day 011~015 주차 검수 (2026-12-01)
 
