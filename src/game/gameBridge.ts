@@ -2,12 +2,14 @@ import type { BindingMap } from '../domain/keyBindings';
 import type { FieldSnapshot } from '../domain/fieldSnapshot';
 
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
+export const BATTLE_SCENE_ID = 'Battle' as const;
 
 export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
-  | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot };
+  | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot }
+  | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }

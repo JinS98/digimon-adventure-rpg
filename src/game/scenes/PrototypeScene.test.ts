@@ -35,7 +35,8 @@ vi.mock('phaser', () => {
     removedCodes: number[] = [];
     restartCount = 0;
     restartData: unknown = null;
-    scene = { restart: (data?: unknown) => { this.restartCount += 1; this.restartData = data; } };
+    scene = { restart: (data?: unknown) => { this.restartCount += 1; this.restartData = data; },
+      pause: vi.fn(), launch: vi.fn() };
     load = { tilemapTiledJSON: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn() } };
@@ -111,7 +112,8 @@ vi.mock('phaser', () => {
 });
 
 import { PrototypeScene } from './PrototypeScene';
-import { GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
+import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
+import { BattleScene } from './BattleScene';
 import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings';
 
 type TestSceneView = {
@@ -121,6 +123,7 @@ type TestSceneView = {
   removedCodes: number[];
   restartCount: number;
   restartData: unknown;
+  scene: { pause: ReturnType<typeof vi.fn>; launch: ReturnType<typeof vi.fn> };
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
@@ -311,6 +314,9 @@ describe('PrototypeScene lifecycle', () => {
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'encounter')).toHaveLength(1);
     expect(onEvent.mock.calls.find(([event]) => event.type === 'encounter')?.[0].snapshot)
       .toMatchObject({ schemaVersion: 1, mapId: 'sample-field', position: { x: 320, y: 180 } });
+    expect(view.scene.pause).toHaveBeenCalledOnce();
+    expect(view.scene.launch).toHaveBeenCalledWith(BATTLE_SCENE_ID,
+      expect.objectContaining({ encounterId: 'roamer-001', difficulty: 'normal' }));
     scene.update(0, 500);
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'encounter')).toHaveLength(2);
   });
@@ -395,4 +401,19 @@ describe('PrototypeScene lifecycle', () => {
     scene.create();
     expect(view.addedKeys.filter((key) => key.code === 72)).toHaveLength(2);
   });
+});
+
+it('starts a battle scene from a validated context', () => {
+  const bridge = new GameBridge();
+  const onEvent = vi.fn();
+  bridge.onEvent(onEvent);
+  const scene = new BattleScene(bridge);
+  expect(() => scene.init({})).toThrow('valid BattleContext');
+  scene.init({ schemaVersion: 1, arenaId: 'sample-arena', encounterId: 'roamer-001',
+    enemyIds: ['roamer'], difficulty: 'hard', field: {
+      schemaVersion: 1, mapId: 'sample-field', position: { x: 320, y: 180 }, facing: 'down',
+      monsterPositions: {}, encounterCooldowns: {},
+    } });
+  scene.create();
+  expect(onEvent).toHaveBeenCalledWith({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: 'roamer-001' });
 });

@@ -7,6 +7,9 @@ import { movePlayer } from '../systems/playerMovement';
 import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
 import { findEncounter } from '../systems/encounterContact';
 import { createFieldSnapshot } from '../../domain/fieldSnapshot';
+import { createBattleContext } from '../../domain/battleContext';
+import type { Difficulty } from '../../domain/difficulty';
+import { BATTLE_SCENE_ID } from '../gameBridge';
 import { advanceWaterAnimation, type WaterAnimationState } from '../systems/waterAnimation';
 import { updateAmbientParticles, type AmbientParticle } from '../systems/ambientParticles';
 
@@ -30,7 +33,8 @@ export class PrototypeScene extends Phaser.Scene {
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
-  constructor(private readonly bridge: GameBridge, private bindings: BindingMap) {
+  constructor(private readonly bridge: GameBridge, private bindings: BindingMap,
+    private readonly getDifficulty: () => Difficulty = () => 'normal') {
     super(PROTOTYPE_SCENE_ID);
   }
 
@@ -174,11 +178,14 @@ export class PrototypeScene extends Phaser.Scene {
     const encounterId = findEncounter(actor,
       this.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
       this.encounterCooldowns, delta);
-    if (encounterId) this.bridge.emitEvent({
-      type: 'encounter', sceneId: PROTOTYPE_SCENE_ID, monsterId: encounterId,
-      snapshot: createFieldSnapshot(this.mapId, actor, this.facing,
-        new Map(this.monsters.map((monster) => [monster.id, monster.patrol.x])), this.encounterCooldowns),
-    });
+    if (encounterId) {
+      const snapshot = createFieldSnapshot(this.mapId, actor, this.facing,
+        new Map(this.monsters.map((monster) => [monster.id, monster.patrol.x])), this.encounterCooldowns);
+      this.bridge.emitEvent({ type: 'encounter', sceneId: PROTOTYPE_SCENE_ID, monsterId: encounterId, snapshot });
+      this.scene.pause();
+      this.scene.launch(BATTLE_SCENE_ID, createBattleContext(encounterId, this.getDifficulty(), snapshot));
+      return;
+    }
     const interactionDown = this.interactKey?.isDown ?? false;
     if (interactionDown && !this.interactionWasDown) {
       const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { createGame } from '../game/createGame';
-import { GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
+import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
 import { observePixelScale } from '../game/systems/pixelScale';
 import { useSettings } from '../state/settings';
 
-type HostStatus = 'starting' | 'ready' | 'stopped' | 'error';
+type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
 const statusLabels: Record<HostStatus, string> = {
   starting: '시제품 시작 중',
   ready: '시제품 준비 완료',
+  battle: '전투 시제품 진행 중',
   stopped: '시제품 종료됨',
   error: '시제품을 시작할 수 없음',
 };
@@ -20,6 +21,9 @@ export function GameHost() {
   const bindings = useSettings((state) => state.bindings);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
+  const difficulty = useSettings((state) => state.difficulty);
+  const difficultyRef = useRef(difficulty);
+  difficultyRef.current = difficulty;
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
 
@@ -34,6 +38,11 @@ export function GameHost() {
     let cancelled = false;
 
     const unsubscribe = bridge.onEvent((event) => {
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
+        setStatus('battle');
+        setNpcMessage(`${event.encounterId} 전투 시작`);
+        return;
+      }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
       if (event.type === 'npc-interaction') {
         setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
@@ -54,7 +63,7 @@ export function GameHost() {
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        game = createGame(parent, bridge, bindingsRef.current);
+        game = createGame(parent, bridge, bindingsRef.current, () => difficultyRef.current);
         stopObservingScale = observePixelScale(game, parent);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);
