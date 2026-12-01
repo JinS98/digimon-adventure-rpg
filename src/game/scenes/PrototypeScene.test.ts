@@ -34,6 +34,11 @@ vi.mock('phaser', () => {
     removedCodes: number[] = [];
     restartCount = 0;
     scene = { restart: () => { this.restartCount += 1; } };
+    load = { tilemapTiledJSON: vi.fn(), svg: vi.fn() };
+    make = { tilemap: () => ({
+      addTilesetImage: () => ({}),
+      createLayer: () => ({}),
+    }) };
     input: { keyboard: {
       addKey: (code: number) => { isDown: boolean };
       removeKey: (key: { code: number; isDown: boolean }) => void;
@@ -96,9 +101,19 @@ type TestSceneView = {
   restartCount: number;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
+  load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn> };
+  make: { tilemap: () => { addTilesetImage: () => object | null; createLayer: () => object | null } };
 };
 
 describe('PrototypeScene lifecycle', () => {
+  it('loads the sample map and reports a missing ground layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.preload();
+    expect(view.load.tilemapTiledJSON).toHaveBeenCalledWith('sample-field', 'assets/maps/sample-field.json');
+    view.make.tilemap = () => ({ addTilesetImage: () => ({}), createLayer: () => null });
+    expect(() => scene.create()).toThrow('missing the ground layer');
+  });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();
     const onEvent = vi.fn();

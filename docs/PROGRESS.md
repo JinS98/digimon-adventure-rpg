@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 010 아트 기준 임시 샘플 검수 완료. 정식 아트 승인은 보류. Day 011 Tiled 샘플 맵 로딩은 사용자 확인 전 미착수. 역할 대체·게임 진행 저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 011 Tiled 샘플 맵 로딩 완료. 다음 작업은 Day 012 타일 충돌 레이어. 역할 대체·게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -13,6 +13,13 @@
 | 008 | 완료 | `src/components/GameHost.tsx`, `src/game/createGame.ts`, `src/game/systems/pixelScale.ts`, `src/game/systems/pixelScale.test.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/02-art.md`, `docs/days/day-008.md`, `docs/PROGRESS.md` | `npm run test` 27/27 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저와 디스플레이 배율별 시각 검증은 미실시 | 픽셀 번짐의 실화면 검증 미완료, Vite 청크 크기 경고 |
 | 009 | 완료 | `package.json`, `.github/workflows/verify.yml`, `docs/06-quality-gates.md`, `README.md`, `docs/days/day-009.md`, `docs/PROGRESS.md` | `npm ci --no-audit --no-fund` 통과; `npm run verify`에서 `npm run test` 27/27 및 `npm run build` 통과; 실패 경로 2건 종료 코드 1 확인; 첫 원격 CI 성공 | 개발 서버 기동 및 HTTP 200 확인. 브라우저 수동 조작은 미검증 | Vite 청크 크기 경고, 기존 화면 시각 검증 미완료 |
 | 010 | 완료(임시 샘플 검수) | `public/assets/samples/grass-tile-32.svg`, `public/assets/samples/explorer-48x64.svg`, `public/assets/licenses.csv`, `public/art-samples.html`, `scripts/art-sample-check.mjs`, `scripts/art-sample-check.test.js`, `package.json`, `docs/art-sample-review.png`, `docs/07-art-sample-review.md`, `docs/02-art.md`, `docs/days/day-010.md`, `docs/PROGRESS.md` | `npm run art:check` 2개 샘플 통과; `npm run test` 30/30 통과; `npm run build` 통과 | 로컬 Chromium 1280×950 캡처 확인: 픽셀 경계·투명 배경·지형 대비 양호, 3×3 타일 반복 무늬는 뚜렷함. 루트·검수 페이지·SVG 2개 HTTP 200. 실제 Phaser 화면은 미검증 | 정식 아트 승인 보류: 타일 변형, 3/4 시점·4방향·애니메이션 필요. Vite 청크 경고 |
+| 011 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `public/assets/maps/sample-field.json`, `public/assets/tiles/field-tiles.svg`, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 31/31 통과; `npm run build` 통과 | Chrome 헤드리스 화면에서 Tiled ground 레이어와 플레이어 표시 확인. ground 레이어 누락 실패 테스트. JSON·SVG HTTP 200 | 충돌 레이어는 데이터만 존재하고 충돌 반영은 Day 012. 맵 스크롤은 Day 014. Vite 청크 경고 |
+
+## 현행 버전 재실행 점검 (2026-12-01)
+
+- 대상은 `main`의 Day 010 커밋 `31215a9`이다. `npm ci`는 성공했으며 Node.js `v22.11.0`에서 Vitest의 엔진 요구 범위 경고가 표시됐다. `npm run test` 9개 파일 30/30 통과, `npm run build` 통과(기존 Vite 500 kB 초과 청크 경고), `npm run art:check` 임시 샘플 2개 통과.
+- 개발 서버 `127.0.0.1:5173`에서 게임 화면을 로컬 Chrome 헤드리스로 실행하고 캡처를 육안 확인했다. 브라우저 자동 조작으로 Phaser 640×360 캔버스와 시제품 재시작, `D`와 왼쪽 방향키 이동, 키 충돌 거부, 재지정한 `L`로 이동, 새로고침 후 난이도와 키 설정 복원을 확인했다. 아트 검수 페이지는 HTTP 200을 확인했다.
+- 실제 모니터에서의 배율별 픽셀 선명도와 전체 키 조합은 이번 점검에서 확인하지 않았다. 다음 작업은 Day 011 Tiled 샘플 맵 로딩이다.
 
 ## Day 010 상세 기록 (2026-12-01)
 - 선행 확인: Day 009 테스트 27/27·빌드 통과 후 `824ca71`로 `main`에 커밋·푸시했다. 해당 GitHub Actions `Verify` 실행은 성공으로 완료됐다.

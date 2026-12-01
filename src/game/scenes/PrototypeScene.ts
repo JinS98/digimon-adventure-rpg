@@ -12,17 +12,26 @@ export class PrototypeScene extends Phaser.Scene {
     super(PROTOTYPE_SCENE_ID);
   }
 
+  preload(): void {
+    this.load.tilemapTiledJSON('sample-field', 'assets/maps/sample-field.json');
+    this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 64, height: 32 });
+  }
+
   create(): void {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
 
-    this.drawPlaceholderMap();
+    const map = this.make.tilemap({ key: 'sample-field' });
+    const tiles = map.addTilesetImage('field-tiles', 'field-tiles');
+    if (!tiles || !map.createLayer('ground', tiles)) {
+      throw new Error('Sample field map is missing the ground layer or tileset');
+    }
     this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
       .setStrokeStyle(2, 0x684c2d);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
-    this.add.text(12, 12, 'PLACEHOLDER / KEY CONFIG', {
+    this.add.text(12, 12, 'SAMPLE FIELD / KEY CONFIG', {
       fontSize: '14px',
       color: '#ffffff',
     });
@@ -42,16 +51,6 @@ export class PrototypeScene extends Phaser.Scene {
 
     actor.x = Phaser.Math.Clamp(actor.x + movement.x, 12, 628);
     actor.y = Phaser.Math.Clamp(actor.y + movement.y, 14, 346);
-  }
-
-  private drawPlaceholderMap(): void {
-    const graphics = this.add.graphics();
-    for (let y = 0; y < 360; y += 32) {
-      for (let x = 0; x < 640; x += 32) {
-        graphics.fillStyle((x / 32 + y / 32) % 2 === 0 ? 0x486c49 : 0x507650);
-        graphics.fillRect(x, y, 32, 32);
-      }
-    }
   }
 
   private handleCommand(command: GameCommand): void {
