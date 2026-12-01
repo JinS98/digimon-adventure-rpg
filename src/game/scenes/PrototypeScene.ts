@@ -8,6 +8,7 @@ import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatro
 import { findEncounter } from '../systems/encounterContact';
 import { createFieldSnapshot } from '../../domain/fieldSnapshot';
 import { advanceWaterAnimation, type WaterAnimationState } from '../systems/waterAnimation';
+import { updateAmbientParticles, type AmbientParticle } from '../systems/ambientParticles';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -16,6 +17,7 @@ export class PrototypeScene extends Phaser.Scene {
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
+  private ambientParticles: Array<{ state: AmbientParticle; sprite: Phaser.GameObjects.Rectangle }> = [];
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private npcs: Array<{ roleId: string; x: number; y: number }> = [];
   private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
@@ -58,6 +60,12 @@ export class PrototypeScene extends Phaser.Scene {
     this.waterLayer = map.createLayer('water', tiles);
     if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
     this.waterState = { elapsed: 0, frame: 2 };
+    this.ambientParticles = Array.from({ length: 6 }, (_, index) => {
+      const x = 82 + (index % 3) * 35;
+      const y = 92 + Math.floor(index / 3) * 38;
+      const sprite = this.add.rectangle(x, y, 2, 2, 0xaee4d4, 0.7).setDepth(1);
+      return { state: { originX: x, originY: y, x, y, age: index * 170 }, sprite };
+    });
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     const foreground = map.getObjectLayer('foreground');
@@ -125,6 +133,11 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    updateAmbientParticles(this.ambientParticles.map((particle) => particle.state), delta);
+    for (const particle of this.ambientParticles) {
+      particle.sprite.x = particle.state.x;
+      particle.sprite.y = particle.state.y;
+    }
     const actor = this.actor;
     const input = this.movementInput;
     if (!actor || !input) return;
@@ -221,6 +234,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.actor = null;
     this.collisionLayer = null;
     this.waterLayer = null;
+    this.ambientParticles = [];
     this.exits = [];
     this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
