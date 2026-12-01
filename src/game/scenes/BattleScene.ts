@@ -19,6 +19,7 @@ import { loadSkillCatalog } from '../../domain/skillCatalog';
 import { advanceSkillTiming, beginSkillCast, type SkillTimingState } from '../../domain/skillTiming';
 import { dashPlayer } from '../systems/dodgeDash';
 import { moveEnemyToward } from '../systems/enemyChase';
+import { advanceEnemyTelegraph, type EnemyTelegraph } from '../systems/enemyTelegraph';
 import type { Skill } from '../../domain/skillCatalog';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
@@ -31,6 +32,8 @@ export class BattleScene extends Phaser.Scene {
   private player: Phaser.GameObjects.Rectangle | null = null;
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
+  private warningVisual: Phaser.GameObjects.Ellipse | null = null;
+  private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private hitText: Phaser.GameObjects.Text | null = null;
   private healthText: Phaser.GameObjects.Text | null = null;
   private enemyHealth: Health = { current: 30, max: 30 };
@@ -77,6 +80,8 @@ export class BattleScene extends Phaser.Scene {
     }
     this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
     this.enemy = this.add.rectangle(460, 180, 24, 28, 0xc17864);
+    this.warningVisual = this.add.ellipse(460, 180, 100, 100, 0xf06c53, 0.2).setVisible(false);
+    this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
     this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
     this.hitCount = 0;
@@ -123,6 +128,13 @@ export class BattleScene extends Phaser.Scene {
     }
     this.dodgeWasDown = dodgeDown;
     if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable);
+    if (this.enemy && this.warningVisual) {
+      advanceEnemyTelegraph(this.enemyTelegraph,
+        Math.hypot(this.enemy.x - this.player.x, this.enemy.y - this.player.y), delta);
+      this.warningVisual.x = this.enemy.x;
+      this.warningVisual.y = this.enemy.y;
+      this.warningVisual.setVisible(this.enemyTelegraph.warningMs > 0);
+    }
     const pointer = this.input.activePointer;
     const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
     if (direction && this.aimMarker) {
@@ -222,6 +234,7 @@ export class BattleScene extends Phaser.Scene {
     this.player = null;
     this.aimMarker = null;
     this.enemy = null;
+    this.warningVisual = null;
     this.hitText = null;
     this.healthText = null;
     this.projectiles = [];

@@ -76,7 +76,10 @@ vi.mock('phaser', () => {
         return rectangle;
       },
       ellipse: (x: number, y: number) => {
-        const ellipse = { x, y, depth: 0, setDepth: (depth: number) => { ellipse.depth = depth; return ellipse; } };
+        const ellipse = { x, y, depth: 0, visible: true,
+          setDepth: (depth: number) => { ellipse.depth = depth; return ellipse; },
+          setVisible: (visible: boolean) => { ellipse.visible = visible; return ellipse; },
+        };
         this.ellipses.push(ellipse);
         return ellipse;
       },
@@ -131,7 +134,7 @@ type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
   rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>;
   texts: Array<{ setText: ReturnType<typeof vi.fn> }>;
-  ellipses: Array<{ x: number; y: number; depth: number }>;
+  ellipses: Array<{ x: number; y: number; depth: number; visible: boolean }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
   restartCount: number;
@@ -444,6 +447,7 @@ it('starts a battle scene from a validated context', () => {
   view.input.activePointer.pressed = true;
   scene.update(0, 16);
   expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
+  expect(view.ellipses.at(-1)?.visible).toBe(true);
   expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('ENEMY HP 32/42');
   view.input.activePointer.pressed = false;
   view.input.activePointer.rightPressed = true;

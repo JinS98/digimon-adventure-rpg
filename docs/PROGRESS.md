@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 038 적 추적 AI 완료. 다음 작업은 Day 039 적 공격 예고. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 039 적 공격 예고 완료. 다음 작업은 Day 040 적 원거리 AI. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -59,6 +59,8 @@
 | 037 | 완료 | `src/game/systems/playerMovement.ts`, `src/game/systems/dodgeDash.ts`, `src/game/systems/dodgeDash.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 67/67 통과; `npm run build` 통과 | SPACE 회피가 이동 방향 또는 조준 방향으로 최대 64px 이동하고 800ms 유예·250ms 피격 보호를 부여. 장애물 앞 정지·영방향 테스트. Chrome에서 회피 전후 화면 변화 확인 | 회피 중 적 공격 회피의 실제 연동은 Day 039 이후, Vite 청크 경고 |
 
 | 038 | 완료 | `src/game/systems/enemyChase.ts`, `src/game/systems/enemyChase.test.ts`, `src/game/scenes/BattleScene.ts`, `docs/PROGRESS.md` | `npm run test` 68/68 통과; `npm run build` 통과 | 적이 장애물 경계를 지키며 40px 공격 거리까지 추적한다. 벽·정지 거리·비정상 좌표·긴 프레임 경계 테스트. Chrome에서 이동하는 적에게 접근·3회 명중 후 HP 5/30 회귀 확인 | 적 공격은 Day 039~040. Vite 청크 경고 |
+
+| 039 | 완료 | `src/game/systems/enemyTelegraph.ts`, `src/game/systems/enemyTelegraph.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 69/69 통과; `npm run build` 통과 | 적이 90px 이내에서 600ms 공격을 예고하고 이탈 시 취소, 재사용 1200ms 유예. 테스트에서 시작·발사 경계·취소 확인. Chrome에서 적 주변 붉은 예고 영역 표시 확인 | 실제 원거리 발사·피격은 Day 040, 임시 원형 연출과 Vite 청크 경고 |
 
 ## Day 031~035 주차 검수 (2026-12-01)
 
