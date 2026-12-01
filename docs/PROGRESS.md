@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 006 키 재설정 및 중복 검사 구현 완료. Day 007 설정 저장 및 복원은 사용자 확인 전 미착수. 역할 대체·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 007 설정 저장 및 복원 구현 완료. Day 008 픽셀 렌더링 해상도 검증은 사용자 확인 전 미착수. 역할 대체·게임 진행 저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -9,6 +9,14 @@
 | 004 | 완료 | `src/components/GameHost.tsx`, `src/App.tsx`, `src/game/gameBridge.ts`, `src/game/gameBridge.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-004.md`, `docs/PROGRESS.md` | `npm run test` 8/8 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 및 게임 호스트 모듈 HTTP 200 확인. 화면·버튼 직접 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 005 | 완료 | `src/domain/inputActions.ts`, `src/domain/inputActions.test.ts`, `src/game/systems/movementInput.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-005.md`, `docs/PROGRESS.md` | `npm run test` 10/10 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 HTTP 200 확인. 브라우저 이동 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 006 | 완료 | `src/App.tsx`, `src/components/GameHost.tsx`, `src/components/KeyBindings.tsx`, `src/domain/inputActions.ts`, `src/domain/keyBindings.ts`, `src/domain/keyBindings.test.ts`, `src/game/createGame.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/systems/movementInput.ts`, `src/state/settings.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/days/day-006.md`, `docs/PROGRESS.md` | `npm run test` 15/15 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저 키 설정·이동 조작은 미검증 | 브라우저 통합 검증 미완료, Vite 청크 크기 경고. 설정 저장은 Day 007 범위 |
+| 007 | 완료 | `src/App.tsx`, `src/components/SettingsPersistenceStatus.tsx`, `src/domain/keyBindings.ts`, `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/state/settings.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `README.md`, `docs/01-architecture.md`, `docs/days/day-007.md`, `docs/PROGRESS.md` | `npm run test` 24/24 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 브라우저 자동화 호스트 접근 실패, 사용자의 Chrome 입력 감지로 실제 선택·새로고침 검증은 미실시 | 실제 브라우저 설정 복원 통합 검증 미완료, Vite 청크 크기 경고. 게임 진행 저장은 후속 Day 범위 |
+
+## Day 007 상세 기록 (2026-12-01)
+- 선행 확인: Day 006 테스트 15/15 및 빌드 통과 후 `9575da8`로 `main`에 커밋·푸시했다.
+- 구현: 버전 1 설정 레코드에 난이도와 키 바인딩을 저장한다. 로드 시 ID·슬롯·장치·키·충돌을 검증하고, 버전 0 난이도 전용 레코드를 기본 키와 결합해 버전 1로 변환한다. 잘못된 데이터는 읽을 때 덮어쓰지 않고 기본값을 사용한다. 저장소 읽기·쓰기 실패는 화면 메시지로 알리며 현재 탭의 설정 변경은 유지한다.
+- 검증: `npm run test` 7개 파일 24/24 통과. `npm run build` 통과(TypeScript 검사 포함). 개발 서버 `127.0.0.1:5173` 준비 및 HTTP 200 확인. 브라우저 자동화 호스트가 접근 불가 상태였고 Chrome 창에서 사용자 입력이 감지되어 화면 상호작용을 멈췄다. 실제 Chrome의 설정 선택·새로고침 복원은 직접 확인하지 못했다.
+- 남은 문제: 브라우저 통합 검증과 Vite 500 kB 초과 청크 경고. 설정은 현재 브라우저의 `localStorage`에만 보존된다. 게임 진행 저장은 구현하지 않았다.
+- 다음 Day: [Day 008](days/day-008.md) 픽셀 렌더링 해상도 검증. 사용자 확인 전 진행하지 않는다.
 
 ## Day 006 상세 기록 (2026-12-01)
 - 선행 확인: Day 005 테스트 10/10 및 빌드 통과 상태를 확인하고 `a2449cc`로 `main`에 커밋·푸시했다.

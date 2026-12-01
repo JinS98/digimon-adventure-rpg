@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { createStore } from 'zustand/vanilla';
+import { createSettingsState } from '../state/settings';
+import { loadSettings, SETTINGS_STORAGE_KEY, type SettingsStorage } from './settingsStorage';
+
+function memoryStorage(initial?: string): SettingsStorage & { read(): string | null } {
+  let value = initial ?? null;
+  return {
+    getItem: () => value,
+    setItem: (_key, next) => { value = next; },
+    read: () => value,
+  };
+}
+
+describe('settings persistence', () => {
+  it('restores difficulty and rebound keys in a fresh store', () => {
+    const storage = memoryStorage();
+    const first = createStore(createSettingsState(storage));
+    expect(first.getState().storageStatus).toBe('defaults');
+    first.getState().setDifficulty('hard');
+    expect(first.getState().setKeyboardBinding('moveRight', 0, 'H').ok).toBe(true);
+    expect(first.getState().storageStatus).toBe('saved');
+
+    const second = createStore(createSettingsState(storage));
+    expect(second.getState().storageStatus).toBe('loaded');
+    expect(second.getState().difficulty).toBe('hard');
+    expect(second.getState().bindings.moveRight[0]).toEqual({ device: 'keyboard', key: 'H' });
+    expect(JSON.parse(storage.read()!).schemaVersion).toBe(1);
+  });
+
+  it('rewrites version zero settings to the current schema', () => {
+    const storage = memoryStorage(JSON.stringify({ schemaVersion: 0, difficulty: 'easy' }));
+    const result = loadSettings(storage);
+    expect(result.status).toBe('migrated');
+    expect(result.settings.difficulty).toBe('easy');
+    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: 1, difficulty: 'easy' });
+  });
+
+  it('keeps migrated settings in memory when the rewrite fails', () => {
+    const storage: SettingsStorage = {
+      getItem: () => JSON.stringify({ schemaVersion: 0, difficulty: 'hard' }),
+      setItem: () => { throw new Error('quota'); },
+    };
+    const result = loadSettings(storage);
+    expect(result.status).toBe('save-error');
+    expect(result.settings.difficulty).toBe('hard');
+  });
+
+  it('uses defaults without overwriting corrupted or future settings', () => {
+    for (const raw of ['{broken', JSON.stringify({ schemaVersion: 20, difficulty: 'easy' })]) {
+      const storage = memoryStorage(raw);
+      const result = loadSettings(storage);
+      expect(result.status).toBe('invalid');
+      expect(result.settings.difficulty).toBe('normal');
+      expect(storage.read()).toBe(raw);
+    }
+  });
+
+  it('reports blocked reads and writes while keeping in-memory edits', () => {
+    const storage: SettingsStorage = {
+      getItem: () => { throw new Error('blocked'); },
+      setItem: () => { throw new Error('quota'); },
+    };
+    const store = createStore(createSettingsState(storage));
+    expect(store.getState().storageStatus).toBe('unavailable');
+    store.getState().setDifficulty('easy');
+    expect(store.getState().difficulty).toBe('easy');
+    expect(store.getState().storageStatus).toBe('save-error');
+    expect(store.getState().setKeyboardBinding('moveRight', 0, 'H').ok).toBe(true);
+    expect(store.getState().bindings.moveRight[0]).toEqual({ device: 'keyboard', key: 'H' });
+    expect(store.getState().storageStatus).toBe('save-error');
+  });
+
+  it('does not save rejected changes', () => {
+    const storage = memoryStorage();
+    const store = createStore(createSettingsState(storage));
+    const result = store.getState().setKeyboardBinding('moveRight', 0, 'W');
+    expect(result).toEqual({ ok: false, reason: 'conflict', conflictWith: 'moveUp' });
+    expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+  });
+});

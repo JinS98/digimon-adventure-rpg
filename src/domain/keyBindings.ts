@@ -23,6 +23,41 @@ export function isKeyboardKey(value: string): value is KeyboardKey {
   return (keyboardKeys as readonly string[]).includes(value);
 }
 
+export function isBindingMap(value: unknown): value is BindingMap {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const actions = Object.keys(inputActions) as InputAction[];
+  if (Object.keys(record).length !== actions.length) return false;
+
+  const usedKeys = new Set<string>();
+  for (const action of actions) {
+    const candidate = record[action];
+    const defaults = inputActions[action].bindings;
+    if (!Array.isArray(candidate) || candidate.length !== defaults.length) return false;
+
+    for (const [slot, defaultBinding] of defaults.entries()) {
+      const binding: unknown = candidate[slot];
+      if (!binding || typeof binding !== 'object' || Array.isArray(binding)) return false;
+      const fields = binding as Record<string, unknown>;
+      if (fields.device !== defaultBinding.device || Object.keys(fields).length !== 2) return false;
+
+      if (defaultBinding.device === 'keyboard') {
+        if (typeof fields.key !== 'string' || !isKeyboardKey(fields.key)) return false;
+        for (const context of inputActions[action].contexts) {
+          const scopedKey = `${context}:${fields.key}`;
+          if (usedKeys.has(scopedKey)) return false;
+          usedKeys.add(scopedKey);
+        }
+      } else if ('button' in defaultBinding) {
+        if (fields.button !== defaultBinding.button) return false;
+      } else if (fields.motion !== defaultBinding.motion) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 export function rebindKeyboard(
   current: BindingMap,
   action: InputAction,

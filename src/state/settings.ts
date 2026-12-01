@@ -1,22 +1,40 @@
-import { create } from 'zustand';
+import { create, type StateCreator } from 'zustand';
 import type { Difficulty } from '../domain/difficulty';
 import type { InputAction } from '../domain/inputActions';
-import { createDefaultBindings, rebindKeyboard, type BindingMap, type RebindResult } from '../domain/keyBindings';
+import { rebindKeyboard, type BindingMap, type RebindResult } from '../domain/keyBindings';
+import { getBrowserSettingsStorage, loadSettings, saveSettings, type SettingsStorage, type SettingsStorageStatus } from '../storage/settingsStorage';
 
-type SettingsState = {
+export type SettingsState = {
   difficulty: Difficulty;
   bindings: BindingMap;
+  storageStatus: SettingsStorageStatus;
   setDifficulty: (difficulty: Difficulty) => void;
   setKeyboardBinding: (action: InputAction, slot: number, key: string) => RebindResult;
 };
 
-export const useSettings = create<SettingsState>((set, get) => ({
-  difficulty: 'normal',
-  bindings: createDefaultBindings(),
-  setDifficulty: (difficulty) => set({ difficulty }),
-  setKeyboardBinding: (action, slot, key) => {
-    const result = rebindKeyboard(get().bindings, action, slot, key);
-    if (result.ok && result.bindings !== get().bindings) set({ bindings: result.bindings });
-    return result;
-  },
-}));
+export function createSettingsState(storage: SettingsStorage | null): StateCreator<SettingsState> {
+  return (set, get) => {
+    const initial = loadSettings(storage);
+    return {
+      ...initial.settings,
+      storageStatus: initial.status,
+      setDifficulty: (difficulty) => {
+        const current = get();
+        if (difficulty === current.difficulty) return;
+        const settings = { difficulty, bindings: current.bindings };
+        set({ difficulty, storageStatus: saveSettings(storage, settings) ? 'saved' : 'save-error' });
+      },
+      setKeyboardBinding: (action, slot, key) => {
+        const current = get();
+        const result = rebindKeyboard(current.bindings, action, slot, key);
+        if (result.ok && result.bindings !== current.bindings) {
+          const settings = { difficulty: current.difficulty, bindings: result.bindings };
+          set({ bindings: result.bindings, storageStatus: saveSettings(storage, settings) ? 'saved' : 'save-error' });
+        }
+        return result;
+      },
+    };
+  };
+}
+
+export const useSettings = create<SettingsState>(createSettingsState(getBrowserSettingsStorage()));
