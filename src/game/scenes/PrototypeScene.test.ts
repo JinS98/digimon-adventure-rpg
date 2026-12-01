@@ -37,7 +37,7 @@ vi.mock('phaser', () => {
     load = { tilemapTiledJSON: vi.fn(), svg: vi.fn() };
     make = { tilemap: () => ({
       addTilesetImage: () => ({}),
-      createLayer: () => ({}),
+      createLayer: () => ({ getTileAtWorldXY: () => null }),
     }) };
     input: { keyboard: {
       addKey: (code: number) => { isDown: boolean };
@@ -113,6 +113,34 @@ describe('PrototypeScene lifecycle', () => {
     expect(view.load.tilemapTiledJSON).toHaveBeenCalledWith('sample-field', 'assets/maps/sample-field.json');
     view.make.tilemap = () => ({ addTilesetImage: () => ({}), createLayer: () => null });
     expect(() => scene.create()).toThrow('missing the ground layer');
+  });
+
+  it('blocks a wall tile and allows movement along it', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    view.make.tilemap = () => ({
+      addTilesetImage: () => ({}),
+      createLayer: (name?: string) => name === 'collision'
+        ? { getTileAtWorldXY: (x: number) => x >= 330 ? { index: 1 } : null }
+        : {},
+    });
+    scene.create();
+    const actor = view.actors[0];
+    view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+    view.addedKeys.find((key) => key.code === 87)!.isDown = true;
+    scene.update(0, 16);
+    expect(actor.x).toBe(320);
+    expect(actor.y).toBeLessThan(180);
+  });
+
+  it('reports a missing collision layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    view.make.tilemap = () => ({
+      addTilesetImage: () => ({}),
+      createLayer: (name?: string) => name === 'ground' ? {} : null,
+    });
+    expect(() => scene.create()).toThrow('missing the collision layer');
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();

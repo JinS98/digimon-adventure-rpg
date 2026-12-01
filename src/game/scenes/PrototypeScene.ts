@@ -5,6 +5,7 @@ import { createMovementInput, type MovementInput } from '../systems/movementInpu
 
 export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Rectangle | null = null;
+  private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
@@ -26,6 +27,8 @@ export class PrototypeScene extends Phaser.Scene {
     if (!tiles || !map.createLayer('ground', tiles)) {
       throw new Error('Sample field map is missing the ground layer or tileset');
     }
+    this.collisionLayer = map.createLayer('collision', tiles);
+    if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
       .setStrokeStyle(2, 0x684c2d);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -49,8 +52,21 @@ export class PrototypeScene extends Phaser.Scene {
       .normalize()
       .scale(130 * Math.min(delta, 50) / 1000);
 
-    actor.x = Phaser.Math.Clamp(actor.x + movement.x, 12, 628);
-    actor.y = Phaser.Math.Clamp(actor.y + movement.y, 14, 346);
+    const nextX = Phaser.Math.Clamp(actor.x + movement.x, 12, 948);
+    const nextY = Phaser.Math.Clamp(actor.y + movement.y, 14, 626);
+    if (this.canOccupy(nextX, actor.y)) actor.x = nextX;
+    if (this.canOccupy(actor.x, nextY)) actor.y = nextY;
+  }
+
+  private canOccupy(x: number, y: number): boolean {
+    const layer = this.collisionLayer;
+    if (!layer) return false;
+    for (const offsetX of [-9, 9]) {
+      for (const offsetY of [5, 12]) {
+        if (layer.getTileAtWorldXY(x + offsetX, y + offsetY)?.index === 1) return false;
+      }
+    }
+    return true;
   }
 
   private handleCommand(command: GameCommand): void {
@@ -70,6 +86,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
     this.actor = null;
+    this.collisionLayer = null;
     this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);

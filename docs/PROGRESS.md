@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 011 Tiled 샘플 맵 로딩 완료. 다음 작업은 Day 012 타일 충돌 레이어. 역할 대체·게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 012 타일 충돌 레이어 완료. 다음 작업은 Day 013 플레이어 이동 및 대각선 정규화. 역할 대체·게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -14,6 +14,7 @@
 | 009 | 완료 | `package.json`, `.github/workflows/verify.yml`, `docs/06-quality-gates.md`, `README.md`, `docs/days/day-009.md`, `docs/PROGRESS.md` | `npm ci --no-audit --no-fund` 통과; `npm run verify`에서 `npm run test` 27/27 및 `npm run build` 통과; 실패 경로 2건 종료 코드 1 확인; 첫 원격 CI 성공 | 개발 서버 기동 및 HTTP 200 확인. 브라우저 수동 조작은 미검증 | Vite 청크 크기 경고, 기존 화면 시각 검증 미완료 |
 | 010 | 완료(임시 샘플 검수) | `public/assets/samples/grass-tile-32.svg`, `public/assets/samples/explorer-48x64.svg`, `public/assets/licenses.csv`, `public/art-samples.html`, `scripts/art-sample-check.mjs`, `scripts/art-sample-check.test.js`, `package.json`, `docs/art-sample-review.png`, `docs/07-art-sample-review.md`, `docs/02-art.md`, `docs/days/day-010.md`, `docs/PROGRESS.md` | `npm run art:check` 2개 샘플 통과; `npm run test` 30/30 통과; `npm run build` 통과 | 로컬 Chromium 1280×950 캡처 확인: 픽셀 경계·투명 배경·지형 대비 양호, 3×3 타일 반복 무늬는 뚜렷함. 루트·검수 페이지·SVG 2개 HTTP 200. 실제 Phaser 화면은 미검증 | 정식 아트 승인 보류: 타일 변형, 3/4 시점·4방향·애니메이션 필요. Vite 청크 경고 |
 | 011 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `public/assets/maps/sample-field.json`, `public/assets/tiles/field-tiles.svg`, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 31/31 통과; `npm run build` 통과 | Chrome 헤드리스 화면에서 Tiled ground 레이어와 플레이어 표시 확인. ground 레이어 누락 실패 테스트. JSON·SVG HTTP 200 | 충돌 레이어는 데이터만 존재하고 충돌 반영은 Day 012. 맵 스크롤은 Day 014. Vite 청크 경고 |
+| 012 | 완료 | `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 33/33 통과; `npm run build` 통과 | 충돌 타일 접근 시 이동 차단, 벽을 따라 이동, collision 레이어 누락 오류를 테스트에서 확인. 실제 브라우저 벽 접촉 조작은 미검증 | 전체 맵 탐색 시 카메라 추적은 Day 014. Vite 청크 경고 |
 
 ## 현행 버전 재실행 점검 (2026-12-01)
 
