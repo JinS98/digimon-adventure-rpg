@@ -1270,10 +1270,50 @@
       "visible": true,
       "x": 0,
       "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 4,
+      "name": "triggers",
+      "objects": [
+        {
+          "height": 32,
+          "id": 3,
+          "name": "to-grove",
+          "rotation": 0,
+          "type": "exit",
+          "visible": true,
+          "width": 32,
+          "x": 360,
+          "y": 160,
+          "properties": [
+            {
+              "name": "toMap",
+              "type": "string",
+              "value": "sample-grove"
+            },
+            {
+              "name": "spawnX",
+              "type": "int",
+              "value": 160
+            },
+            {
+              "name": "spawnY",
+              "type": "int",
+              "value": 180
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
     }
   ],
-  "nextlayerid": 4,
-  "nextobjectid": 3,
+  "nextlayerid": 5,
+  "nextobjectid": 4,
   "tilesets": [
     {
       "columns": 2,

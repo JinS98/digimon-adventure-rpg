@@ -33,7 +33,8 @@ vi.mock('phaser', () => {
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
     restartCount = 0;
-    scene = { restart: () => { this.restartCount += 1; } };
+    restartData: unknown = null;
+    scene = { restart: (data?: unknown) => { this.restartCount += 1; this.restartData = data; } };
     load = { tilemapTiledJSON: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn() } };
@@ -109,6 +110,7 @@ type TestSceneView = {
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
   restartCount: number;
+  restartData: unknown;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
@@ -194,6 +196,36 @@ describe('PrototypeScene lifecycle', () => {
     const existing = missingView.make.tilemap;
     missingView.make.tilemap = () => ({ ...existing(), getObjectLayer: () => null });
     expect(() => missing.create()).toThrow('missing the foreground layer');
+  });
+  it('moves through a valid map exit once and ignores invalid targets', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'triggers' ? [
+      { x: 350, y: 160, width: 32, height: 32, type: 'exit', properties: [
+        { name: 'toMap', value: 'unknown' }, { name: 'spawnX', value: 320 }, { name: 'spawnY', value: 180 },
+      ] },
+      { x: 360, y: 160, width: 32, height: 32, type: 'exit', properties: [
+        { name: 'toMap', value: 'sample-grove' }, { name: 'spawnX', value: 320 }, { name: 'spawnY', value: 180 },
+      ] },
+    ] : [] }) });
+    scene.create();
+    view.actors[0].x = 365;
+    scene.update(0, 16);
+    expect(view.restartData).toEqual({ mapId: 'sample-grove', spawnX: 320, spawnY: 180 });
+    scene.update(0, 16);
+    expect(view.restartCount).toBe(1);
+  });
+  it('rejects a map without triggers and accepts a destination spawn', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'triggers' ? null : { objects: [] } });
+    expect(() => scene.create()).toThrow('missing the triggers layer');
+    view.make.tilemap = existing;
+    scene.init({ mapId: 'sample-grove', spawnX: 160, spawnY: 180 });
+    scene.create();
+    expect(view.actors.at(-1)?.x).toBe(160);
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();

@@ -5,8 +5,11 @@ import { createMovementInput, type MovementInput } from '../systems/movementInpu
 import { movePlayer } from '../systems/playerMovement';
 
 export class PrototypeScene extends Phaser.Scene {
+  private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
+  private spawn = { x: 320, y: 180 };
   private actor: Phaser.GameObjects.Sprite | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
+  private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private worldSize = { width: 960, height: 640 };
   private facing: 'down' | 'up' | 'left' | 'right' = 'down';
   private movementInput: MovementInput | null = null;
@@ -16,8 +19,17 @@ export class PrototypeScene extends Phaser.Scene {
     super(PROTOTYPE_SCENE_ID);
   }
 
+  init(data?: { mapId?: string; spawnX?: number; spawnY?: number }): void {
+    this.mapId = data?.mapId === 'sample-grove' ? 'sample-grove' : 'sample-field';
+    this.spawn = {
+      x: typeof data?.spawnX === 'number' && Number.isFinite(data.spawnX) ? data.spawnX : 320,
+      y: typeof data?.spawnY === 'number' && Number.isFinite(data.spawnY) ? data.spawnY : 180,
+    };
+  }
+
   preload(): void {
     this.load.tilemapTiledJSON('sample-field', 'assets/maps/sample-field.json');
+    this.load.tilemapTiledJSON('sample-grove', 'assets/maps/sample-grove.json');
     this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 64, height: 32 });
     this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
   }
@@ -26,7 +38,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
 
-    const map = this.make.tilemap({ key: 'sample-field' });
+    const map = this.make.tilemap({ key: this.mapId });
     const tiles = map.addTilesetImage('field-tiles', 'field-tiles');
     if (!tiles || !map.createLayer('ground', tiles)) {
       throw new Error('Sample field map is missing the ground layer or tileset');
@@ -35,6 +47,9 @@ export class PrototypeScene extends Phaser.Scene {
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     const foreground = map.getObjectLayer('foreground');
     if (!foreground) throw new Error('Sample field map is missing the foreground layer');
+    const triggers = map.getObjectLayer('triggers');
+    if (!triggers) throw new Error('Sample field map is missing the triggers layer');
+    this.exits = triggers.objects.filter((object) => object.type === 'exit');
     for (const object of foreground.objects) {
       const width = object.width ?? 0;
       const height = object.height ?? 0;
@@ -51,14 +66,14 @@ export class PrototypeScene extends Phaser.Scene {
       }
     });
     this.facing = 'down';
-    this.actor = this.add.sprite(320, 180, 'explorer-temp', 0);
+    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, 'explorer-temp', 0);
     this.actor.setDepth(this.actor.y + 14);
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
-    this.add.text(12, 12, 'SAMPLE FIELD / KEY CONFIG', {
+    this.add.text(12, 12, `${this.mapId.toUpperCase()} / KEY CONFIG`, {
       fontSize: '14px',
       color: '#ffffff',
     });
@@ -72,6 +87,19 @@ export class PrototypeScene extends Phaser.Scene {
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     actor.setDepth(actor.y + 14);
+    for (const exit of this.exits) {
+      if (actor.x < (exit.x ?? 0) || actor.x >= (exit.x ?? 0) + (exit.width ?? 0)
+        || actor.y < (exit.y ?? 0) || actor.y >= (exit.y ?? 0) + (exit.height ?? 0)) continue;
+      const target = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'toMap')?.value;
+      const spawnX = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'spawnX')?.value;
+      const spawnY = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'spawnY')?.value;
+      if ((target === 'sample-field' || target === 'sample-grove')
+        && typeof spawnX === 'number' && typeof spawnY === 'number') {
+        this.exits = [];
+        this.scene.restart({ mapId: target, spawnX, spawnY });
+        return;
+      }
+    }
     if (movement.x || movement.y) {
       this.facing = Math.abs(movement.x) > Math.abs(movement.y)
         ? movement.x > 0 ? 'right' : 'left'
@@ -112,6 +140,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.movementInput?.dispose();
     this.actor = null;
     this.collisionLayer = null;
+    this.exits = [];
     this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
