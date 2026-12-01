@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import { decodeProgress, defaultProgress, unlockEligibleForm } from './progressData';
+
+it('migrates v0 and keeps player and companion unlocks separate', () => {
+  expect(decodeProgress({ schemaVersion: 0, experience: 25, claimedBattleIds: ['roamer-001'] }))
+    .toMatchObject({ schemaVersion: 1, experience: 25, player: { partnerId: 'agumon' } });
+  const player = defaultProgress();
+  player.experience = 25;
+  player.flags = ['roamer-defeated'];
+  const unlocked = unlockEligibleForm(player, 'agumon-greymon');
+  expect(unlocked.player.unlockedForms).toEqual(['agumon', 'greymon']);
+  expect(unlockEligibleForm(unlocked, 'agumon-greymon')).toBe(unlocked);
+  const npc = defaultProgress('gabumon');
+  npc.experience = 25;
+  npc.flags = ['roamer-defeated'];
+  expect(unlockEligibleForm(npc, 'agumon-greymon').companions.agumon).toEqual(['agumon', 'greymon']);
+  expect(decodeProgress({ ...unlocked, companions: { agumon: ['agumon'] } })).toBeNull();
+  expect(decodeProgress({ ...unlocked, player: { ...unlocked.player, unlockedForms: ['agumon', 'unknown'] } })).toBeNull();
+  expect(decodeProgress({ ...unlocked, schemaVersion: 99 })).toBeNull();
+});

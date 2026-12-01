@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 048 진화 조건 평가 완료. 다음 작업은 Day 049 진화 해금 저장 모델. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 049 진화 해금 저장 모델 완료. 다음 작업은 Day 050 형태 전환 및 스킬 교체. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -71,6 +71,7 @@
 | 046 | 완료(샘플 곡선) | `src/domain/experience.ts`, `src/domain/experience.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 74/74 통과; `npm run build` 통과 | Lv2 경계 20XP·Lv60 상한·음수 입력 자동 검증. 실화면 Lv 표시는 Day 050 최종 검수 예정 | 현재 20×(Lv−1)²는 시제품 곡선이며 정식 밸런스 미확정. Vite 청크 경고 |
 | 047 | 완료 | `src/domain/levelStats.ts`, `src/domain/levelStats.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 75/75 통과; `npm run build` 통과 | Lv1·Lv2 HP/공격/방어 수치와 상한 외 입력 자동 검증. 다음 전투 시작 시 레벨 능력치 반영 코드 연결, 실화면은 최종 검수 예정 | 성장 능력치 수치는 샘플 밸런스, Vite 청크 경고 |
 | 048 | 완료(샘플 사건) | `src/data/evolutions.ts`, `src/domain/evolutionCondition.ts`, `src/domain/evolutionCondition.test.ts`, `docs/PROGRESS.md` | `npm run test` 76/76 통과; `npm run build` 통과 | 용기 역할·문장, Lv2, roamer-defeated 플래그의 충족·미충족과 플레이어/NPC 주체 구분 자동 검증 | 실제 프로필 선택·스토리 이벤트는 후속 Day. 현재 아구몬 경로 임시 프로필, Vite 청크 경고 |
+| 049 | 완료(시제품 로컬 저장) | `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/storage/progressStorage.ts`, `src/storage/progressStorage.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 `npm run build`는 unknown 타입 오류로 실패, 수정 후 `npm run test` 78/78·`npm run build` 통과 | Chrome에서 승리 후 경험치 +25·Lv2·그레이몬 해금 표시와 필드 복귀 확인. 저장 손상·v0→v1 이행·중복 동료 거부 자동 검증 | 브라우저 새로고침 후 해금 지속은 Day 050 실화면 검수 예정. 시제품 localStorage 사용, 정식 저장 슬롯은 후속 Day. Vite 청크 경고 |
 
 ## Day 041~045 주차 검수 (2026-12-02)
 

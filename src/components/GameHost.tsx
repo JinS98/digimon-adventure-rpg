@@ -7,6 +7,8 @@ import { useSettings } from '../state/settings';
 import { claimReward, type RewardClaim } from '../domain/rewardClaim';
 import { battleRewards } from '../data/battleRewards';
 import { levelForExperience } from '../domain/experience';
+import { loadProgress, saveProgress } from '../storage/progressStorage';
+import { unlockEligibleForm } from '../domain/progressData';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -40,7 +42,8 @@ export function GameHost() {
     let game: Phaser.Game | null = null;
     let stopObservingScale: (() => void) | null = null;
     let cancelled = false;
-    let rewards: RewardClaim = { claimedIds: new Set(), experience: 0 };
+    let progress = loadProgress(window.localStorage);
+    let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
@@ -64,8 +67,17 @@ export function GameHost() {
         if (event.outcome === 'victory') {
           const previous = rewards;
           rewards = claimReward(rewards, event.encounterId, battleRewards[event.encounterId] ?? 0);
-          setNpcMessage(rewards === previous ? '승리 · 이미 받은 보상'
-            : `승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`);
+          if (rewards !== previous) {
+            progress = { ...progress, experience: rewards.experience,
+              claimedBattleIds: [...rewards.claimedIds],
+              flags: [...new Set([...progress.flags, `${event.encounterId === 'roamer-001' ? 'roamer' : 'boss'}-defeated`])] };
+            const unlocked = unlockEligibleForm(progress, 'agumon-greymon');
+            const newForm = unlocked !== progress;
+            progress = unlocked;
+            saveProgress(window.localStorage, progress);
+            setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
+              + (newForm ? ' · 그레이몬 해금' : ''));
+          } else setNpcMessage('승리 · 이미 받은 보상');
         } else setNpcMessage('패배');
         return;
       }
