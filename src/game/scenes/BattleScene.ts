@@ -4,7 +4,7 @@ import { BATTLE_SCENE_ID, type GameBridge } from '../gameBridge';
 import { sampleArena } from '../../domain/arena';
 import type { BindingMap } from '../../domain/keyBindings';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
-import { movePlayer } from '../systems/playerMovement';
+import { movePlayer, readMovementDirection } from '../systems/playerMovement';
 import { isArenaPositionWalkable } from '../../domain/arena';
 import { calculateAimDirection, type AimDirection } from '../systems/battleAim';
 import { isMeleeHit } from '../systems/meleeAttack';
@@ -17,6 +17,7 @@ import { combatants } from '../../data/combatants';
 import { sampleSkills } from '../../data/skills';
 import { loadSkillCatalog } from '../../domain/skillCatalog';
 import { advanceSkillTiming, beginSkillCast, type SkillTimingState } from '../../domain/skillTiming';
+import { dashPlayer } from '../systems/dodgeDash';
 import type { Skill } from '../../domain/skillCatalog';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
@@ -37,6 +38,10 @@ export class BattleScene extends Phaser.Scene {
   private skillTiming: SkillTimingState = { cooldowns: new Map(), casting: null };
   private skillKeys: Partial<Record<SkillAction, Phaser.Input.Keyboard.Key>> = {};
   private skillWasDown: Partial<Record<SkillAction, boolean>> = {};
+  private dodgeKey: Phaser.Input.Keyboard.Key | null = null;
+  private dodgeWasDown = false;
+  private dodgeCooldownMs = 0;
+  private playerHitWindow: HitWindow = { invulnerableMs: 0 };
   private hitCount = 0;
   private enemyHitWindow: HitWindow = { invulnerableMs: 0 };
   private attackWasDown = false;
@@ -59,6 +64,8 @@ export class BattleScene extends Phaser.Scene {
     if (!this.context) throw new Error('Battle scene is missing its context');
     this.skillCatalog = loadSkillCatalog(sampleSkills);
     this.skillTiming = { cooldowns: new Map(), casting: null };
+    this.dodgeCooldownMs = 0;
+    this.playerHitWindow = { invulnerableMs: 0 };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
     this.add.rectangle(sampleArena.width / 2, sampleArena.height / 2,
@@ -99,10 +106,21 @@ export class BattleScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     if (!this.player || !this.movementInput) return;
+    advanceHitWindow(this.playerHitWindow, delta);
+    this.dodgeCooldownMs = Math.max(0, this.dodgeCooldownMs - Math.max(delta, 0));
     advanceHitWindow(this.enemyHitWindow, delta);
     if (this.enemyHitWindow.invulnerableMs === 0) this.enemy?.setFillStyle(0xc17864);
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
       { width: sampleArena.width, height: sampleArena.height });
+    const dodgeDown = this.dodgeKey?.isDown ?? false;
+    if (dodgeDown && !this.dodgeWasDown && this.dodgeCooldownMs === 0) {
+      const movementDirection = readMovementDirection(this.movementInput);
+      const direction = movementDirection.x || movementDirection.y ? movementDirection : this.aimDirection;
+      dashPlayer(this.player, direction, isArenaPositionWalkable);
+      this.dodgeCooldownMs = 800;
+      this.playerHitWindow.invulnerableMs = 250;
+    }
+    this.dodgeWasDown = dodgeDown;
     const pointer = this.input.activePointer;
     const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
     if (direction && this.aimMarker) {
@@ -173,6 +191,7 @@ export class BattleScene extends Phaser.Scene {
 
   private bindSkillKeys(): void {
     for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
+    if (this.dodgeKey) this.input.keyboard?.removeKey(this.dodgeKey, true, true);
     this.skillKeys = {};
     this.skillWasDown = {};
     for (const action of Object.keys(skillIds) as SkillAction[]) {
@@ -181,6 +200,10 @@ export class BattleScene extends Phaser.Scene {
         this.skillKeys[action] = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[binding.key]);
       }
     }
+    const dodgeBinding = this.bindings.dodge.find((entry) => entry.device === 'keyboard');
+    this.dodgeKey = dodgeBinding && this.input.keyboard
+      ? this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[dodgeBinding.key]) : null;
+    this.dodgeWasDown = false;
   }
 
   private clearReferences(): void {
@@ -188,6 +211,8 @@ export class BattleScene extends Phaser.Scene {
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
     for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
+    if (this.dodgeKey) this.input.keyboard?.removeKey(this.dodgeKey, true, true);
+    this.dodgeKey = null;
     this.skillKeys = {};
     this.skillWasDown = {};
     this.skillTiming = { cooldowns: new Map(), casting: null };

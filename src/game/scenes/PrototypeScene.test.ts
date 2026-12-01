@@ -115,7 +115,7 @@ vi.mock('phaser', () => {
     default: {
       Scene,
       Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82,
+      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82, SPACE: 32,
         UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
       Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
     },
@@ -457,6 +457,12 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 200);
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
     skillId: 'ember-burst', phase: 'resolved' });
+  player.x = 260;
+  player.y = 100;
+  view.addedKeys.find((key) => key.code === 32)!.isDown = true;
+  scene.update(0, 16);
+  expect(player.x).toBeGreaterThan(260);
+  expect(player.x).toBeLessThanOrEqual(290);
   view.events.emit('shutdown');
   expect(view.removedCodes).toContain(68);
   const stoppedX = player.x;
