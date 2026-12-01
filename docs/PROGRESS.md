@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 047 레벨업 능력치 완료. 다음 작업은 Day 048 진화 조건 평가. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 048 진화 조건 평가 완료. 다음 작업은 Day 049 진화 해금 저장 모델. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -70,6 +70,7 @@
 | 045 | 완료 | `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 `npm run test`는 보스 속성 상성에 따른 기대 피해 오류로 1개 실패, 수정 후 73/73 통과; `npm run build` 통과 | Chrome에서 필드 접촉→전투→승리·경험치 +25→필드 복귀 및 별도 도주→필드 복귀 확인. 브라우저 예외 0건 | 보스 실화면 진입·패배 경로는 미검증, Vite 청크 경고 |
 | 046 | 완료(샘플 곡선) | `src/domain/experience.ts`, `src/domain/experience.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 74/74 통과; `npm run build` 통과 | Lv2 경계 20XP·Lv60 상한·음수 입력 자동 검증. 실화면 Lv 표시는 Day 050 최종 검수 예정 | 현재 20×(Lv−1)²는 시제품 곡선이며 정식 밸런스 미확정. Vite 청크 경고 |
 | 047 | 완료 | `src/domain/levelStats.ts`, `src/domain/levelStats.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 75/75 통과; `npm run build` 통과 | Lv1·Lv2 HP/공격/방어 수치와 상한 외 입력 자동 검증. 다음 전투 시작 시 레벨 능력치 반영 코드 연결, 실화면은 최종 검수 예정 | 성장 능력치 수치는 샘플 밸런스, Vite 청크 경고 |
+| 048 | 완료(샘플 사건) | `src/data/evolutions.ts`, `src/domain/evolutionCondition.ts`, `src/domain/evolutionCondition.test.ts`, `docs/PROGRESS.md` | `npm run test` 76/76 통과; `npm run build` 통과 | 용기 역할·문장, Lv2, roamer-defeated 플래그의 충족·미충족과 플레이어/NPC 주체 구분 자동 검증 | 실제 프로필 선택·스토리 이벤트는 후속 Day. 현재 아구몬 경로 임시 프로필, Vite 청크 경고 |
 
 ## Day 041~045 주차 검수 (2026-12-02)
 
