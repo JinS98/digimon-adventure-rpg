@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 008 픽셀 렌더링 해상도 검증 구현 완료. Day 009 테스트 및 빌드 기준 확정은 사용자 확인 전 미착수. 역할 대체·게임 진행 저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 009 테스트 및 빌드 기준 확정 완료. Day 010 아트 기준 샘플 검수는 사용자 확인 전 미착수. 역할 대체·게임 진행 저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -11,6 +11,14 @@
 | 006 | 완료 | `src/App.tsx`, `src/components/GameHost.tsx`, `src/components/KeyBindings.tsx`, `src/domain/inputActions.ts`, `src/domain/keyBindings.ts`, `src/domain/keyBindings.test.ts`, `src/game/createGame.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/systems/movementInput.ts`, `src/state/settings.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/days/day-006.md`, `docs/PROGRESS.md` | `npm run test` 15/15 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저 키 설정·이동 조작은 미검증 | 브라우저 통합 검증 미완료, Vite 청크 크기 경고. 설정 저장은 Day 007 범위 |
 | 007 | 완료 | `src/App.tsx`, `src/components/SettingsPersistenceStatus.tsx`, `src/domain/keyBindings.ts`, `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/state/settings.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `README.md`, `docs/01-architecture.md`, `docs/days/day-007.md`, `docs/PROGRESS.md` | `npm run test` 24/24 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 브라우저 자동화 호스트 접근 실패, 사용자의 Chrome 입력 감지로 실제 선택·새로고침 검증은 미실시 | 실제 브라우저 설정 복원 통합 검증 미완료, Vite 청크 크기 경고. 게임 진행 저장은 후속 Day 범위 |
 | 008 | 완료 | `src/components/GameHost.tsx`, `src/game/createGame.ts`, `src/game/systems/pixelScale.ts`, `src/game/systems/pixelScale.test.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/02-art.md`, `docs/days/day-008.md`, `docs/PROGRESS.md` | `npm run test` 27/27 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저와 디스플레이 배율별 시각 검증은 미실시 | 픽셀 번짐의 실화면 검증 미완료, Vite 청크 크기 경고 |
+| 009 | 완료 | `package.json`, `.github/workflows/verify.yml`, `docs/06-quality-gates.md`, `README.md`, `docs/days/day-009.md`, `docs/PROGRESS.md` | `npm ci --no-audit --no-fund` 통과; `npm run verify`에서 `npm run test` 27/27 및 `npm run build` 통과; 실패 경로 2건 종료 코드 1 확인 | 개발 서버 기동 및 HTTP 200 확인. 브라우저 수동 조작과 GitHub Actions 원격 실행은 미검증 | Vite 청크 크기 경고, 원격 CI 첫 실행 결과 대기, 기존 화면 시각 검증 미완료 |
+
+## Day 009 상세 기록 (2026-12-01)
+- 선행 확인: Day 008 테스트 27/27 및 빌드 통과 후 `e7a01ed`로 `main`에 커밋·푸시했다.
+- 기준: Node.js 22와 잠금 파일 기반 설치, Vitest 전부 통과, TypeScript `strict` 검사 포함 Vite 프로덕션 빌드 성공을 필수 게이트로 정했다. 로컬 `npm run verify`와 `main` 대상 GitHub Actions가 같은 명령을 실행한다. 500 kB 청크 경고는 현재 실패 게이트가 아니며 기록한다.
+- 검증: `npm ci --no-audit --no-fund` 통과. `npm run verify`가 `npm run test` 8개 파일 27/27 통과와 `npm run build` 통과를 순서대로 실행했다. `npm run test -- src/__no_such_test__.test.ts`는 테스트 0개로 종료 코드 1, `npm run build -- --config __missing_vite_config__.ts`는 설정 파일 불명으로 종료 코드 1이었다. 개발 서버 `127.0.0.1:5173` 준비 및 HTTP 200 확인.
+- 남은 문제: 새 GitHub Actions 워크플로의 실제 원격 결과는 아직 확인할 수 없다. 기존 브라우저 화면 조작 및 디스플레이 배율별 시각 검증이 남아 있다. Vite의 500 kB 초과 청크 경고가 출력된다.
+- 다음 Day: [Day 010](days/day-010.md) 아트 기준 샘플 검수. 사용자 확인 전 진행하지 않는다.
 
 ## Day 008 상세 기록 (2026-12-01)
 - 선행 확인: Day 007 테스트 24/24 및 빌드 통과 후 `021c644`로 `main`에 커밋·푸시했다.
