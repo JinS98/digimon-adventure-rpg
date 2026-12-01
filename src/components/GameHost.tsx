@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { createGame } from '../game/createGame';
 import { GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
+import { useSettings } from '../state/settings';
 
 type HostStatus = 'starting' | 'ready' | 'stopped' | 'error';
 
@@ -15,6 +16,9 @@ const statusLabels: Record<HostStatus, string> = {
 export function GameHost() {
   const parentRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<GameBridge | null>(null);
+  const bindings = useSettings((state) => state.bindings);
+  const bindingsRef = useRef(bindings);
+  bindingsRef.current = bindings;
   const [status, setStatus] = useState<HostStatus>('starting');
 
   useEffect(() => {
@@ -28,6 +32,9 @@ export function GameHost() {
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
+      if (event.type === 'scene-ready') {
+        bridge.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings: bindingsRef.current });
+      }
       setStatus(event.type === 'scene-ready' ? 'ready' : 'stopped');
     });
 
@@ -35,7 +42,7 @@ export function GameHost() {
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        game = createGame(parent, bridge);
+        game = createGame(parent, bridge, bindingsRef.current);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);
         setStatus('error');
@@ -52,6 +59,10 @@ export function GameHost() {
       game?.destroy(true);
     };
   }, []);
+
+  useEffect(() => {
+    bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings });
+  }, [bindings]);
 
   return (
     <section aria-label="게임 시제품">

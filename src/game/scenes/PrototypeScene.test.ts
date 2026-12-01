@@ -31,14 +31,22 @@ vi.mock('phaser', () => {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
+    removedCodes: number[] = [];
     restartCount = 0;
     scene = { restart: () => { this.restartCount += 1; } };
-    input: { keyboard: { addKey: (code: number) => { isDown: boolean } } | null } = {
+    input: { keyboard: {
+      addKey: (code: number) => { isDown: boolean };
+      removeKey: (key: { code: number; isDown: boolean }) => void;
+    } | null } = {
       keyboard: {
         addKey: (code: number) => {
           const key = { code, isDown: false };
           this.addedKeys.push(key);
           return key;
+        },
+        removeKey: (key) => {
+          key.isDown = false;
+          this.removedCodes.push(key.code);
         },
       },
     };
@@ -71,7 +79,7 @@ vi.mock('phaser', () => {
     default: {
       Scene,
       Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
+      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
       Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
     },
   };
@@ -79,10 +87,12 @@ vi.mock('phaser', () => {
 
 import { PrototypeScene } from './PrototypeScene';
 import { GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
+import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings';
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
+  removedCodes: number[];
   restartCount: number;
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown };
@@ -93,7 +103,7 @@ describe('PrototypeScene lifecycle', () => {
     const bridge = new GameBridge();
     const onEvent = vi.fn();
     bridge.onEvent(onEvent);
-    const scene = new PrototypeScene(bridge);
+    const scene = new PrototypeScene(bridge, createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.create();
     expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
@@ -116,6 +126,7 @@ describe('PrototypeScene lifecycle', () => {
     expect(view.restartCount).toBe(1);
 
     view.events.emit('shutdown');
+    expect(view.removedCodes).toContain(68);
     expect(view.events.listenerCount('destroy')).toBe(0);
     expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-stopped', sceneId: PROTOTYPE_SCENE_ID });
     bridge.sendCommand({ type: 'restart-scene', sceneId: PROTOTYPE_SCENE_ID });
@@ -134,7 +145,7 @@ describe('PrototypeScene lifecycle', () => {
   });
 
   it('handles a missing keyboard and direct destroy without stale updates', () => {
-    const scene = new PrototypeScene(new GameBridge());
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     view.input.keyboard = null;
     scene.create();
@@ -142,5 +153,31 @@ describe('PrototypeScene lifecycle', () => {
     view.events.emit('destroy');
     expect(view.events.listenerCount('shutdown')).toBe(0);
     expect(() => scene.update(0, 16)).not.toThrow();
+  });
+
+  it('applies a new movement binding while running and preserves it after restart', () => {
+    const bridge = new GameBridge();
+    const scene = new PrototypeScene(bridge, createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.create();
+
+    const result = rebindKeyboard(createDefaultBindings(), 'moveRight', 0, 'H');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    bridge.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings: result.bindings });
+    expect(view.removedCodes).toContain(68);
+
+    const actor = view.actors[0];
+    view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+    const startX = actor.x;
+    scene.update(0, 16);
+    expect(actor.x).toBe(startX);
+    view.addedKeys.find((key) => key.code === 72)!.isDown = true;
+    scene.update(0, 16);
+    expect(actor.x).toBeGreaterThan(startX);
+
+    view.events.emit('shutdown');
+    scene.create();
+    expect(view.addedKeys.filter((key) => key.code === 72)).toHaveLength(2);
   });
 });

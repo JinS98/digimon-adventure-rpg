@@ -21,3 +21,6 @@ React 상태는 Scene 시작·종료 같은 경계 이벤트에서만 변경하�
 ## 입력 액션 계약 (Day 005)
 `src/domain/inputActions.ts`가 조작 의미를 안정적인 액션 ID로 정의한다. 각 액션에는 사용 맥락(`world`, `battle`, `menu`)과 키보드·포인터 기본 바인딩이 있다. 월드와 전투 이동은 같은 `moveUp`·`moveDown`·`moveLeft`·`moveRight` ID를 공유하며, WASD와 방향키를 기본 대체 입력으로 둔다. `aim`은 포인터 위치 입력이고 공격은 좌·우 버튼이다. `src/game/systems/movementInput.ts`가 Phaser 키 코드를 해석하여 시제품 Scene에 이동 액션의 눌림 상태만 전달한다. Scene은 구체적인 키 이름을 알 필요가 없다.
 이번 Day의 나머지 액션은 계약과 기본값만 정의했다. 커스텀 바인딩, 중복 검사, 저장, 입력 포커스 정책은 후속 Day에서 다룬다. 해당 기능을 구현할 때 액션 ID와 바인딩 데이터를 분리한 채 프로필 버전을 유지한다.
+
+## 키 재설정과 충돌 검사 (Day 006)
+`src/domain/keyBindings.ts`가 액션 ID별 현재 바인딩을 기본 정의에서 복사하고 변경 결과를 새 객체로 반환한다. 키보드 키 목록, 슬롯 유효성, 사용 맥락의 교집합을 기준으로 중복을 검사한다. 동일 액션의 보조 키 중복도 거절하며 맥락이 분리된 액션은 같은 키를 쓸 수 있다. React `KeyBindings`는 설정 UI와 오류 표시를 맡고 Zustand는 세션의 현재 바인딩을 보관한다. `GameBridge`의 `set-bindings` 명령이 Phaser로 변경을 전달하며, Scene은 이동 입력 키를 교체하고 종료 시 해당 등록을 해제한다. Scene 시작 시 최신 설정을 다시 전달한다. 저장과 복원은 Day 007에서 구현한다.

@@ -1,10 +1,14 @@
+import type { BindingMap } from '../domain/keyBindings';
+
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 
 export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID };
 
-export type GameCommand = { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID };
+export type GameCommand =
+  | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
+  | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID; bindings: BindingMap };
 
 type EventListener = (event: GameEvent) => void;
 type CommandListener = (command: GameCommand) => void;

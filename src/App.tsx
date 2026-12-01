@@ -1,4 +1,5 @@
 import { GameHost } from './components/GameHost';
+import { KeyBindings } from './components/KeyBindings';
 import { difficultyProfiles, isDifficulty } from './domain/difficulty';
 import { useSettings } from './state/settings';
 
@@ -25,6 +26,7 @@ export default function App() {
         </select>
       </label>
       <GameHost />
+      <KeyBindings />
       <p>WASD 또는 방향키로 이동 · 난이도는 아직 전투에 연결되지 않음</p>
     </main>
   );

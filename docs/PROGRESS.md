@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 005 입력 액션 정의 완료. Day 006은 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 006 키 재설정 및 중복 검사 구현 완료. Day 007 설정 저장 및 복원은 사용자 확인 전 미착수. 역할 대체·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -8,6 +8,14 @@
 | 003 | 완료 | `AGENTS.md`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-003.md`, `docs/PROGRESS.md` | `npm run test` 6/6 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저의 Scene 재시작·이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 004 | 완료 | `src/components/GameHost.tsx`, `src/App.tsx`, `src/game/gameBridge.ts`, `src/game/gameBridge.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-004.md`, `docs/PROGRESS.md` | `npm run test` 8/8 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 및 게임 호스트 모듈 HTTP 200 확인. 화면·버튼 직접 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
 | 005 | 완료 | `src/domain/inputActions.ts`, `src/domain/inputActions.test.ts`, `src/game/systems/movementInput.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-005.md`, `docs/PROGRESS.md` | `npm run test` 10/10 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 HTTP 200 확인. 브라우저 이동 조작은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+| 006 | 완료 | `src/App.tsx`, `src/components/GameHost.tsx`, `src/components/KeyBindings.tsx`, `src/domain/inputActions.ts`, `src/domain/keyBindings.ts`, `src/domain/keyBindings.test.ts`, `src/game/createGame.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/systems/movementInput.ts`, `src/state/settings.ts`, `src/styles/main.scss`, `docs/01-architecture.md`, `docs/days/day-006.md`, `docs/PROGRESS.md` | `npm run test` 15/15 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 기동 및 HTTP 200 확인. 실제 브라우저 키 설정·이동 조작은 미검증 | 브라우저 통합 검증 미완료, Vite 청크 크기 경고. 설정 저장은 Day 007 범위 |
+
+## Day 006 상세 기록 (2026-12-01)
+- 선행 확인: Day 005 테스트 10/10 및 빌드 통과 상태를 확인하고 `a2449cc`로 `main`에 커밋·푸시했다.
+- 구현: 키보드 키 목록과 액션별 현재 바인딩을 분리했다. 동일 입력 맥락에서 키 충돌을 거절하고, 맥락이 다른 액션의 재사용은 허용한다. React 설정 컴포넌트의 변경을 브리지 명령으로 Phaser에 전달한다. 실행 중 교체한 이동 키는 Scene 재시작 후에도 유지하고, 키 등록은 Scene 종료 시 해제한다. 저장·복원은 아직 구현하지 않았다.
+- 검증: `npm run test` 5개 파일 15/15 통과. 첫 `npm run build`는 바인딩 맵 타입 캐스팅과 중복 import 오류로 실패했고 수정 후 재실행은 통과했다. 개발 서버 `127.0.0.1:5173` 준비 및 HTTP 200 확인. 실제 브라우저에서 키 선택, 충돌 표시, 이동 변경은 직접 확인하지 못했다.
+- 남은 문제: 브라우저 상호작용 통합 검증이 남아 있다. Vite의 500 kB 초과 청크 경고가 계속 출력된다. 설정은 새로고침 후 유지되지 않으며 Day 007에서 다룬다.
+- 다음 Day: [Day 007](days/day-007.md) 설정 저장 및 복원. 사용자 확인 전 진행하지 않는다.
 
 ## Day 005 상세 기록 (2026-12-01)
 - 선행 확인: Day 004 테스트 8/8·빌드 통과, 원격 `main` 반영 완료. 브라우저 통합 검증은 미검증으로 남아 있다.

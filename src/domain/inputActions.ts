@@ -1,8 +1,11 @@
-export type KeyboardKey =
-  | 'W' | 'A' | 'S' | 'D'
-  | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT'
-  | 'SHIFT' | 'T' | 'Q' | 'E' | 'R' | 'F' | 'G'
-  | 'SPACE' | 'I' | 'M' | 'ESC';
+export const keyboardKeys = [
+  'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+  'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+  'ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE',
+  'UP', 'DOWN', 'LEFT', 'RIGHT', 'SHIFT', 'SPACE', 'ESC',
+] as const;
+
+export type KeyboardKey = typeof keyboardKeys[number];
 
 export type InputBinding =
   | { readonly device: 'keyboard'; readonly key: KeyboardKey }

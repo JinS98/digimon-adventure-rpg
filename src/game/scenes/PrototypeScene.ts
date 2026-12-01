@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { BindingMap } from '../../domain/keyBindings';
 import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 
@@ -7,7 +8,7 @@ export class PrototypeScene extends Phaser.Scene {
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
-  constructor(private readonly bridge: GameBridge) {
+  constructor(private readonly bridge: GameBridge, private bindings: BindingMap) {
     super(PROTOTYPE_SCENE_ID);
   }
 
@@ -18,10 +19,10 @@ export class PrototypeScene extends Phaser.Scene {
     this.drawPlaceholderMap();
     this.actor = this.add.rectangle(320, 180, 24, 28, 0xe8b75a)
       .setStrokeStyle(2, 0x684c2d);
-    this.movementInput = createMovementInput(this.input.keyboard);
+    this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
-    this.add.text(12, 12, 'PLACEHOLDER / WASD', {
+    this.add.text(12, 12, 'PLACEHOLDER / KEY CONFIG', {
       fontSize: '14px',
       color: '#ffffff',
     });
@@ -54,7 +55,13 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private handleCommand(command: GameCommand): void {
-    if (command.type === 'restart-scene' && command.sceneId === PROTOTYPE_SCENE_ID) {
+    if (command.sceneId !== PROTOTYPE_SCENE_ID) return;
+    if (command.type === 'set-bindings') {
+      if (this.bindings === command.bindings) return;
+      this.bindings = command.bindings;
+      this.movementInput?.dispose();
+      this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+    } else if (command.type === 'restart-scene') {
       this.scene.restart();
     }
   }
@@ -62,6 +69,7 @@ export class PrototypeScene extends Phaser.Scene {
   private clearSceneReferences(): void {
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
+    this.movementInput?.dispose();
     this.actor = null;
     this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
