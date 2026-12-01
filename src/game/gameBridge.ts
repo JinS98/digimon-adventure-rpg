@@ -1,5 +1,6 @@
 import type { BindingMap } from '../domain/keyBindings';
 import type { FieldSnapshot } from '../domain/fieldSnapshot';
+import type { BattleOutcome } from '../domain/battleOutcome';
 
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export const BATTLE_SCENE_ID = 'Battle' as const;
@@ -11,6 +12,7 @@ export type GameEvent =
   | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot }
   | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string }
   | { type: 'boss-phase'; sceneId: typeof BATTLE_SCENE_ID; phase: 1 | 2 | 3 }
+  | { type: 'battle-ended'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; outcome: BattleOutcome }
   | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' };
 
 export type GameCommand =
