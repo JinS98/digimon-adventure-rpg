@@ -14,6 +14,8 @@ import { applyDamage, calculateDamage, type Health } from '../../domain/combatSt
 import { difficultyProfiles } from '../../domain/difficulty';
 import { attributeMultiplier } from '../../domain/attributes';
 import { combatants } from '../../data/combatants';
+import { sampleSkills } from '../../data/skills';
+import { loadSkillCatalog } from '../../domain/skillCatalog';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
@@ -44,6 +46,7 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     if (!this.context) throw new Error('Battle scene is missing its context');
+    loadSkillCatalog(sampleSkills);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
     this.add.rectangle(sampleArena.width / 2, sampleArena.height / 2,
