@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('phaser', () => {
+  type Listener = { callback: () => void; context: unknown };
+
+  class SceneEvents {
+    private listeners = new Map<string, Listener[]>();
+
+    once(event: string, callback: () => void, context: unknown) {
+      this.listeners.set(event, [...(this.listeners.get(event) ?? []), { callback, context }]);
+    }
+
+    off(event: string, callback: () => void, context: unknown) {
+      this.listeners.set(event, (this.listeners.get(event) ?? []).filter(
+        (listener) => listener.callback !== callback || listener.context !== context,
+      ));
+    }
+
+    emit(event: string) {
+      const listeners = this.listeners.get(event) ?? [];
+      this.listeners.delete(event);
+      for (const listener of listeners) listener.callback.call(listener.context);
+    }
+
+    listenerCount(event: string) {
+      return this.listeners.get(event)?.length ?? 0;
+    }
+  }
+
+  class Scene {
+    events = new SceneEvents();
+    actors: Array<{ x: number; y: number }> = [];
+    addedKeys: Array<{ isDown: boolean }> = [];
+    input: { keyboard: { addKey: (code: number) => { isDown: boolean } } | null } = {
+      keyboard: {
+        addKey: () => {
+          const key = { isDown: false };
+          this.addedKeys.push(key);
+          return key;
+        },
+      },
+    };
+    add = {
+      graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
+      rectangle: (x: number, y: number) => {
+        const actor = { x, y, setStrokeStyle: () => actor };
+        this.actors.push(actor);
+        return actor;
+      },
+      text: () => {},
+    };
+  }
+
+  class Vector2 {
+    constructor(public x: number, public y: number) {}
+    normalize() {
+      const length = Math.hypot(this.x, this.y);
+      if (length) { this.x /= length; this.y /= length; }
+      return this;
+    }
+    scale(factor: number) {
+      this.x *= factor;
+      this.y *= factor;
+      return this;
+    }
+  }
+
+  return {
+    default: {
+      Scene,
+      Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
+      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
+      Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
+    },
+  };
+});
+
+import { PrototypeScene } from './PrototypeScene';
+
+type TestSceneView = {
+  actors: Array<{ x: number; y: number }>;
+  addedKeys: Array<{ isDown: boolean }>;
+  events: { emit: (event: string) => void; listenerCount: (event: string) => number };
+  input: { keyboard: unknown };
+};
+
+describe('PrototypeScene lifecycle', () => {
+  it('releases scene references on shutdown and binds new ones after restart', () => {
+    const scene = new PrototypeScene();
+    const view = scene as unknown as TestSceneView;
+    scene.create();
+    const firstActor = view.actors[0];
+    view.addedKeys[3].isDown = true;
+    scene.update(0, 16);
+    expect(firstActor.x).toBeGreaterThan(320);
+
+    view.events.emit('shutdown');
+    expect(view.events.listenerCount('destroy')).toBe(0);
+    const stoppedX = firstActor.x;
+    scene.update(0, 16);
+    expect(firstActor.x).toBe(stoppedX);
+
+    scene.create();
+    expect(view.actors).toHaveLength(2);
+    view.addedKeys[11].isDown = true;
+    scene.update(0, 16);
+    expect(view.actors[1].x).toBeGreaterThan(320);
+    expect(firstActor.x).toBe(stoppedX);
+  });
+
+  it('handles a missing keyboard and direct destroy without stale updates', () => {
+    const scene = new PrototypeScene();
+    const view = scene as unknown as TestSceneView;
+    view.input.keyboard = null;
+    scene.create();
+    expect(() => scene.update(0, 16)).not.toThrow();
+    view.events.emit('destroy');
+    expect(view.events.listenerCount('shutdown')).toBe(0);
+    expect(() => scene.update(0, 16)).not.toThrow();
+  });
+});

@@ -9,4 +9,7 @@ World → BattleContext 생성(맵 ID, 위치, 방향, encounter ID, 적 목록,
 
 ## 현재 스타터 타입 경계 (Day 002)
 난이도 ID의 단일 정의는 `src/domain/difficulty.ts`의 `difficultyProfiles`이며, React `<select>`가 주는 문자열은 `isDifficulty`로 검증한 뒤 Zustand 설정 상태에 전달한다. UI가 임의 문자열을 `Difficulty`로 단언하지 않는다. 현재 설정은 메모리에만 있고 저장·복원은 Day 007 범위다.
-React의 게임 호스트는 `HTMLElement`를 `createGame`에 전달하고 `Phaser.Game` 인스턴스를 받아 정리한다. Phaser 시제품 Scene은 필요한 이동 키만 명시적으로 등록하고 키보드 입력 객체가 없으면 이동 갱신을 건너뛴다. Scene 재시작의 세부 수명주기와 이벤트 정리는 Day 003, 입력 액션/키 재설정은 Day 005~006에서 다룬다. 지금은 저장 프로필·캐릭터 ID·콘텐츠 로더가 없으므로 해당 경계는 위 설계 계약이며 구현 완료로 보지 않는다.
+React의 게임 호스트는 `HTMLElement`를 `createGame`에 전달하고 `Phaser.Game` 인스턴스를 받아 정리한다. Phaser 시제품 Scene은 필요한 이동 키만 명시적으로 등록하고 키보드 입력 객체가 없으면 이동 갱신을 건너뛴다. Scene 수명주기는 아래 Day 003 계약을 따르고, 입력 액션/키 재설정은 Day 005~006에서 다룬다. 지금은 저장 프로필·캐릭터 ID·콘텐츠 로더가 없으므로 해당 경계는 위 설계 계약이며 구현 완료로 보지 않는다.
+
+## 시제품 Scene 수명주기 (Day 003)
+`PrototypeScene.create`는 시작할 때마다 화면 객체와 이동 키 참조를 새로 연결하고, Scene의 `SHUTDOWN` 또는 `DESTROY`가 발생하면 소유한 필드 참조와 수명주기 리스너를 해제한다. 화면 객체와 키 객체의 실제 파괴는 Phaser의 DisplayList·KeyboardPlugin에 맡긴다. 종료 후 `update`가 호출되거나 키보드 입력이 없는 경우에는 이동을 수행하지 않는다. 재시작하면 새 화면 객체와 이동 키를 연결한다. React의 게임 호스트와 Scene 사이 이벤트 브리지는 Day 004 범위다.

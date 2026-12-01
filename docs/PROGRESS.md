@@ -1,10 +1,20 @@
 # 진행 기록
-현재: Day 002 스타터 구조·타입 경계 점검 완료. Day 003은 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
+현재: Day 003 Phaser Scene 수명주기 완료. Day 004는 사용자 확인 전 미착수. 역할 대체·저장·스토리 기능의 실제 구현은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
 | 001 | 완료 | `package.json`, `package-lock.json`, `README.md`, `docs/00-overview.md`, `docs/01-architecture.md`, `docs/03-story.md`, `docs/04-data.md`, `docs/05-roadmap.md`, 관련 `docs/days/day-*.md` 45개, `docs/PROGRESS.md` | `npx tsc --noEmit` 통과; `npm run test` 2/2 통과; `npm run build` 통과; 최종 설치 감사 취약점 0건 | 개발 서버 `127.0.0.1:5173` 시작 및 HTTP 200 확인; `--strictPort` 중복 포트 실패 재현. 브라우저 화면·이동은 미검증 | 빌드 청크 크기 경고, 브라우저 접근 호스트 불가 |
 | 002 | 완료 | `src/App.tsx`, `src/domain/difficulty.ts`, `src/domain/difficulty.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `docs/01-architecture.md`, `README.md`, `docs/PROGRESS.md` | `npm run test` 4/4 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저 화면·WASD 이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+| 003 | 완료 | `AGENTS.md`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/01-architecture.md`, `docs/days/day-003.md`, `docs/PROGRESS.md` | `npm run test` 6/6 통과; `npm run build` 통과(타입 검사 포함) | 개발 서버 시작 및 HTTP 200 확인. 브라우저의 Scene 재시작·이동은 미검증 | 브라우저 접근 호스트 불가, Vite 청크 크기 경고 |
+
+## Day 003 상세 기록 (2026-12-01)
+- 선행 확인: Day 002 테스트·빌드는 통과했고 브라우저 화면 검증만 미검증으로 남아 있었다.
+- 구현: `PrototypeScene`이 생성마다 임시 맵·캐릭터·이동 키를 새로 연결한다. `SHUTDOWN` 또는 `DESTROY`에서 Scene 필드 참조와 자체 수명주기 리스너를 해제한다. 화면 객체와 키 객체의 파괴는 Phaser 기본 DisplayList·KeyboardPlugin에 맡긴다. 종료 뒤 `update` 또는 키보드 부재 시 이동을 건너뛴다. 기존 화면과 이동 규칙은 유지했다.
+- 유지보수 기준: 사용자의 지시에 따라 재사용 React UI는 별도 컴포넌트, Phaser 공통 동작은 게임 시스템으로 분리한다는 원칙을 `AGENTS.md`에 추가했다. 이번 Day에는 재사용 UI가 없어 새 컴포넌트는 만들지 않았다.
+- 검증: 첫 실행에서 테스트용 Phaser 모형의 `keys` 필드가 Scene의 private 필드와 충돌해 `npm run test` 1/6 실패, `npm run build` 타입 검사 실패. 모형 필드를 `addedKeys`로 고친 뒤 `npm run test` 6/6 통과, `npm run build` 통과. 테스트는 이동→종료 후 정지→재시작 후 새 객체 이동, 키보드 부재 및 직접 파괴 경로를 검증한다. 새 콘텐츠 ID는 없다.
+- 실행·수동 검증: `npm run dev -- --host 127.0.0.1` 준비 완료, HTTP 200 응답 확인. 브라우저 자동화 호스트가 `The browser access host is unavailable`을 반환해 실제 Phaser 화면과 Scene 재시작·WASD 이동은 확인하지 못했다. 새 에셋은 없으며 화면의 사각형·타일은 개발용 임시 그래픽이다.
+- 남은 문제: 실제 브라우저 통합 동작은 미검증. Vite의 500 kB 청크 크기 경고가 남는다. React 게임 호스트·이벤트 브리지, 입력 액션·키 재설정은 후속 Day 범위다.
+- 다음 Day: [Day 004](days/day-004.md) React 게임 호스트 및 이벤트 브리지. 사용자 확인 후 진행.
 
 ## Day 002 상세 기록 (2026-12-01)
 - 선행 확인: Day 001의 설치·타입 검사·테스트·빌드는 통과했다. 브라우저 화면 검증은 Day 001부터 미검증으로 남아 있다.
