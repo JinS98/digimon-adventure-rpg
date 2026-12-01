@@ -30,6 +30,7 @@ vi.mock('phaser', () => {
   class Scene {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
+    ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
     restartCount = 0;
@@ -66,6 +67,11 @@ vi.mock('phaser', () => {
       rectangle: (x: number, y: number) => {
         const rectangle = { x, y, setDepth: () => rectangle };
         return rectangle;
+      },
+      ellipse: (x: number, y: number) => {
+        const ellipse = { x, y, depth: 0, setDepth: (depth: number) => { ellipse.depth = depth; return ellipse; } };
+        this.ellipses.push(ellipse);
+        return ellipse;
       },
       sprite: (x: number, y: number) => {
         const actor = { x, y, depth: 0, frame: 0, played: [] as string[], stopped: 0,
@@ -110,6 +116,7 @@ import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings'
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
+  ellipses: Array<{ x: number; y: number; depth: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
   restartCount: number;
@@ -269,6 +276,21 @@ describe('PrototypeScene lifecycle', () => {
     const existing = view.make.tilemap;
     view.make.tilemap = () => ({ ...existing(), createLayer: (name?: string) => name === 'water' ? null : {} });
     expect(() => scene.create()).toThrow('missing the water layer');
+  });
+  it('moves the player shadow and reports a missing lighting layer', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.create();
+    const shadow = view.ellipses.at(-1)!;
+    view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+    scene.update(0, 16);
+    expect(shadow.x).toBe(view.actors[0].x);
+    expect(shadow.depth).toBe(view.actors[0].depth - 1);
+    const missing = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const missingView = missing as unknown as TestSceneView;
+    const existing = missingView.make.tilemap;
+    missingView.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'lighting' ? null : { objects: [] } });
+    expect(() => missing.create()).toThrow('missing the lighting layer');
   });
   it('emits monster contact once per cooldown window', () => {
     const bridge = new GameBridge();

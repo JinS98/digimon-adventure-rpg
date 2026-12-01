@@ -14,6 +14,7 @@ export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
   private spawn = { x: 320, y: 180 };
   private actor: Phaser.GameObjects.Sprite | null = null;
+  private actorShadow: Phaser.GameObjects.Ellipse | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
@@ -88,6 +89,13 @@ export class PrototypeScene extends Phaser.Scene {
     });
     const monsterLayer = map.getObjectLayer('monsters');
     if (!monsterLayer) throw new Error('Sample field map is missing the monsters layer');
+    const lighting = map.getObjectLayer('lighting');
+    if (!lighting) throw new Error('Sample field map is missing the lighting layer');
+    for (const object of lighting.objects) {
+      const radius = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'radius')?.value;
+      if (typeof radius !== 'number' || radius <= 0) continue;
+      this.add.ellipse(object.x ?? 0, object.y ?? 0, radius * 2, radius * 2, 0xffe8ae, 0.12).setDepth(0.5);
+    }
     this.monsters = monsterLayer.objects.flatMap((object) => {
       const property = (name: string): unknown => object.properties?.find((entry: { name: string; value: unknown }) => entry.name === name)?.value;
       const id = property('monsterId');
@@ -118,6 +126,8 @@ export class PrototypeScene extends Phaser.Scene {
     });
     this.facing = 'down';
     this.actor = this.add.sprite(this.spawn.x, this.spawn.y, 'explorer-temp', 0);
+    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 12, 18, 5, 0x12291f, 0.55)
+      .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
@@ -147,6 +157,11 @@ export class PrototypeScene extends Phaser.Scene {
       this.waterLayer?.replaceByIndex(this.waterState.frame === 2 ? 3 : 2, this.waterState.frame);
     }
     actor.setDepth(actor.y + 14);
+    if (this.actorShadow) {
+      this.actorShadow.x = actor.x;
+      this.actorShadow.y = actor.y + 12;
+      this.actorShadow.setDepth(actor.y + 13);
+    }
     if (movement.x || movement.y) {
       this.facing = Math.abs(movement.x) > Math.abs(movement.y)
         ? movement.x > 0 ? 'right' : 'left'
@@ -232,6 +247,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.npcs = [];
     this.monsters = [];
     this.actor = null;
+    this.actorShadow = null;
     this.collisionLayer = null;
     this.waterLayer = null;
     this.ambientParticles = [];

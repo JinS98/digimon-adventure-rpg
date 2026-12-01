@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 023 환경 파티클 완료. 다음 작업은 Day 024 조명과 그림자. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 024 조명과 그림자 완료. 다음 작업은 Day 025 필드 통합 검증. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -29,6 +29,8 @@
 | 022 | 완료 | `public/assets/tiles/field-tiles.svg`, Tiled 맵 2개, `src/game/systems/waterAnimation.ts`, `src/game/systems/waterAnimation.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 `npm run test`는 기존 충돌 레이어 모형이 새 물 레이어를 빠뜨려 1개 실패, 수정 후 51/51 통과; `npm run build` 통과 | Chrome에서 맵·NPC·접촉·재시작 회귀 확인. 물 타일의 300ms 프레임 전환과 누락 레이어 오류를 자동 검증. 물의 실제 프레임별 시각 비교는 미검증 | 임시 2프레임 타일, Vite 청크 경고 |
 
 | 023 | 완료 | `src/game/systems/ambientParticles.ts`, `src/game/systems/ambientParticles.test.ts`, `src/game/scenes/PrototypeScene.ts`, `docs/PROGRESS.md` | `npm run test` 52/52 통과; `npm run build` 통과 | 물가의 자체 제작 2×2 사각형 6개가 delta 기준으로 떠다니며 수명 끝에 재순환. 음수·긴 프레임 경계 테스트, Chrome에서 기존 조작·재시작 회귀 확인. 입자 움직임의 프레임별 시각 비교는 미검증 | 임시 효과, Vite 청크 경고 |
+
+| 024 | 완료 | Tiled 맵 2개, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 53/53 통과; `npm run build` 통과 | Tiled lighting 객체를 반투명 광원으로 표시하고 플레이어 발 위치를 따라가는 그림자를 추가했다. 누락 레이어와 이동·깊이 추적을 자동 확인. Chrome 캡처에서 광원·그림자·재시작 확인 | 조명은 임시 단색 타원. 브라우저 접촉 테스트 경로는 몬스터 순찰 위치에 따라 재현 불안정. Vite 청크 경고 |
 
 ## Day 016~020 주차 검수 (2026-12-01)
 

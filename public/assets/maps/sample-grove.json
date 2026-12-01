@@ -2101,10 +2101,40 @@
       "visible": true,
       "x": 0,
       "y": 0
+    },
+    {
+      "draworder": "topdown",
+      "id": 8,
+      "name": "lighting",
+      "objects": [
+        {
+          "height": 0,
+          "id": 13,
+          "name": "water-glow",
+          "rotation": 0,
+          "type": "light",
+          "visible": true,
+          "width": 0,
+          "x": 130,
+          "y": 112,
+          "properties": [
+            {
+              "name": "radius",
+              "type": "int",
+              "value": 72
+            }
+          ]
+        }
+      ],
+      "opacity": 1,
+      "type": "objectgroup",
+      "visible": true,
+      "x": 0,
+      "y": 0
     }
   ],
-  "nextlayerid": 8,
-  "nextobjectid": 13,
+  "nextlayerid": 9,
+  "nextobjectid": 14,
   "tilesets": [
     {
       "columns": 4,
