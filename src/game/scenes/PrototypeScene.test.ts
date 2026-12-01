@@ -280,6 +280,8 @@ describe('PrototypeScene lifecycle', () => {
     scene.update(0, 16);
     scene.update(0, 1000);
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'encounter')).toHaveLength(1);
+    expect(onEvent.mock.calls.find(([event]) => event.type === 'encounter')?.[0].snapshot)
+      .toMatchObject({ schemaVersion: 1, mapId: 'sample-field', position: { x: 320, y: 180 } });
     scene.update(0, 500);
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'encounter')).toHaveLength(2);
   });

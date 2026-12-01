@@ -6,6 +6,7 @@ import { createMovementInput, type MovementInput } from '../systems/movementInpu
 import { movePlayer } from '../systems/playerMovement';
 import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
 import { findEncounter } from '../systems/encounterContact';
+import { createFieldSnapshot } from '../../domain/fieldSnapshot';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -124,6 +125,11 @@ export class PrototypeScene extends Phaser.Scene {
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     actor.setDepth(actor.y + 14);
+    if (movement.x || movement.y) {
+      this.facing = Math.abs(movement.x) > Math.abs(movement.y)
+        ? movement.x > 0 ? 'right' : 'left'
+        : movement.y > 0 ? 'down' : 'up';
+    }
     for (const monster of this.monsters) {
       updateMonsterPatrol(monster.patrol, delta);
       monster.sprite.x = monster.patrol.x;
@@ -131,7 +137,11 @@ export class PrototypeScene extends Phaser.Scene {
     const encounterId = findEncounter(actor,
       this.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
       this.encounterCooldowns, delta);
-    if (encounterId) this.bridge.emitEvent({ type: 'encounter', sceneId: PROTOTYPE_SCENE_ID, monsterId: encounterId });
+    if (encounterId) this.bridge.emitEvent({
+      type: 'encounter', sceneId: PROTOTYPE_SCENE_ID, monsterId: encounterId,
+      snapshot: createFieldSnapshot(this.mapId, actor, this.facing,
+        new Map(this.monsters.map((monster) => [monster.id, monster.patrol.x])), this.encounterCooldowns),
+    });
     const interactionDown = this.interactKey?.isDown ?? false;
     if (interactionDown && !this.interactionWasDown) {
       const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);
@@ -152,9 +162,6 @@ export class PrototypeScene extends Phaser.Scene {
       }
     }
     if (movement.x || movement.y) {
-      this.facing = Math.abs(movement.x) > Math.abs(movement.y)
-        ? movement.x > 0 ? 'right' : 'left'
-        : movement.y > 0 ? 'down' : 'up';
       actor.anims.play(`explorer-walk-${this.facing}`, true);
     } else {
       actor.anims.stop();

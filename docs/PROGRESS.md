@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 020 인카운터 접촉 및 재접촉 유예 완료. 다음 작업은 Day 021 필드 상태 스냅샷. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 021 필드 상태 스냅샷 완료. 다음 작업은 Day 022 물 애니메이션. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -23,6 +23,8 @@
 | 018 | 완료(임시 프로필 계약) | `src/domain/characterResolver.ts`, `src/domain/characterResolver.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, Tiled 맵 2개, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 44/44 통과; 첫 `npm run build` 타입 오류 수정 후 통과 | 8개 시작 파트너 각각 대체 팀 제외·나머지 7팀 산출 테스트, 합류 조건 및 잘못된 ID 거부, 누락 actors 레이어 오류 확인. Chrome에서 가까운 동료에게 T 키로 상호작용 메시지 표시·재시작 회귀 확인 | 실제 프로필 선택·스토리 합류 상태·영속 ID는 Day 102~103 범위. 화면은 임시로 아구몬 경로와 전체 합류 플래그를 사용. NPC 임시 그래픽, Vite 청크 경고 |
 | 019 | 완료 | `src/game/systems/monsterPatrol.ts`, `src/game/systems/monsterPatrol.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, Tiled 맵 2개, `docs/PROGRESS.md` | `npm run test` 46/46 통과; `npm run build` 통과 | Tiled monsters 레이어의 ID·순찰 범위를 읽어 임시 몬스터를 움직인다. 양끝 반전·긴 프레임·음수 delta와 레이어 누락 오류를 테스트 확인. 실제 브라우저 순찰 시각 검증은 미실시 | 몬스터는 임시 사각형. 접촉 이벤트는 Day 020 범위. Vite 청크 경고 |
 | 020 | 완료(임시 접촉 이벤트) | `src/game/systems/encounterContact.ts`, `src/game/systems/encounterContact.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 48/48 통과; 첫 실행에서 테스트 모형의 `setDepth` 반환 오류로 1개 실패 후 수정·재실행 통과. `npm run build` 통과 | Chrome에서 몬스터 접촉 메시지 확인. 재접촉 1500ms 유예·만료, Scene 이벤트 전달을 자동 검증 | BattleContext 및 전투 전환은 Day 026. Vite 청크 경고 |
+
+| 021 | 완료 | `src/domain/fieldSnapshot.ts`, `src/domain/fieldSnapshot.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 49/49 통과; `npm run build` 통과 | 접촉 경계에서 버전 1 스냅샷의 맵·위치·방향·몬스터 위치·재접촉 유예를 생성해 브리지 이벤트에 전달하는 경로와 손상·미지원 버전 거부를 자동 확인. 브라우저 스냅샷 복원은 미검증 | 전투 후 복원은 Day 044, 영속 저장은 Day 104~109 범위. Vite 청크 경고 |
 
 ## Day 016~020 주차 검수 (2026-12-01)
 
