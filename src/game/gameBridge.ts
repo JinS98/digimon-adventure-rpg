@@ -19,6 +19,7 @@ export type GameEvent =
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
+  | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID; bindings: BindingMap };
 
 type EventListener = (event: GameEvent) => void;

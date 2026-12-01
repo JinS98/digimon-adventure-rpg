@@ -45,6 +45,7 @@ export function GameHost() {
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
+        bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
         setStatus('battle');
         setBattleResult(null);
         setNpcMessage(`${event.encounterId} 전투 시작`);
