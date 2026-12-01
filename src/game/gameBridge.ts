@@ -13,10 +13,12 @@ export type GameEvent =
   | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string }
   | { type: 'boss-phase'; sceneId: typeof BATTLE_SCENE_ID; phase: 1 | 2 | 3 }
   | { type: 'battle-ended'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; outcome: BattleOutcome }
+  | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }
   | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
+  | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
   | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID; bindings: BindingMap };
 
 type EventListener = (event: GameEvent) => void;

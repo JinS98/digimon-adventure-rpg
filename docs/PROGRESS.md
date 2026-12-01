@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 043 보상 중복 방지 완료. 다음 작업은 Day 044 필드 복귀 및 도주. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 044 필드 복귀 및 도주 완료. 다음 작업은 Day 045 전투 통합 검증. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -66,6 +66,7 @@
 | 041 | 완료 | `src/data/encounters.ts`, `src/data/combatants.ts`, `src/domain/battleContext.ts`, `src/domain/bossPhase.ts`, `src/domain/bossPhase.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `public/assets/maps/sample-grove.json`, `docs/PROGRESS.md` | `npm run test` 70/70 통과; 첫 `npm run build`는 전투원 타입 오류로 실패, 수정 후 통과 | 보스 체력 75%·40% 경계와 잘못된 최대 체력 자동 검증. 실제 보스 접촉·페이즈 화면 조작은 미검증 | 보스는 임시 사각형. 승패 판정은 Day 042, Vite 청크 경고 |
 | 042 | 완료 | `src/domain/battleOutcome.ts`, `src/domain/battleOutcome.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 71/71 통과; `npm run build` 통과 | 승리·패배·동시 0HP 우선순위와 전투 종료 뒤 입력 중단을 자동 검증. 실제 승패 화면은 미검증 | 결과 화면과 필드 복귀는 Day 044·058, Vite 청크 경고 |
 | 043 | 완료(실행 중 중복 방지) | `src/data/battleRewards.ts`, `src/domain/rewardClaim.ts`, `src/domain/rewardClaim.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 72/72 통과; `npm run build` 통과 | 조우 ID별 최초 지급·재지급 차단·잘못된 보상 거부 자동 검증. 재전투 실화면은 미검증 | 새로고침 후 보상 기록은 아직 유지되지 않음. 영속 저장은 Day 049 연결 대상, Vite 청크 경고 |
+| 044 | 완료 | `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 72/72 통과; `npm run build` 통과 | 전투 중 도주·종료 후 복귀 명령 경계와 Scene 정지·필드 재개를 자동 확인. 브라우저 클릭은 Day 045 검수 예정 | 필드는 접촉 직전 위치에서 1.5초 재접촉 유예. Vite 청크 경고 |
 
 ## Day 036~040 주차 검수 (2026-12-02)
 

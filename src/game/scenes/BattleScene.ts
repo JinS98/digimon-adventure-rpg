@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { parseBattleContext, type BattleContext } from '../../domain/battleContext';
-import { BATTLE_SCENE_ID, type GameBridge } from '../gameBridge';
+import { BATTLE_SCENE_ID, PROTOTYPE_SCENE_ID, type GameBridge } from '../gameBridge';
 import { sampleArena } from '../../domain/arena';
 import type { BindingMap } from '../../domain/keyBindings';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
@@ -118,6 +118,15 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type === 'leave-battle' && command.sceneId === BATTLE_SCENE_ID) {
+        if ((command.mode === 'flee' && !this.outcome) || (command.mode === 'return' && this.outcome)) {
+          this.bridge.emitEvent({ type: 'battle-left', sceneId: BATTLE_SCENE_ID,
+            reason: this.outcome ?? 'fled' });
+          this.scene.stop(BATTLE_SCENE_ID);
+          this.scene.resume(PROTOTYPE_SCENE_ID);
+        }
+        return;
+      }
       if (command.type !== 'set-bindings' || command.sceneId !== BATTLE_SCENE_ID) return;
       this.bindings = command.bindings;
       this.movementInput?.dispose();

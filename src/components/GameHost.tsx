@@ -28,6 +28,7 @@ export function GameHost() {
   difficultyRef.current = difficulty;
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
+  const [battleResult, setBattleResult] = useState<'victory' | 'defeat' | null>(null);
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -44,6 +45,7 @@ export function GameHost() {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         setStatus('battle');
+        setBattleResult(null);
         setNpcMessage(`${event.encounterId} 전투 시작`);
         return;
       }
@@ -56,11 +58,18 @@ export function GameHost() {
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ended') {
+        setBattleResult(event.outcome);
         if (event.outcome === 'victory') {
           const previous = rewards;
           rewards = claimReward(rewards, event.encounterId, battleRewards[event.encounterId] ?? 0);
           setNpcMessage(rewards === previous ? '승리 · 이미 받은 보상' : `승리 · 경험치 +${rewards.experience - previous.experience}`);
         } else setNpcMessage('패배');
+        return;
+      }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-left') {
+        setStatus('ready');
+        setBattleResult(null);
+        setNpcMessage(event.reason === 'fled' ? '도주하여 필드로 돌아왔습니다.' : '필드로 돌아왔습니다.');
         return;
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
@@ -115,6 +124,9 @@ export function GameHost() {
       <div className="game" ref={parentRef} />
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
+      {status === 'battle' && <button type="button" onClick={() => bridgeRef.current?.sendCommand({
+        type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: battleResult ? 'return' : 'flee',
+      })}>{battleResult ? '필드 복귀' : '도주'}</button>}
       <button
         type="button"
         disabled={status !== 'ready'}

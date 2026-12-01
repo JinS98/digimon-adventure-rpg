@@ -38,7 +38,7 @@ vi.mock('phaser', () => {
     restartCount = 0;
     restartData: unknown = null;
     scene = { restart: (data?: unknown) => { this.restartCount += 1; this.restartData = data; },
-      pause: vi.fn(), launch: vi.fn() };
+      pause: vi.fn(), launch: vi.fn(), stop: vi.fn(), resume: vi.fn() };
     load = { tilemapTiledJSON: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn() } };
@@ -139,7 +139,8 @@ type TestSceneView = {
   removedCodes: number[];
   restartCount: number;
   restartData: unknown;
-  scene: { pause: ReturnType<typeof vi.fn>; launch: ReturnType<typeof vi.fn> };
+  scene: { pause: ReturnType<typeof vi.fn>; launch: ReturnType<typeof vi.fn>;
+    stop: ReturnType<typeof vi.fn>; resume: ReturnType<typeof vi.fn> };
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean; rightPressed: boolean } };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
@@ -469,6 +470,12 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 16);
   expect(player.x).toBeGreaterThan(260);
   expect(player.x).toBeLessThanOrEqual(290);
+  bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return' });
+  expect(view.scene.stop).not.toHaveBeenCalled();
+  bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'flee' });
+  expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
+  expect(view.scene.resume).toHaveBeenCalledWith(PROTOTYPE_SCENE_ID);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'battle-left', sceneId: BATTLE_SCENE_ID, reason: 'fled' });
   view.events.emit('shutdown');
   expect(view.removedCodes).toContain(68);
   const stoppedX = player.x;
