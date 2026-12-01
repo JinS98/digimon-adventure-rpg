@@ -30,7 +30,7 @@ vi.mock('phaser', () => {
   class Scene {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
-    rectangles: Array<{ x: number; y: number }> = [];
+    rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
@@ -48,11 +48,11 @@ vi.mock('phaser', () => {
       addTilesetImage: () => ({}),
       createLayer: () => ({ getTileAtWorldXY: () => null, replaceByIndex: vi.fn() }),
     }) };
-    input: { activePointer: { worldX: number; worldY: number }; keyboard: {
+    input: { activePointer: { worldX: number; worldY: number; pressed: boolean; leftButtonDown: () => boolean }; keyboard: {
       addKey: (code: number) => { isDown: boolean };
       removeKey: (key: { code: number; isDown: boolean }) => void;
     } | null } = {
-      activePointer: { worldX: 460, worldY: 180 },
+      activePointer: { worldX: 460, worldY: 180, pressed: false, leftButtonDown() { return this.pressed; } },
       keyboard: {
         addKey: (code: number) => {
           const key = { code, isDown: false };
@@ -68,7 +68,7 @@ vi.mock('phaser', () => {
     add = {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
       rectangle: (x: number, y: number) => {
-        const rectangle = { x, y, setDepth: () => rectangle };
+        const rectangle = { x, y, setDepth: () => rectangle, setFillStyle: vi.fn() };
         this.rectangles.push(rectangle);
         return rectangle;
       },
@@ -86,7 +86,7 @@ vi.mock('phaser', () => {
         this.actors.push(actor);
         return actor;
       },
-      text: () => {},
+      text: () => ({ setText: vi.fn() }),
     };
   }
 
@@ -121,7 +121,7 @@ import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings'
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
-  rectangles: Array<{ x: number; y: number }>;
+  rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn> }>;
   ellipses: Array<{ x: number; y: number; depth: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
@@ -129,7 +129,7 @@ type TestSceneView = {
   restartData: unknown;
   scene: { pause: ReturnType<typeof vi.fn>; launch: ReturnType<typeof vi.fn> };
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
-  input: { keyboard: unknown; activePointer: { worldX: number; worldY: number } };
+  input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean } };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
@@ -429,6 +429,12 @@ it('starts a battle scene from a validated context', () => {
   view.input.activePointer.worldY = 200;
   scene.update(0, 16);
   expect(view.rectangles[5]).toMatchObject({ x: 300, y: 200 });
+  player.x = 410;
+  view.input.activePointer.worldX = 460;
+  view.input.activePointer.worldY = 180;
+  view.input.activePointer.pressed = true;
+  scene.update(0, 16);
+  expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
   view.events.emit('shutdown');
   expect(view.removedCodes).toContain(68);
   const stoppedX = player.x;

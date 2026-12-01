@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 029 마우스 월드 좌표 조준 완료. 다음 작업은 Day 030 기본 근접 공격. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 030 기본 근접 공격 완료. 다음 작업은 Day 031 투사체 공격. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -41,6 +41,13 @@
 | 028 | 완료 | `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/createGame.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 58/58 통과; `npm run build` 통과 | 기존 이동 액션·재설정 입력을 Battle Scene에서 재사용해 아레나 경계·장애물 판정과 연결했다. 종료 후 키 해제·갱신 중단 테스트, Chrome에서 전투 중 D 이동 화면 변화 확인 | 공격·조준은 후속 Day, 임시 그래픽과 Vite 청크 경고 |
 
 | 029 | 완료 | `src/game/systems/battleAim.ts`, `src/game/systems/battleAim.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 59/59 통과; `npm run build` 통과 | Phaser 포인터 월드 좌표를 플레이어 기준 단위 벡터로 변환하고 조준 표식을 옮긴다. 영벡터·NaN 경계 테스트와 Chrome 포인터 이동 화면 변화 확인 | 조준 표시 임시 그래픽, 공격 판정은 Day 030. Vite 청크 경고 |
+
+| 030 | 완료(명중 판정) | `src/game/systems/meleeAttack.ts`, `src/game/systems/meleeAttack.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 60/60 통과; `npm run build` 통과 | 좌클릭 상승 에지에서 거리 64·전방 부채꼴 명중 판정. 사거리 밖·뒤쪽·영거리 테스트. Chrome에서 적 색 변화와 HITS 1 표시 확인 | 실제 HP·피해 수식은 Day 033, 임시 그래픽과 Vite 청크 경고 |
+
+## Day 026~030 주차 검수 (2026-12-01)
+
+- 각 Day 테스트·빌드 통과, 최종 21파일 60/60 테스트와 프로덕션 빌드 성공. BattleContext 검증, 아레나 경계, 이동, 조준, 근접 명중의 정상·경계 경로를 확인했다.
+- Chrome 헤드리스에서 필드 접촉→Battle Scene, 이동, 포인터 조준, 좌클릭 근접 명중과 HITS 1 표시를 확인했다. 체력·피해·승패·복귀는 후속 Day 범위다.
 
 ## Day 021~025 주차 검수 (2026-12-01)
 

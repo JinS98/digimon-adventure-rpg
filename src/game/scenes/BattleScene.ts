@@ -7,11 +7,16 @@ import { createMovementInput, type MovementInput } from '../systems/movementInpu
 import { movePlayer } from '../systems/playerMovement';
 import { isArenaPositionWalkable } from '../../domain/arena';
 import { calculateAimDirection, type AimDirection } from '../systems/battleAim';
+import { isMeleeHit } from '../systems/meleeAttack';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
   private player: Phaser.GameObjects.Rectangle | null = null;
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
+  private enemy: Phaser.GameObjects.Rectangle | null = null;
+  private hitText: Phaser.GameObjects.Text | null = null;
+  private hitCount = 0;
+  private attackWasDown = false;
   private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
@@ -36,9 +41,12 @@ export class BattleScene extends Phaser.Scene {
         obstacle.width, obstacle.height, 0x697b78);
     }
     this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
-    this.add.rectangle(460, 180, 24, 28, 0xc17864);
+    this.enemy = this.add.rectangle(460, 180, 24, 28, 0xc17864);
     this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
+    this.hitCount = 0;
+    this.attackWasDown = false;
+    this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
       if (command.type !== 'set-bindings' || command.sceneId !== BATTLE_SCENE_ID) return;
@@ -60,6 +68,14 @@ export class BattleScene extends Phaser.Scene {
       this.aimMarker.x = pointer.worldX;
       this.aimMarker.y = pointer.worldY;
     }
+    const attackDown = pointer.leftButtonDown();
+    if (attackDown && !this.attackWasDown && this.enemy
+      && isMeleeHit(this.player, this.enemy, this.aimDirection)) {
+      this.hitCount += 1;
+      this.enemy.setFillStyle(0xf7bb5a);
+      this.hitText?.setText(`HITS ${this.hitCount}`);
+    }
+    this.attackWasDown = attackDown;
   }
 
   private clearReferences(): void {
@@ -69,6 +85,8 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput = null;
     this.player = null;
     this.aimMarker = null;
+    this.enemy = null;
+    this.hitText = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
   }
