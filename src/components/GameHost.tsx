@@ -4,6 +4,8 @@ import { createGame } from '../game/createGame';
 import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
 import { observePixelScale } from '../game/systems/pixelScale';
 import { useSettings } from '../state/settings';
+import { claimReward, type RewardClaim } from '../domain/rewardClaim';
+import { battleRewards } from '../data/battleRewards';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -36,6 +38,7 @@ export function GameHost() {
     let game: Phaser.Game | null = null;
     let stopObservingScale: (() => void) | null = null;
     let cancelled = false;
+    let rewards: RewardClaim = { claimedIds: new Set(), experience: 0 };
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
@@ -53,7 +56,11 @@ export function GameHost() {
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ended') {
-        setNpcMessage(event.outcome === 'victory' ? '승리' : '패배');
+        if (event.outcome === 'victory') {
+          const previous = rewards;
+          rewards = claimReward(rewards, event.encounterId, battleRewards[event.encounterId] ?? 0);
+          setNpcMessage(rewards === previous ? '승리 · 이미 받은 보상' : `승리 · 경험치 +${rewards.experience - previous.experience}`);
+        } else setNpcMessage('패배');
         return;
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
