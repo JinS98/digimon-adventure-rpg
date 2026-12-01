@@ -448,7 +448,7 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 16);
   expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
   expect(view.ellipses.at(-1)?.visible).toBe(true);
-  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('ENEMY HP 32/42');
+  expect(view.texts.at(-2)?.setText).toHaveBeenCalledWith('ENEMY HP 32/42');
   view.input.activePointer.pressed = false;
   view.input.activePointer.rightPressed = true;
   scene.update(0, 50);
@@ -461,6 +461,8 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 200);
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
     skillId: 'ember-burst', phase: 'resolved' });
+  for (let frame = 0; frame < 30; frame += 1) scene.update(0, 50);
+  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 91/100');
   player.x = 260;
   player.y = 100;
   view.addedKeys.find((key) => key.code === 32)!.isDown = true;

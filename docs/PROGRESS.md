@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 039 적 공격 예고 완료. 다음 작업은 Day 040 적 원거리 AI. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 040 적 원거리 AI 완료. 다음 작업은 Day 041 보스 페이즈. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -61,6 +61,13 @@
 | 038 | 완료 | `src/game/systems/enemyChase.ts`, `src/game/systems/enemyChase.test.ts`, `src/game/scenes/BattleScene.ts`, `docs/PROGRESS.md` | `npm run test` 68/68 통과; `npm run build` 통과 | 적이 장애물 경계를 지키며 40px 공격 거리까지 추적한다. 벽·정지 거리·비정상 좌표·긴 프레임 경계 테스트. Chrome에서 이동하는 적에게 접근·3회 명중 후 HP 5/30 회귀 확인 | 적 공격은 Day 039~040. Vite 청크 경고 |
 
 | 039 | 완료 | `src/game/systems/enemyTelegraph.ts`, `src/game/systems/enemyTelegraph.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 69/69 통과; `npm run build` 통과 | 적이 90px 이내에서 600ms 공격을 예고하고 이탈 시 취소, 재사용 1200ms 유예. 테스트에서 시작·발사 경계·취소 확인. Chrome에서 적 주변 붉은 예고 영역 표시 확인 | 실제 원거리 발사·피격은 Day 040, 임시 원형 연출과 Vite 청크 경고 |
+
+| 040 | 완료 | `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 `npm run test`는 HUD 테스트 인덱스, 두 번째는 hard 난이도 기대 피해 수치가 맞지 않아 실패. 수정 후 69/69 통과; `npm run build` 통과 | 예고 종료 시 플레이어 방향으로 적 투사체 발사, 적 난이도 공격 배율과 회피 무적 창 적용. hard 난이도 9피해 테스트. Chrome에서 PLAYER HP 88/100과 전투 오류 없음 확인 | 보스 페이즈·패배 처리는 후속 Day, Vite 청크 경고 |
+
+## Day 036~040 주차 검수 (2026-12-02)
+
+- Day별 테스트·빌드를 실행해 최종 30파일 69/69 통과, 빌드 성공. 시전·쿨타임, 회피·장애물, 추적, 예고·취소, 적 투사체·피해 경로를 확인했다.
+- Chrome 헤드리스에서 Q 시전 완료, SPACE 회피 화면 변화, 붉은 예고 범위, 적 투사체 피격 뒤 PLAYER HP 감소를 확인했다. 정식 연출·모든 난이도 실화면 검증은 남아 있다.
 
 ## Day 031~035 주차 검수 (2026-12-01)
 

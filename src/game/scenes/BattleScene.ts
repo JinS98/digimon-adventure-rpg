@@ -37,6 +37,8 @@ export class BattleScene extends Phaser.Scene {
   private hitText: Phaser.GameObjects.Text | null = null;
   private healthText: Phaser.GameObjects.Text | null = null;
   private enemyHealth: Health = { current: 30, max: 30 };
+  private playerHealth: Health = { current: 100, max: 100 };
+  private playerHealthText: Phaser.GameObjects.Text | null = null;
   private damageMultiplier = 1;
   private skillCatalog: ReadonlyMap<string, Skill> = new Map();
   private skillTiming: SkillTimingState = { cooldowns: new Map(), casting: null };
@@ -51,6 +53,7 @@ export class BattleScene extends Phaser.Scene {
   private attackWasDown = false;
   private secondaryWasDown = false;
   private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private enemyProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
   private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
@@ -87,6 +90,8 @@ export class BattleScene extends Phaser.Scene {
     this.hitCount = 0;
     const maxHp = Math.round(30 * difficultyProfiles[this.context.difficulty].enemyHp);
     this.enemyHealth = { current: maxHp, max: maxHp };
+    this.playerHealth = { current: 100, max: 100 };
+    this.enemyProjectiles = [];
     const enemyId = this.context.enemyIds[0];
     if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
     this.damageMultiplier = attributeMultiplier(combatants.agumon.attribute,
@@ -98,6 +103,7 @@ export class BattleScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
     this.healthText = this.add.text(16, 56, `ENEMY HP ${maxHp}/${maxHp}`, { fontSize: '12px', color: '#ffffff' });
+    this.playerHealthText = this.add.text(16, 74, 'PLAYER HP 100/100', { fontSize: '12px', color: '#ffffff' });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
@@ -129,12 +135,33 @@ export class BattleScene extends Phaser.Scene {
     this.dodgeWasDown = dodgeDown;
     if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable);
     if (this.enemy && this.warningVisual) {
-      advanceEnemyTelegraph(this.enemyTelegraph,
+      const telegraph = advanceEnemyTelegraph(this.enemyTelegraph,
         Math.hypot(this.enemy.x - this.player.x, this.enemy.y - this.player.y), delta);
       this.warningVisual.x = this.enemy.x;
       this.warningVisual.y = this.enemy.y;
       this.warningVisual.setVisible(this.enemyTelegraph.warningMs > 0);
+      if (telegraph.fired) {
+        const direction = calculateAimDirection(this.enemy, this.player);
+        if (direction) {
+          const state: ProjectileState = { x: this.enemy.x, y: this.enemy.y, direction, age: 0 };
+          this.enemyProjectiles.push({ state,
+            sprite: this.add.rectangle(state.x, state.y, 6, 6, 0xf06c53) });
+        }
+      }
     }
+    this.enemyProjectiles = this.enemyProjectiles.filter((projectile) => {
+      const expired = advanceProjectile(projectile.state, delta);
+      projectile.sprite.x = projectile.state.x;
+      projectile.sprite.y = projectile.state.y;
+      const hit = projectileHits(projectile.state, this.player!);
+      if (hit && acceptHit(this.playerHitWindow)) {
+        const damage = calculateDamage(8, 2, difficultyProfiles[this.context!.difficulty].enemyAttack);
+        this.playerHealth = applyDamage(this.playerHealth, damage);
+        this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
+      }
+      if (hit || expired) projectile.sprite.destroy();
+      return !hit && !expired;
+    });
     const pointer = this.input.activePointer;
     const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
     if (direction && this.aimMarker) {
@@ -237,7 +264,9 @@ export class BattleScene extends Phaser.Scene {
     this.warningVisual = null;
     this.hitText = null;
     this.healthText = null;
+    this.playerHealthText = null;
     this.projectiles = [];
+    this.enemyProjectiles = [];
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
   }
