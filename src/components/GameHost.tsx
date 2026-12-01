@@ -39,6 +39,7 @@ export function GameHost() {
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
+        bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         setStatus('battle');
         setNpcMessage(`${event.encounterId} 전투 시작`);
         return;
@@ -87,6 +88,7 @@ export function GameHost() {
 
   useEffect(() => {
     bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings });
+    bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings });
   }, [bindings]);
 
   return (

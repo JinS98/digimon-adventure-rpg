@@ -13,7 +13,7 @@ export type GameEvent =
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
-  | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID; bindings: BindingMap };
+  | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID; bindings: BindingMap };
 
 type EventListener = (event: GameEvent) => void;
 type CommandListener = (command: GameCommand) => void;

@@ -30,6 +30,7 @@ vi.mock('phaser', () => {
   class Scene {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
+    rectangles: Array<{ x: number; y: number }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
@@ -67,6 +68,7 @@ vi.mock('phaser', () => {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
       rectangle: (x: number, y: number) => {
         const rectangle = { x, y, setDepth: () => rectangle };
+        this.rectangles.push(rectangle);
         return rectangle;
       },
       ellipse: (x: number, y: number) => {
@@ -118,6 +120,7 @@ import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings'
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
+  rectangles: Array<{ x: number; y: number }>;
   ellipses: Array<{ x: number; y: number; depth: number }>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
@@ -407,7 +410,7 @@ it('starts a battle scene from a validated context', () => {
   const bridge = new GameBridge();
   const onEvent = vi.fn();
   bridge.onEvent(onEvent);
-  const scene = new BattleScene(bridge);
+  const scene = new BattleScene(bridge, createDefaultBindings());
   expect(() => scene.init({})).toThrow('valid BattleContext');
   scene.init({ schemaVersion: 1, arenaId: 'sample-arena', encounterId: 'roamer-001',
     enemyIds: ['roamer'], difficulty: 'hard', field: {
@@ -416,4 +419,14 @@ it('starts a battle scene from a validated context', () => {
     } });
   scene.create();
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: 'roamer-001' });
+  const view = scene as unknown as TestSceneView;
+  const player = view.rectangles[3];
+  view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+  scene.update(0, 16);
+  expect(player.x).toBeGreaterThan(180);
+  view.events.emit('shutdown');
+  expect(view.removedCodes).toContain(68);
+  const stoppedX = player.x;
+  scene.update(0, 16);
+  expect(player.x).toBe(stoppedX);
 });

@@ -23,6 +23,6 @@ export function createGame(parent: HTMLElement, bridge: GameBridge, bindings: Bi
       zoom: calculatePixelZoom(bounds.width, bounds.height),
     },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
-    scene: [new PrototypeScene(bridge, bindings, getDifficulty), new BattleScene(bridge)],
+    scene: [new PrototypeScene(bridge, bindings, getDifficulty), new BattleScene(bridge, bindings)],
   });
 }

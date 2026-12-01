@@ -2,11 +2,18 @@ import Phaser from 'phaser';
 import { parseBattleContext, type BattleContext } from '../../domain/battleContext';
 import { BATTLE_SCENE_ID, type GameBridge } from '../gameBridge';
 import { sampleArena } from '../../domain/arena';
+import type { BindingMap } from '../../domain/keyBindings';
+import { createMovementInput, type MovementInput } from '../systems/movementInput';
+import { movePlayer } from '../systems/playerMovement';
+import { isArenaPositionWalkable } from '../../domain/arena';
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
+  private player: Phaser.GameObjects.Rectangle | null = null;
+  private movementInput: MovementInput | null = null;
+  private unsubscribeCommand: (() => void) | null = null;
 
-  constructor(private readonly bridge: GameBridge) {
+  constructor(private readonly bridge: GameBridge, private bindings: BindingMap) {
     super(BATTLE_SCENE_ID);
   }
 
@@ -17,15 +24,40 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     if (!this.context) throw new Error('Battle scene is missing its context');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
     this.add.rectangle(sampleArena.width / 2, sampleArena.height / 2,
       sampleArena.width, sampleArena.height, 0x26373c);
     for (const obstacle of sampleArena.obstacles) {
       this.add.rectangle(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2,
         obstacle.width, obstacle.height, 0x697b78);
     }
-    this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
+    this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
     this.add.rectangle(460, 180, 24, 28, 0xc17864);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
+    this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+    this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type !== 'set-bindings' || command.sceneId !== BATTLE_SCENE_ID) return;
+      this.bindings = command.bindings;
+      this.movementInput?.dispose();
+      this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+    });
     this.bridge.emitEvent({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: this.context.encounterId });
+  }
+
+  update(_time: number, delta: number): void {
+    if (!this.player || !this.movementInput) return;
+    movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
+      { width: sampleArena.width, height: sampleArena.height });
+  }
+
+  private clearReferences(): void {
+    this.unsubscribeCommand?.();
+    this.unsubscribeCommand = null;
+    this.movementInput?.dispose();
+    this.movementInput = null;
+    this.player = null;
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
   }
 }
