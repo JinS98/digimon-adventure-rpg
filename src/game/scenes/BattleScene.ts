@@ -16,6 +16,13 @@ import { attributeMultiplier } from '../../domain/attributes';
 import { combatants } from '../../data/combatants';
 import { sampleSkills } from '../../data/skills';
 import { loadSkillCatalog } from '../../domain/skillCatalog';
+import { advanceSkillTiming, beginSkillCast, type SkillTimingState } from '../../domain/skillTiming';
+import type { Skill } from '../../domain/skillCatalog';
+
+type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
+const skillIds: Record<SkillAction, string> = {
+  skillOne: 'ember-burst', skillTwo: 'guard-break', skillThree: 'rapid-shot',
+};
 
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
@@ -26,6 +33,10 @@ export class BattleScene extends Phaser.Scene {
   private healthText: Phaser.GameObjects.Text | null = null;
   private enemyHealth: Health = { current: 30, max: 30 };
   private damageMultiplier = 1;
+  private skillCatalog: ReadonlyMap<string, Skill> = new Map();
+  private skillTiming: SkillTimingState = { cooldowns: new Map(), casting: null };
+  private skillKeys: Partial<Record<SkillAction, Phaser.Input.Keyboard.Key>> = {};
+  private skillWasDown: Partial<Record<SkillAction, boolean>> = {};
   private hitCount = 0;
   private enemyHitWindow: HitWindow = { invulnerableMs: 0 };
   private attackWasDown = false;
@@ -46,7 +57,8 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     if (!this.context) throw new Error('Battle scene is missing its context');
-    loadSkillCatalog(sampleSkills);
+    this.skillCatalog = loadSkillCatalog(sampleSkills);
+    this.skillTiming = { cooldowns: new Map(), casting: null };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
     this.add.rectangle(sampleArena.width / 2, sampleArena.height / 2,
@@ -74,11 +86,13 @@ export class BattleScene extends Phaser.Scene {
     this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
     this.healthText = this.add.text(16, 56, `ENEMY HP ${maxHp}/${maxHp}`, { fontSize: '12px', color: '#ffffff' });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+    this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
       if (command.type !== 'set-bindings' || command.sceneId !== BATTLE_SCENE_ID) return;
       this.bindings = command.bindings;
       this.movementInput?.dispose();
       this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
+      this.bindSkillKeys();
     });
     this.bridge.emitEvent({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: this.context.encounterId });
   }
@@ -129,12 +143,54 @@ export class BattleScene extends Phaser.Scene {
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
     });
+    const completedSkill = advanceSkillTiming(this.skillTiming, delta);
+    if (completedSkill) {
+      const skill = this.skillCatalog.get(completedSkill);
+      if (skill && this.enemy && isMeleeHit(this.player, this.enemy, this.aimDirection, skill.range)
+        && acceptHit(this.enemyHitWindow)) {
+        this.hitCount += 1;
+        this.enemyHealth = applyDamage(this.enemyHealth,
+          calculateDamage(skill.damage, 2, this.damageMultiplier));
+        this.enemy.setFillStyle(0xf7bb5a);
+        this.hitText?.setText(`HITS ${this.hitCount}`);
+        this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
+      }
+      this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
+        skillId: completedSkill, phase: 'resolved' });
+    }
+    for (const action of Object.keys(skillIds) as SkillAction[]) {
+      const down = this.skillKeys[action]?.isDown ?? false;
+      if (down && !this.skillWasDown[action]) {
+        const skill = this.skillCatalog.get(skillIds[action]);
+        if (skill && beginSkillCast(this.skillTiming, skill)) {
+          this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
+            skillId: skill.id, phase: 'casting' });
+        }
+      }
+      this.skillWasDown[action] = down;
+    }
+  }
+
+  private bindSkillKeys(): void {
+    for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
+    this.skillKeys = {};
+    this.skillWasDown = {};
+    for (const action of Object.keys(skillIds) as SkillAction[]) {
+      const binding = this.bindings[action].find((entry) => entry.device === 'keyboard');
+      if (binding && this.input.keyboard) {
+        this.skillKeys[action] = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[binding.key]);
+      }
+    }
   }
 
   private clearReferences(): void {
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
+    for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
+    this.skillKeys = {};
+    this.skillWasDown = {};
+    this.skillTiming = { cooldowns: new Map(), casting: null };
     this.movementInput = null;
     this.player = null;
     this.aimMarker = null;

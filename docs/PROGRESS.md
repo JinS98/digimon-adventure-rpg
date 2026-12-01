@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 035 스킬 데이터 로더 완료. 다음 작업은 Day 036 쿨타임 및 시전. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 036 쿨타임 및 시전 완료. 다음 작업은 Day 037 회피와 대시. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -53,6 +53,8 @@
 | 034 | 완료 | `src/domain/attributes.ts`, `src/domain/attributes.test.ts`, `src/data/combatants.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 64/64 통과; `npm run build` 통과 | 백신·바이러스·데이터 상성 순환과 프리 중립을 순수 규칙으로 정의, ID 기반 전투원 속성 데이터에 연결. Chrome에서 같은 2회 명중 뒤 ENEMY HP 15/30 확인 | 현재 샘플 전투원 2종만 연결, Vite 청크 경고 |
 
 | 035 | 완료 | `src/data/skills.ts`, `src/domain/skillCatalog.ts`, `src/domain/skillCatalog.test.ts`, `src/game/scenes/BattleScene.ts`, `docs/PROGRESS.md` | `npm run test` 65/65 통과; `npm run build` 통과 | ID 기반 샘플 스킬 3종의 피해·사거리·시전·쿨타임·효과 ID를 로드하고 중복·NaN·잘못된 목록을 거부. 전투 Scene 시작에서 카탈로그를 검증. 스킬 발동 수동 조작은 Day 036 범위 | 스킬은 임시 데이터이며 캐스팅·쿨타임 미연결, Vite 청크 경고 |
+
+| 036 | 완료 | `src/domain/skillTiming.ts`, `src/domain/skillTiming.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 66/66 통과; `npm run build` 통과 | Q/E/R 스킬 입력을 시전·쿨타임과 연결하고 완료 시 현재 조준 대상에 데이터 기반 피해를 적용. 중복 시전·유예 만료 테스트. Chrome에서 Q 시전 완료 메시지와 적 HP 5/30 확인 | 스킬별 정식 연출·발사체 표현은 추후 작업, Vite 청크 경고 |
 
 ## Day 031~035 주차 검수 (2026-12-01)
 

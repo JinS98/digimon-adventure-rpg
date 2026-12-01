@@ -9,7 +9,8 @@ export type GameEvent =
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
   | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot }
-  | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string };
+  | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string }
+  | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
