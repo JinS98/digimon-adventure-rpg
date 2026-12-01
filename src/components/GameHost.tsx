@@ -39,6 +39,10 @@ export function GameHost() {
         setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
         return;
       }
+      if (event.type === 'encounter') {
+        setNpcMessage(`${event.monsterId}와 접촉했습니다.`);
+        return;
+      }
       if (event.type === 'scene-stopped') setNpcMessage(null);
       if (event.type === 'scene-ready') {
         bridge.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings: bindingsRef.current });

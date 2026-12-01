@@ -63,7 +63,10 @@ vi.mock('phaser', () => {
     };
     add = {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
-      rectangle: (x: number, y: number) => ({ x, y, setDepth: vi.fn() }),
+      rectangle: (x: number, y: number) => {
+        const rectangle = { x, y, setDepth: () => rectangle };
+        return rectangle;
+      },
       sprite: (x: number, y: number) => {
         const actor = { x, y, depth: 0, frame: 0, played: [] as string[], stopped: 0,
           anims: { play: (key: string) => { actor.played.push(key); }, stop: () => { actor.stopped += 1; } },
@@ -259,6 +262,26 @@ describe('PrototypeScene lifecycle', () => {
     const existing = view.make.tilemap;
     view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => name === 'monsters' ? null : { objects: [] } });
     expect(() => scene.create()).toThrow('missing the monsters layer');
+  });
+  it('emits monster contact once per cooldown window', () => {
+    const bridge = new GameBridge();
+    const onEvent = vi.fn();
+    bridge.onEvent(onEvent);
+    const scene = new PrototypeScene(bridge, createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'monsters' ? [
+      { x: 320, y: 170, width: 20, height: 20, properties: [
+        { name: 'monsterId', value: 'roamer-001' }, { name: 'minX', value: 320 },
+        { name: 'maxX', value: 400 }, { name: 'speed', value: 40 },
+      ] },
+    ] : [] }) });
+    scene.create();
+    scene.update(0, 16);
+    scene.update(0, 1000);
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'encounter')).toHaveLength(1);
+    scene.update(0, 500);
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'encounter')).toHaveLength(2);
   });
   it('releases scene references on shutdown and binds new ones after restart', () => {
     const bridge = new GameBridge();

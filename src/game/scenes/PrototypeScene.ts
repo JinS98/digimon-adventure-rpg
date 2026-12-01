@@ -5,6 +5,7 @@ import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBr
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer } from '../systems/playerMovement';
 import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
+import { findEncounter } from '../systems/encounterContact';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -14,6 +15,7 @@ export class PrototypeScene extends Phaser.Scene {
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private npcs: Array<{ roleId: string; x: number; y: number }> = [];
   private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
   private interactionWasDown = false;
   private worldSize = { width: 960, height: 640 };
@@ -126,6 +128,10 @@ export class PrototypeScene extends Phaser.Scene {
       updateMonsterPatrol(monster.patrol, delta);
       monster.sprite.x = monster.patrol.x;
     }
+    const encounterId = findEncounter(actor,
+      this.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
+      this.encounterCooldowns, delta);
+    if (encounterId) this.bridge.emitEvent({ type: 'encounter', sceneId: PROTOTYPE_SCENE_ID, monsterId: encounterId });
     const interactionDown = this.interactKey?.isDown ?? false;
     if (interactionDown && !this.interactionWasDown) {
       const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);

@@ -5,7 +5,8 @@ export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
-  | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string };
+  | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
+  | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
