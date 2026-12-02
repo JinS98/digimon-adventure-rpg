@@ -20,7 +20,9 @@ export function validateDialogue(dialogue: Dialogue): void {
     if (!line.id.trim() || ids.has(line.id) || !line.text.trim()) throw new Error('Invalid dialogue line');
     ids.add(line.id);
     if (!roleTeams.some((team) => team.roleId === line.speakerRoleId)
-      || (line.playerRoleId && !roleTeams.some((team) => team.roleId === line.playerRoleId))) {
+      || (line.playerRoleId && !roleTeams.some((team) => team.roleId === line.playerRoleId))
+      || (line.excludePlayerRoleId && !roleTeams.some((team) => team.roleId === line.excludePlayerRoleId))
+      || line.playerRoleId && line.playerRoleId === line.excludePlayerRoleId) {
       throw new Error('Unknown dialogue role');
     }
     for (const match of line.text.matchAll(tokenPattern)) {
@@ -41,6 +43,7 @@ export function resolveDialogue(dialogue: Dialogue, context: DialogueContext): R
   }
   return dialogue.lines.filter((line: DialogueLine) =>
     (!line.playerRoleId || line.playerRoleId === playerTeam.roleId)
+    && (!line.excludePlayerRoleId || line.excludePlayerRoleId !== playerTeam.roleId)
     && (!line.requiresFlags || line.requiresFlags.every((flag) => context.flags.has(flag))))
     .map((line) => ({ id: line.id,
       speaker: line.speakerRoleId === playerTeam.roleId ? 'player' as const : line.speakerRoleId,

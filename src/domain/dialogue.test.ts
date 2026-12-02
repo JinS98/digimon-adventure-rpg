@@ -6,7 +6,7 @@ it('resolves role speakers, player tokens, and flag conditions', () => {
   const context = { playerName: '모험가', partnerName: '아구몬', partnerId: 'agumon' as const,
     flags: new Set<string>() };
   const first = resolveDialogue(dialogues['friendship-greeting'], context);
-  expect(first.map((line) => line.id)).toEqual(['greeting', 'partner']);
+  expect(first.map((line) => line.id)).toEqual(['greeting-npc', 'partner']);
   expect(first[0]).toMatchObject({ speaker: 'friendship', text: '모험가, 이 길의 흔적을 함께 살펴보자.' });
   expect(first[0].expression).toBe('curious');
   expect(resolveDialogue(dialogues['friendship-greeting'], { ...context,

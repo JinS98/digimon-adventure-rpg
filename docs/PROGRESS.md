@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 076 스토리 플래그 완료. 다음 작업은 Day 077 파트너별 분기. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 077 파트너별 분기 완료. 다음 작업은 Day 078 체크포인트 이벤트. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -99,6 +99,7 @@
 | 074 | 완료 | `src/data/quests.ts`, `src/domain/questCondition.ts`, `src/domain/questReward.ts`, `src/domain/questReward.test.ts`, `src/domain/questState.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 빌드에서 테스트 fixture에 새 보상 필드가 빠져 실패, 수정 후 `npm run test` 108/108·`npm run build` 통과 | 완료 퀘스트별 XP·에너지 보상과 수령 플래그를 연결. 미완료·중복 수령 거절, 에너지 상한·XP 오버플로·저장 복원 자동 확인. 실제 브라우저 보상 표시와 재전투 흐름은 미검증 | 퀘스트 보상 수치는 시제품. Vite 청크 경고 |
 | 075 | 완료 | `src/data/quests.ts`, `src/components/QuestTracker.tsx`, `src/components/QuestTracker.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 109/109 통과; `npm run build` 통과 | 세 퀘스트의 제목·현재 목표·처치/수집 진행 수치·완료 상태를 저장 상태 기반 HUD로 표시. 대기·진행·완료 렌더 자동 확인. 브라우저 레이아웃은 미검증 | HUD는 임시 스타일. Vite 청크 경고 |
 | 076 | 완료 | `src/data/storyFlags.ts`, `src/domain/storyFlag.ts`, `src/domain/storyFlag.test.ts`, `src/domain/storyEvent.ts`, `src/domain/questCondition.ts`, `src/domain/questState.ts`, `src/domain/questReward.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 110/110 통과; `npm run build` 통과 | 전투·이벤트·퀘스트 플래그 ID를 등록하고 새 기록 시 알 수 없는 ID 거절과 중복 방지 적용. 저장된 기존 플래그 읽기 정책은 유지. 브라우저 전체 진행은 미검증 | 기존 저장의 임의 플래그는 호환을 위해 보존. Vite 청크 경고 |
+| 077 | 완료(역할 분기) | `src/data/dialogues.ts`, `src/domain/dialogue.ts`, `src/domain/dialogue.test.ts`, `src/domain/partnerBranch.test.ts`, `docs/PROGRESS.md` | `npm run test` 112/112 통과; `npm run build` 통과 | 공통 우정 대화 ID에서 플레이어 역할 포함/제외 조건으로 문장 선택. 8파트너 경로에서 인사 분기 하나만 선택, 우정 역할 대체 시 플레이어 화자와 NPC 제거 확인. 실제 프로필 UI 분기 체험은 미검증 | 프로필 선택은 후속 Day, 자체 작성 샘플 대화만 존재. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
