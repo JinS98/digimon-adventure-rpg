@@ -282,7 +282,8 @@ describe('PrototypeScene lifecycle', () => {
     const bridge = new GameBridge();
     const onEvent = vi.fn();
     bridge.onEvent(onEvent);
-    const scene = new PrototypeScene(bridge, createDefaultBindings());
+    const scene = new PrototypeScene(bridge, createDefaultBindings(), () => 'normal',
+      () => 'agumon', () => true);
     const view = scene as unknown as TestSceneView;
     const existing = view.make.tilemap;
     view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'actors' ? [
@@ -333,6 +334,31 @@ describe('PrototypeScene lifecycle', () => {
     view.events.emit('shutdown');
     expect(view.delayedCalls.at(-1)!.remove).toHaveBeenCalledWith(false);
     expect(view.delayedCalls.at(-2)!.remove).toHaveBeenCalledWith(false);
+  });
+  it('collects the nearby field item once and omits it when already owned', () => {
+    const bridge = new GameBridge();
+    const onEvent = vi.fn();
+    bridge.onEvent(onEvent);
+    const scene = new PrototypeScene(bridge, createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.create();
+    const item = view.rectangles.find((rectangle) => rectangle.x === 275)!;
+    const interact = view.addedKeys.find((key) => key.code === 84)!;
+    interact.isDown = true;
+    scene.update(0, 16);
+    expect(onEvent).toHaveBeenCalledWith({ type: 'item-collected', sceneId: PROTOTYPE_SCENE_ID,
+      itemId: 'field-signal' });
+    expect(item.destroy).toHaveBeenCalledOnce();
+    interact.isDown = false;
+    scene.update(0, 16);
+    interact.isDown = true;
+    scene.update(0, 16);
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'item-collected')).toHaveLength(1);
+    const owned = new PrototypeScene(new GameBridge(), createDefaultBindings(), () => 'normal',
+      () => 'agumon', () => true);
+    const ownedView = owned as unknown as TestSceneView;
+    owned.create();
+    expect(ownedView.rectangles.some((rectangle) => rectangle.x === 275)).toBe(false);
   });
   it('omits a replaced NPC and ignores commands for that inactive role', () => {
     const bridge = new GameBridge();

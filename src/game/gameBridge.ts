@@ -4,6 +4,7 @@ import type { BattleOutcome } from '../domain/battleOutcome';
 import type { FormId } from '../data/forms';
 import type { Difficulty } from '../domain/difficulty';
 import type { RoleId } from '../domain/dialogue';
+import type { ItemId } from '../data/items';
 
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export const BATTLE_SCENE_ID = 'Battle' as const;
@@ -12,6 +13,7 @@ export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
+  | { type: 'item-collected'; sceneId: typeof PROTOTYPE_SCENE_ID; itemId: ItemId }
   | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot }
   | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; difficulty: Difficulty }
   | { type: 'boss-phase'; sceneId: typeof BATTLE_SCENE_ID; phase: 1 | 2 | 3 }

@@ -8,11 +8,16 @@ export const quests = {
     ],
     completionFlag: 'first-contact-complete',
   },
+  'field-research': {
+    id: 'field-research', chapterId: 'prototype',
+    steps: [{ id: 'collect-signal', kind: 'collect' as const, targetId: 'field-signal', count: 1 }],
+    completionFlag: 'field-research-complete',
+  },
 } as const;
 
 export type QuestId = keyof typeof quests;
 export type QuestDefinition = {
   id: string; chapterId: string;
-  steps: readonly { id: string; kind: 'defeat' | 'meet-role'; targetId: string; count?: number }[];
+  steps: readonly { id: string; kind: 'defeat' | 'meet-role' | 'collect'; targetId: string; count?: number }[];
   completionFlag: string;
 };

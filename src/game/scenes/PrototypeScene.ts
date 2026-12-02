@@ -13,6 +13,7 @@ import { BATTLE_SCENE_ID } from '../gameBridge';
 import { advanceWaterAnimation, type WaterAnimationState } from '../systems/waterAnimation';
 import { updateAmbientParticles, type AmbientParticle } from '../systems/ambientParticles';
 import { advanceStoryActorMovement } from '../systems/storyActorMovement';
+import { items, type ItemId } from '../../data/items';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -27,6 +28,7 @@ export class PrototypeScene extends Phaser.Scene {
   private npcs: Array<{ roleId: string; x: number; y: number;
     sprite: Phaser.GameObjects.Rectangle; halfHeight: number;
     target: { x: number; y: number } | null }> = [];
+  private fieldItems: Array<{ id: ItemId; x: number; y: number; sprite: Phaser.GameObjects.Rectangle }> = [];
   private playerEventTarget: { x: number; y: number } | null = null;
   private cameraCueTimer: Phaser.Time.TimerEvent | null = null;
   private transitionTimer: Phaser.Time.TimerEvent | null = null;
@@ -42,7 +44,8 @@ export class PrototypeScene extends Phaser.Scene {
 
   constructor(private readonly bridge: GameBridge, private bindings: BindingMap,
     private readonly getDifficulty: () => Difficulty = () => 'normal',
-    private readonly getPartnerId: () => PartnerId = () => 'agumon') {
+    private readonly getPartnerId: () => PartnerId = () => 'agumon',
+    private readonly hasItem: (itemId: ItemId) => boolean = () => false) {
     super(PROTOTYPE_SCENE_ID);
   }
 
@@ -102,6 +105,10 @@ export class PrototypeScene extends Phaser.Scene {
         .setDepth(y);
       return [{ roleId, x, y, sprite, halfHeight, target: null }];
     });
+    this.fieldItems = (Object.values(items) as Array<typeof items[ItemId]>)
+      .filter((item) => item.mapId === this.mapId && !this.hasItem(item.id))
+      .map((item) => ({ ...item, sprite: this.add.rectangle(item.x, item.y, 10, 10, 0x8bd5e1)
+        .setDepth(item.y) }));
     const monsterLayer = map.getObjectLayer('monsters');
     if (!monsterLayer) throw new Error('Sample field map is missing the monsters layer');
     const lighting = map.getObjectLayer('lighting');
@@ -214,6 +221,15 @@ export class PrototypeScene extends Phaser.Scene {
     }
     const interactionDown = this.interactKey?.isDown ?? false;
     if (interactionDown && !this.interactionWasDown) {
+      const item = this.fieldItems.find((candidate) =>
+        Math.hypot(candidate.x - actor.x, candidate.y - actor.y) <= 48);
+      if (item) {
+        this.bridge.emitEvent({ type: 'item-collected', sceneId: PROTOTYPE_SCENE_ID, itemId: item.id });
+        item.sprite.destroy();
+        this.fieldItems = this.fieldItems.filter((candidate) => candidate !== item);
+        this.interactionWasDown = interactionDown;
+        return;
+      }
       const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);
       if (nearby) this.bridge.emitEvent({ type: 'npc-interaction', sceneId: PROTOTYPE_SCENE_ID, roleId: nearby.roleId });
     }
@@ -329,6 +345,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
     this.interactKey = null;
     this.npcs = [];
+    this.fieldItems = [];
     this.playerEventTarget = null;
     this.monsters = [];
     this.actor = null;

@@ -1,10 +1,11 @@
 import { resolveActiveTeams, roleTeams, type PartnerId } from './characterResolver';
 import { encounters } from '../data/encounters';
+import { items } from '../data/items';
 import type { QuestDefinition } from '../data/quests';
 
 export type QuestStep = QuestDefinition['steps'][number];
 export type QuestSignal = { kind: QuestStep['kind']; targetId: string };
-export type QuestTarget = 'enemy' | 'player' | 'npc' | 'unavailable';
+export type QuestTarget = 'enemy' | 'item' | 'player' | 'npc' | 'unavailable';
 
 export function validateQuestDefinition(quest: QuestDefinition): void {
   if (!quest.id.trim() || !quest.chapterId.trim() || !quest.completionFlag.trim()
@@ -14,10 +15,11 @@ export function validateQuestDefinition(quest: QuestDefinition): void {
   for (const step of quest.steps) {
     if (!step.id.trim() || !step.targetId.trim()
       || step.count !== undefined && (!Number.isInteger(step.count) || step.count < 1 || step.count > 99)
-      || step.kind !== 'defeat' && step.count !== undefined
+      || step.kind === 'meet-role' && step.count !== undefined
       || step.kind === 'defeat' && !Object.hasOwn(encounters, step.targetId)
+      || step.kind === 'collect' && !Object.hasOwn(items, step.targetId)
       || step.kind === 'meet-role' && !roleTeams.some((team) => team.roleId === step.targetId)
-      || step.kind !== 'defeat' && step.kind !== 'meet-role') {
+      || step.kind !== 'defeat' && step.kind !== 'meet-role' && step.kind !== 'collect') {
       throw new Error('Unknown quest target');
     }
   }
@@ -26,6 +28,7 @@ export function validateQuestDefinition(quest: QuestDefinition): void {
 export function resolveQuestTarget(step: QuestStep, partnerId: PartnerId,
   joinedRoleIds: ReadonlySet<string>): QuestTarget {
   if (step.kind === 'defeat') return 'enemy';
+  if (step.kind === 'collect') return 'item';
   const active = resolveActiveTeams(partnerId, joinedRoleIds);
   if (step.targetId === active.playerTeam.roleId) return 'player';
   return active.npcTeams.some((team) => team.roleId === step.targetId) ? 'npc' : 'unavailable';
@@ -35,5 +38,5 @@ export function questSignalMatches(step: QuestStep, signal: QuestSignal,
   partnerId: PartnerId, joinedRoleIds: ReadonlySet<string>): boolean {
   if (step.kind !== signal.kind || step.targetId !== signal.targetId) return false;
   const target = resolveQuestTarget(step, partnerId, joinedRoleIds);
-  return target === 'enemy' || target === 'npc';
+  return target === 'enemy' || target === 'item' || target === 'npc';
 }

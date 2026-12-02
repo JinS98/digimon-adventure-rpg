@@ -19,6 +19,8 @@ import { resolveDialogue, type ResolvedLine, type RoleId } from '../domain/dialo
 import { storyEvents, eventByRole } from '../data/storyEvents';
 import { executeStoryEvent } from '../domain/storyEvent';
 import { applyQuestStep } from '../domain/questState';
+import { collectItem } from '../domain/itemCollection';
+import { items } from '../data/items';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -139,6 +141,16 @@ export function GameHost() {
         return;
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
+      if (event.type === 'item-collected') {
+        const collected = collectItem(progress, event.itemId);
+        if (collected === progress) return;
+        progress = applyQuestStep(collected, 'field-research',
+          { kind: 'collect', targetId: event.itemId });
+        saveProgress(window.localStorage, progress);
+        setProgressView(progress);
+        setNpcMessage(`${items[event.itemId].label} 획득`);
+        return;
+      }
       if (event.type === 'npc-interaction') {
         const storyEventId = eventByRole[event.roleId as RoleId];
         if (!storyEventId) {
@@ -199,7 +211,7 @@ export function GameHost() {
       if (cancelled) return;
       try {
         game = createGame(parent, bridge, bindingsRef.current, () => difficultyRef.current,
-          () => progress.player.partnerId);
+          () => progress.player.partnerId, (itemId) => (progress.inventory[itemId] ?? 0) > 0);
         stopObservingScale = observePixelScale(game, parent);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);

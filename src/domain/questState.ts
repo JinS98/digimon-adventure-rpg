@@ -14,7 +14,7 @@ export function isQuestState(questId: string, value: unknown): value is QuestSta
   return Number.isInteger(state.stepIndex) && state.stepIndex! >= 0
     && (state.status === 'available' && state.stepIndex === 0 && state.stepProgress === undefined
       || state.status === 'active' && state.stepIndex! < stepCount
-        && (state.stepProgress === undefined || step?.kind === 'defeat'
+        && (state.stepProgress === undefined || (step?.kind === 'defeat' || step?.kind === 'collect')
           && Number.isInteger(state.stepProgress) && state.stepProgress! > 0
           && state.stepProgress! < (step.count ?? 1))
       || state.status === 'completed' && state.stepIndex === stepCount && state.stepProgress === undefined);
@@ -29,7 +29,8 @@ export function startQuest(definition: QuestDefinition, state: QuestState): Ques
 export function advanceQuest(definition: QuestDefinition, state: QuestState, stepId: string): QuestState {
   if (state.status !== 'active' || definition.steps[state.stepIndex]?.id !== stepId) return state;
   const step = definition.steps[state.stepIndex];
-  if (step.kind === 'defeat' && (state.stepProgress ?? 0) + 1 < (step.count ?? 1)) {
+  if ((step.kind === 'defeat' || step.kind === 'collect')
+    && (state.stepProgress ?? 0) + 1 < (step.count ?? 1)) {
     return { status: 'active', stepIndex: state.stepIndex, stepProgress: (state.stepProgress ?? 0) + 1 };
   }
   const next = state.stepIndex + 1;
