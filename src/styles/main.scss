@@ -14,6 +14,10 @@
 
 .growth-hud { display: grid; gap: 5px; max-width: 360px; padding: 12px; margin: 12px 0; border: 1px solid #60746d; border-radius: 6px; }
 .growth-hud progress { width: 100%; accent-color: #c0d9a4; }
+.inventory-panel { max-width: 500px; margin: 12px 0; padding: 12px; border: 1px solid #60746d; border-radius: 6px; }
+.inventory-panel h2 { font-size: 1rem; }
+.inventory-panel li { margin: 6px 0; }
+.inventory-panel li button { margin-left: 12px; }
 
 .battle-result { margin: 12px 0; padding: 16px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
 .battle-result h2 { margin: 0 0 8px; }
