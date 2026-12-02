@@ -18,6 +18,10 @@
 .inventory-panel h2 { font-size: 1rem; }
 .inventory-panel li { margin: 6px 0; }
 .inventory-panel li button { margin-left: 12px; }
+.codex-panel { max-width: 500px; margin: 12px 0; padding: 12px; border: 1px solid #60746d; border-radius: 6px; }
+.codex-panel h2 { font-size: 1rem; }
+.codex-panel ol { columns: 2; padding-left: 20px; }
+.codex-panel li { break-inside: avoid; margin: 5px 0; }
 
 .battle-result { margin: 12px 0; padding: 16px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
 .battle-result h2 { margin: 0 0 8px; }
