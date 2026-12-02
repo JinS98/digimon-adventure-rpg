@@ -6,9 +6,11 @@ import { getBrowserSettingsStorage, loadSettings, saveSettings, type SettingsSto
 
 export type SettingsState = {
   difficulty: Difficulty;
+  battleActive: boolean;
   bindings: BindingMap;
   storageStatus: SettingsStorageStatus;
   setDifficulty: (difficulty: Difficulty) => void;
+  setBattleActive: (active: boolean) => void;
   setKeyboardBinding: (action: InputAction, slot: number, key: string) => RebindResult;
 };
 
@@ -17,12 +19,16 @@ export function createSettingsState(storage: SettingsStorage | null): StateCreat
     const initial = loadSettings(storage);
     return {
       ...initial.settings,
+      battleActive: false,
       storageStatus: initial.status,
       setDifficulty: (difficulty) => {
         const current = get();
-        if (difficulty === current.difficulty) return;
+        if (current.battleActive || difficulty === current.difficulty) return;
         const settings = { difficulty, bindings: current.bindings };
         set({ difficulty, storageStatus: saveSettings(storage, settings) ? 'saved' : 'save-error' });
+      },
+      setBattleActive: (active) => {
+        if (get().battleActive !== active) set({ battleActive: active });
       },
       setKeyboardBinding: (action, slot, key) => {
         const current = get();

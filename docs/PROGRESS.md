@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 055 난이도별 AI 패턴 완료. 다음 작업은 Day 056 난이도 변경 정책. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 056 난이도 변경 정책 완료. 다음 작업은 Day 057 성장 HUD. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -78,6 +78,7 @@
 | 053 | 완료 | `src/components/DifficultySelect.tsx`, `src/components/DifficultySelect.test.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | 첫 `npm run test`는 HTML 속성 순서에 의존한 기대값으로 1개 실패, 수정 후 80/80 통과; `npm run build` 통과 | 세 난이도 라디오, 선택 상태 하나, 다음 전투 적용 설명을 서버 렌더 결과로 확인. 키보드 포커스 스타일 추가. 실제 브라우저 키보드 조작·시각 검증은 미실시 | 전투 수치 연결은 Day 054. Vite 청크 경고 |
 | 054 | 완료(경험치 배율) | `src/domain/difficulty.ts`, `src/domain/difficulty.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 `npm run test`는 확장된 이벤트 기대값 불일치로 1개 실패, 수정 후 81/81 통과; `npm run build` 통과 | 전투 시작 시 고정된 난이도를 보상에 전달하고 쉬움 25→33, 보통·어려움 25→25 XP와 잘못된 ID/보상 거절을 자동 확인. 적 HP·공격 배율 기존 연결 회귀 통과. 브라우저 보상 조작은 미검증 | 회복 기능이 없어 healing 배율은 미연결. Vite 청크 경고 |
 | 055 | 완료(시제품 AI) | `src/domain/enemyAiPattern.ts`, `src/game/systems/enemyTelegraph.ts`, `src/game/systems/enemyTelegraph.test.ts`, `src/game/scenes/BattleScene.ts`, `docs/PROGRESS.md` | `npm run test` 82/82 통과; `npm run build` 통과 | 쉬움/보통/어려움별 추적 속도, 공격 거리, 예고·재사용 시간을 연결. 어려움 100px 예고 450ms·발사·900ms 유예 및 쉬움 100px 비진입을 자동 확인. 실제 브라우저 난이도 체감은 미검증 | AI 경로 탐색은 단순 추적이며 수치는 시제품. Vite 청크 경고 |
+| 056 | 완료 | `src/state/settings.ts`, `src/components/GameHost.tsx`, `src/components/DifficultySelect.tsx`, `src/components/DifficultySelect.test.tsx`, `src/App.tsx`, `src/storage/settingsStorage.test.ts`, `docs/PROGRESS.md` | `npm run test` 83/83 통과; `npm run build` 통과 | 전투 시작/종료에 난이도 선택 잠금·해제를 연결. 전투 중 변경 거절과 저장 미변경, 필드 복귀 후 변경 및 잠금 상태 비영속성을 자동 확인. 브라우저 UI 조작은 미검증 | 전투 중 비정상 종료 후 잠금 해제는 호스트 정리 경로에 의존. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

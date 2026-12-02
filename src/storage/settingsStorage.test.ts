@@ -13,6 +13,18 @@ function memoryStorage(initial?: string): SettingsStorage & { read(): string | n
 }
 
 describe('settings persistence', () => {
+  it('locks difficulty during battle and restores editing afterward without persisting the lock', () => {
+    const storage = memoryStorage();
+    const store = createStore(createSettingsState(storage));
+    store.getState().setBattleActive(true);
+    store.getState().setDifficulty('hard');
+    expect(store.getState().difficulty).toBe('normal');
+    expect(storage.read()).toBeNull();
+    store.getState().setBattleActive(false);
+    store.getState().setDifficulty('hard');
+    expect(store.getState().difficulty).toBe('hard');
+    expect(JSON.parse(storage.read()!)).not.toHaveProperty('battleActive');
+  });
   it('restores difficulty and rebound keys in a fresh store', () => {
     const storage = memoryStorage();
     const first = createStore(createSettingsState(storage));

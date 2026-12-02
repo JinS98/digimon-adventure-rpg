@@ -7,12 +7,13 @@ import { useSettings } from './state/settings';
 export default function App() {
   const difficulty = useSettings((state) => state.difficulty);
   const setDifficulty = useSettings((state) => state.setDifficulty);
+  const battleActive = useSettings((state) => state.battleActive);
 
   return (
     <main>
       <h1>Digital Adventure RPG</h1>
       <p>전투·성장 시제품 · 임시 그래픽 사용</p>
-      <DifficultySelect value={difficulty} onChange={setDifficulty} />
+      <DifficultySelect value={difficulty} onChange={setDifficulty} disabled={battleActive} />
       <GameHost />
       <KeyBindings />
       <SettingsPersistenceStatus />

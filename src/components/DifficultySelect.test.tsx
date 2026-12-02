@@ -8,4 +8,7 @@ it('renders every difficulty with one selected radio and a saved-setting explana
   expect(html.match(/checked=""/g)).toHaveLength(1);
   expect(html).toMatch(/<input[^>]*checked=""[^>]*value="hard"/);
   expect(html).toContain('다음 전투부터 적용');
+  const locked = renderToStaticMarkup(<DifficultySelect value="hard" disabled onChange={() => {}} />);
+  expect(locked.match(/disabled=""/g)).toHaveLength(3);
+  expect(locked).toContain('전투 중에는 난이도를 변경할 수 없습니다.');
 });

@@ -51,6 +51,7 @@ export function GameHost() {
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
+        useSettings.getState().setBattleActive(true);
         activeBattleDifficulty = event.difficulty;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
@@ -105,6 +106,7 @@ export function GameHost() {
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-left') {
+        useSettings.getState().setBattleActive(false);
         progress = recoverBattleEnergy(progress);
         saveProgress(window.localStorage, progress);
         setProgressView(progress);
@@ -147,6 +149,7 @@ export function GameHost() {
 
     return () => {
       cancelled = true;
+      useSettings.getState().setBattleActive(false);
       unsubscribe();
       bridge.dispose();
       if (bridgeRef.current === bridge) bridgeRef.current = null;
