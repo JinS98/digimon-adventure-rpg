@@ -2,3 +2,12 @@
 
 .key-bindings-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; }
 .key-binding { display: flex; align-items: center; justify-content: space-between; }
+
+.difficulty-select { border: 1px solid #60746d; border-radius: 8px; margin: 16px 0; padding: 16px; }
+.difficulty-select legend { font-weight: 700; padding: 0 6px; }
+.difficulty-select p { margin: 0 0 12px; color: #c2d1ca; }
+.difficulty-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.difficulty-option { display: flex; align-items: start; gap: 8px; padding: 12px; border: 1px solid #60746d; border-radius: 6px; cursor: pointer; }
+.difficulty-option:has(input:checked) { background: #314a43; border-color: #c0d9a4; }
+.difficulty-option:has(input:focus-visible) { outline: 2px solid #f3d481; outline-offset: 2px; }
+.difficulty-option small { display: block; margin-top: 4px; color: #c2d1ca; }

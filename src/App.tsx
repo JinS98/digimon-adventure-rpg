@@ -1,7 +1,7 @@
 import { GameHost } from './components/GameHost';
 import { KeyBindings } from './components/KeyBindings';
 import { SettingsPersistenceStatus } from './components/SettingsPersistenceStatus';
-import { difficultyProfiles, isDifficulty } from './domain/difficulty';
+import { DifficultySelect } from './components/DifficultySelect';
 import { useSettings } from './state/settings';
 
 export default function App() {
@@ -12,20 +12,7 @@ export default function App() {
     <main>
       <h1>Digital Adventure RPG</h1>
       <p>전투·성장 시제품 · 임시 그래픽 사용</p>
-      <label>
-        난이도{' '}
-        <select
-          value={difficulty}
-          onChange={(event) => {
-            const selected = event.currentTarget.value;
-            if (isDifficulty(selected)) setDifficulty(selected);
-          }}
-        >
-          {Object.entries(difficultyProfiles).map(([id, profile]) => (
-            <option key={id} value={id}>{profile.label}</option>
-          ))}
-        </select>
-      </label>
+      <DifficultySelect value={difficulty} onChange={setDifficulty} />
       <GameHost />
       <KeyBindings />
       <SettingsPersistenceStatus />
