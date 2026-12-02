@@ -10,26 +10,37 @@ import { defaultProgress } from './domain/progressData';
 import { saveProgress } from './storage/progressStorage';
 import { createPlayerProfile } from './domain/saveData';
 import { saveSnapshot } from './storage/saveDataStorage';
+import { SaveSlotSelect } from './components/SaveSlotSelect';
+import { openSaveDatabase, putSaveSlot } from './storage/indexedDbSaveStorage';
 
 export default function App() {
   const difficulty = useSettings((state) => state.difficulty);
   const setDifficulty = useSettings((state) => state.setDifficulty);
   const battleActive = useSettings((state) => state.battleActive);
-  const [mode, setMode] = useState<'title' | 'new-game' | 'game'>('title');
+  const [mode, setMode] = useState<'title' | 'slots' | 'new-game' | 'game'>('title');
   const [newGame, setNewGame] = useState<NewGameDraft | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState(1);
+  const [saveError, setSaveError] = useState(false);
 
-  if (mode === 'title') return <main><TitleScreen onStart={() => setMode('new-game')} /></main>;
+  if (mode === 'title') return <main><TitleScreen onStart={() => setMode('slots')} /></main>;
+  if (mode === 'slots') return <main><SaveSlotSelect onBack={() => setMode('title')}
+    onNewGame={(id) => { setSelectedSlot(id); setSaveError(false); setMode('new-game'); }} /></main>;
   if (mode === 'new-game') return <main><NewGameFlow initialDifficulty={difficulty}
-    onCancel={() => setMode('title')}
-    onConfirm={(draft) => {
+    onCancel={() => setMode('slots')}
+    onConfirm={async (draft) => {
       const progress = defaultProgress(draft.partnerId);
       const playerProfile = createPlayerProfile(draft.playerId, draft.name, draft.partnerId, draft.difficulty);
+      try {
+        const database = await openSaveDatabase();
+        try { await putSaveSlot(database, selectedSlot, { schemaVersion: 1, playerProfile, progress }); }
+        finally { database.close(); }
+      } catch { setSaveError(true); return; }
       saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile, progress });
       saveProgress(window.localStorage, progress);
       setDifficulty(draft.difficulty);
       setNewGame(draft);
       setMode('game');
-    }} /></main>;
+    }} />{saveError && <p role="alert">슬롯에 저장할 수 없습니다. 다시 시도하세요.</p>}</main>;
 
   return (
     <main>
