@@ -22,6 +22,7 @@ import { applyQuestStep } from '../domain/questState';
 import { collectItem } from '../domain/itemCollection';
 import { items } from '../data/items';
 import { claimQuestReward } from '../domain/questReward';
+import { QuestTracker } from './QuestTracker';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -262,6 +263,7 @@ export function GameHost() {
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
+      <QuestTracker progress={progressView} />
       {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
         onNext={() => {
           if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });

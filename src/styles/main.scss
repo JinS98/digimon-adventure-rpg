@@ -26,5 +26,10 @@
 .dialogue-portrait { display: inline-flex; width: 54px; height: 54px; padding: 3px; border: 2px solid #b7c9b6; border-radius: 6px; background: #425b54; }
 .dialogue-portrait-player { border-color: #f3d481; background: #67583d; }
 .dialogue-portrait img { width: 100%; height: 100%; image-rendering: pixelated; }
+
+.quest-tracker { max-width: 500px; margin: 12px 0; padding: 12px; border: 1px solid #60746d; border-radius: 6px; }
+.quest-tracker h2 { font-size: 1rem; margin: 0 0 8px; }
+.quest-tracker ul { margin: 0; padding-left: 20px; }
+.quest-tracker li { margin: 5px 0; }
 .dialogue-panel p { min-height: 3em; }
 .dialogue-panel button { margin-right: 8px; padding: 8px 14px; }
