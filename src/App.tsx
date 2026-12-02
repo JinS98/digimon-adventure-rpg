@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { GameHost } from './components/GameHost';
 import { KeyBindings } from './components/KeyBindings';
 import { SettingsPersistenceStatus } from './components/SettingsPersistenceStatus';
 import { DifficultySelect } from './components/DifficultySelect';
 import { useSettings } from './state/settings';
+import { TitleScreen } from './components/TitleScreen';
 
 export default function App() {
   const difficulty = useSettings((state) => state.difficulty);
   const setDifficulty = useSettings((state) => state.setDifficulty);
   const battleActive = useSettings((state) => state.battleActive);
+  const [started, setStarted] = useState(false);
+
+  if (!started) return <main><TitleScreen onStart={() => setStarted(true)} /></main>;
 
   return (
     <main>
