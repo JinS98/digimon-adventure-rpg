@@ -14,8 +14,10 @@ import { experienceForDifficulty, type Difficulty } from '../domain/difficulty';
 import { GrowthHud } from './GrowthHud';
 import { BattleResult, type BattleSummary } from './BattleResult';
 import { DialoguePanel } from './DialoguePanel';
-import { dialogues, dialogueByRole } from '../data/dialogues';
+import { dialogues } from '../data/dialogues';
 import { resolveDialogue, type ResolvedLine, type RoleId } from '../domain/dialogue';
+import { storyEvents, eventByRole } from '../data/storyEvents';
+import { executeStoryEvent } from '../domain/storyEvent';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -133,12 +135,23 @@ export function GameHost() {
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
       if (event.type === 'npc-interaction') {
-        const dialogueId = dialogueByRole[event.roleId as RoleId];
-        if (!dialogueId) {
+        const storyEventId = eventByRole[event.roleId as RoleId];
+        if (!storyEventId) {
           setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
           return;
         }
-        const lines = resolveDialogue(dialogues[dialogueId], {
+        const result = executeStoryEvent(storyEvents[storyEventId], {
+          partnerId: progress.player.partnerId, flags: new Set(progress.flags),
+        });
+        if (!result.executed) return;
+        if (result.flags.size !== progress.flags.length) {
+          progress = { ...progress, flags: [...result.flags] };
+          saveProgress(window.localStorage, progress);
+          setProgressView(progress);
+        }
+        const command = result.commands.find((entry) => entry.kind === 'start-dialogue');
+        if (!command) return;
+        const lines = resolveDialogue(dialogues[command.dialogueId], {
           playerName: '모험가', partnerName: progress.player.partnerId === 'agumon' ? '아구몬' : progress.player.partnerId,
           partnerId: progress.player.partnerId, flags: new Set(progress.flags),
         });
