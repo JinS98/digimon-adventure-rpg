@@ -5,6 +5,7 @@ import { dialogues } from '../data/dialogues';
 export type StoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId }
   | { kind: 'move-actor'; actorRoleId: RoleId; x: number; y: number }
+  | { kind: 'focus-camera'; actorRoleId: RoleId; durationMs: number; holdMs: number }
   | { kind: 'set-flag'; flag: string };
 
 export type StoryEvent = {
@@ -17,6 +18,7 @@ export type StoryEvent = {
 export type ResolvedStoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId; actor: 'player' | 'npc' }
   | { kind: 'move-actor'; actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }
+  | { kind: 'focus-camera'; actorRoleId: RoleId; actor: 'player' | 'npc'; durationMs: number; holdMs: number }
   | { kind: 'set-flag'; flag: string };
 
 export function executeStoryEvent(event: StoryEvent, context: {
@@ -31,10 +33,13 @@ export function executeStoryEvent(event: StoryEvent, context: {
         || !roleTeams.some((team) => team.roleId === command.actorRoleId)) {
         throw new Error('Unknown story command reference');
       }
-    } else if (command.kind === 'move-actor') {
+    } else if (command.kind === 'move-actor' || command.kind === 'focus-camera') {
       if (!roleTeams.some((team) => team.roleId === command.actorRoleId)
-        || !Number.isFinite(command.x) || !Number.isFinite(command.y)) {
-        throw new Error('Invalid story move target');
+        || (command.kind === 'move-actor' && (!Number.isFinite(command.x) || !Number.isFinite(command.y)))
+        || (command.kind === 'focus-camera' && (!Number.isInteger(command.durationMs)
+          || command.durationMs < 100 || command.durationMs > 5000
+          || !Number.isInteger(command.holdMs) || command.holdMs < 0 || command.holdMs > 5000))) {
+        throw new Error('Invalid story actor cue');
       }
       const active = resolveActiveTeams(context.partnerId,
         context.joinedRoleIds ?? new Set(roleTeams.map((team) => team.roleId)));

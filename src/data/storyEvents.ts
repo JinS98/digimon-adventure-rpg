@@ -9,6 +9,7 @@ export const storyEvents = {
       { kind: 'start-dialogue', dialogueId: 'friendship-greeting', actorRoleId: 'friendship' },
       { kind: 'set-flag', flag: 'friendship-met' },
       { kind: 'move-actor', actorRoleId: 'friendship', x: 380, y: 229 },
+      { kind: 'focus-camera', actorRoleId: 'friendship', durationMs: 650, holdMs: 450 },
     ],
   },
 } as const satisfies Record<string, StoryEvent>;

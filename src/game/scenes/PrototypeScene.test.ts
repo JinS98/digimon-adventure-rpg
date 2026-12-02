@@ -49,7 +49,13 @@ vi.mock('phaser', () => {
       pause: vi.fn(), launch: vi.fn(), stop: vi.fn(), resume: vi.fn() };
     load = { tilemapTiledJSON: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
-    cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn() } };
+    cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn(), pan: vi.fn() } };
+    delayedCalls: Array<{ callback: () => void; remove: ReturnType<typeof vi.fn> }> = [];
+    time = { delayedCall: (_delay: number, callback: () => void) => {
+      const timer = { callback, remove: vi.fn() };
+      this.delayedCalls.push(timer);
+      return timer;
+    } };
     make = { tilemap: () => ({
       widthInPixels: 960,
       heightInPixels: 640,
@@ -156,7 +162,9 @@ type TestSceneView = {
   input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean; rightPressed: boolean } };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
-  cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>; stopFollow: ReturnType<typeof vi.fn> } };
+  cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>;
+    stopFollow: ReturnType<typeof vi.fn>; pan: ReturnType<typeof vi.fn> } };
+  delayedCalls: Array<{ callback: () => void; remove: ReturnType<typeof vi.fn> }>;
 };
 
 describe('PrototypeScene lifecycle', () => {
@@ -304,6 +312,16 @@ describe('PrototypeScene lifecycle', () => {
     interact.isDown = false;
     scene.update(0, 50);
     expect(npcSprite.x).toBeGreaterThan(330);
+    bridge.sendCommand({ type: 'focus-story-actor', sceneId: PROTOTYPE_SCENE_ID,
+      actorRoleId: 'friendship', actor: 'npc', durationMs: 650, holdMs: 450 });
+    expect(view.cameras.main.stopFollow).toHaveBeenCalled();
+    expect(view.cameras.main.pan).toHaveBeenCalledWith(npcSprite.x, expect.any(Number), 650, 'Sine.easeInOut', true);
+    view.delayedCalls.at(-1)!.callback();
+    expect(view.cameras.main.startFollow).toHaveBeenCalledTimes(2);
+    bridge.sendCommand({ type: 'focus-story-actor', sceneId: PROTOTYPE_SCENE_ID,
+      actorRoleId: 'friendship', actor: 'npc', durationMs: 650, holdMs: 450 });
+    view.events.emit('shutdown');
+    expect(view.delayedCalls.at(-1)!.remove).toHaveBeenCalledWith(false);
   });
   it('omits a replaced NPC and ignores commands for that inactive role', () => {
     const bridge = new GameBridge();
@@ -319,8 +337,11 @@ describe('PrototypeScene lifecycle', () => {
     expect(view.rectangles.some((rectangle) => rectangle.x === 410)).toBe(false);
     bridge.sendCommand({ type: 'move-story-actor', sceneId: PROTOTYPE_SCENE_ID,
       actorRoleId: 'friendship', actor: 'npc', x: 450, y: 209 });
+    bridge.sendCommand({ type: 'focus-story-actor', sceneId: PROTOTYPE_SCENE_ID,
+      actorRoleId: 'friendship', actor: 'npc', durationMs: 650, holdMs: 0 });
     scene.update(0, 50);
     expect(view.rectangles.some((rectangle) => rectangle.x === 410)).toBe(false);
+    expect(view.cameras.main.pan).not.toHaveBeenCalled();
   });
   it('reports a missing actors layer', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());

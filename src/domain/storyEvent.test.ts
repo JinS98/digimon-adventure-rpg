@@ -8,9 +8,11 @@ it('runs a common event for NPC or replacement player with idempotent flags', ()
   expect(npc.commands[0]).toMatchObject({ kind: 'start-dialogue', actor: 'npc' });
   expect(npc.flags.has('friendship-met')).toBe(true);
   expect(npc.commands[2]).toMatchObject({ kind: 'move-actor', actor: 'npc', x: 380, y: 229 });
+  expect(npc.commands[3]).toMatchObject({ kind: 'focus-camera', actor: 'npc', durationMs: 650 });
   const player = executeStoryEvent(event, { partnerId: 'gabumon', flags: npc.flags });
   expect(player.commands[0]).toMatchObject({ kind: 'start-dialogue', actor: 'player' });
   expect(player.commands[2]).toMatchObject({ kind: 'move-actor', actor: 'player' });
+  expect(player.commands[3]).toMatchObject({ kind: 'focus-camera', actor: 'player' });
   expect([...player.flags]).toEqual(['friendship-met']);
 });
 
@@ -28,4 +30,7 @@ it('skips unmet conditions and rejects broken IDs before executing', () => {
   ] }, { partnerId: 'agumon', flags })).toThrow();
   expect(() => executeStoryEvent(event, { partnerId: 'agumon', flags,
     joinedRoleIds: new Set() })).toThrow('Story actor is not active');
+  expect(() => executeStoryEvent({ ...event, commands: [
+    { kind: 'focus-camera', actorRoleId: 'friendship', durationMs: -1, holdMs: 0 },
+  ] }, { partnerId: 'agumon', flags })).toThrow();
 });

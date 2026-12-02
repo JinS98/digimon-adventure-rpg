@@ -28,6 +28,7 @@ export class PrototypeScene extends Phaser.Scene {
     sprite: Phaser.GameObjects.Rectangle; halfHeight: number;
     target: { x: number; y: number } | null }> = [];
   private playerEventTarget: { x: number; y: number } | null = null;
+  private cameraCueTimer: Phaser.Time.TimerEvent | null = null;
   private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
   private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
@@ -265,6 +266,24 @@ export class PrototypeScene extends Phaser.Scene {
       }
       return;
     }
+    if (command.type === 'focus-story-actor') {
+      const playerRole = resolveActiveTeams(this.getPartnerId(),
+        new Set(roleTeams.map((team) => team.roleId))).playerTeam.roleId;
+      const target = command.actor === 'player' && command.actorRoleId === playerRole
+        ? this.actor : command.actor === 'npc'
+          ? this.npcs.find((npc) => npc.roleId === command.actorRoleId) : null;
+      if (!target || !Number.isInteger(command.durationMs) || command.durationMs < 100
+        || command.durationMs > 5000 || !Number.isInteger(command.holdMs)
+        || command.holdMs < 0 || command.holdMs > 5000) return;
+      this.cameraCueTimer?.remove(false);
+      this.cameras.main.stopFollow();
+      this.cameras.main.pan(target.x, target.y, command.durationMs, 'Sine.easeInOut', true);
+      this.cameraCueTimer = this.time.delayedCall(command.durationMs + command.holdMs, () => {
+        if (this.actor) this.cameras.main.startFollow(this.actor);
+        this.cameraCueTimer = null;
+      });
+      return;
+    }
     if (command.type === 'set-bindings') {
       if (this.bindings === command.bindings) return;
       this.bindings = command.bindings;
@@ -285,6 +304,8 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private clearSceneReferences(): void {
+    this.cameraCueTimer?.remove(false);
+    this.cameraCueTimer = null;
     this.dialogueActive = false;
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
