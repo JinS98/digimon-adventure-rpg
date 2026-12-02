@@ -9,10 +9,13 @@ it('shows current line, progress, and a completion label on the final line', () 
   ];
   const first = renderToStaticMarkup(<DialoguePanel lines={lines} index={0} onNext={() => {}} onClose={() => {}} />);
   expect(first).toContain('동료 · friendship');
+  expect(first).toContain('data-portrait-role="friendship"');
   expect(first).toContain('1/2');
   expect(first).toContain('다음');
   const last = renderToStaticMarkup(<DialoguePanel lines={lines} index={1} onNext={() => {}} onClose={() => {}} />);
   expect(last).toContain('플레이어');
+  expect(last).toContain('data-portrait-role="player"');
+  expect(last).not.toContain('data-portrait-role="friendship"');
   expect(last).toContain('대화 종료');
   expect(renderToStaticMarkup(<DialoguePanel lines={lines} index={2} onNext={() => {}} onClose={() => {}} />)).toBe('');
 });

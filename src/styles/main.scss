@@ -21,6 +21,10 @@
 .battle-result button { margin-top: 10px; padding: 8px 14px; }
 
 .dialogue-panel { margin: 12px 0; padding: 16px; max-width: 640px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
-.dialogue-panel header { display: flex; justify-content: space-between; }
+.dialogue-panel header { display: flex; align-items: center; gap: 10px; }
+.dialogue-panel header span:last-child { margin-left: auto; }
+.dialogue-portrait { display: inline-flex; width: 54px; height: 54px; padding: 3px; border: 2px solid #b7c9b6; border-radius: 6px; background: #425b54; }
+.dialogue-portrait-player { border-color: #f3d481; background: #67583d; }
+.dialogue-portrait img { width: 100%; height: 100%; image-rendering: pixelated; }
 .dialogue-panel p { min-height: 3em; }
 .dialogue-panel button { margin-right: 8px; padding: 8px 14px; }

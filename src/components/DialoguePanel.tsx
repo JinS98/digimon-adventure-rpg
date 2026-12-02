@@ -1,4 +1,5 @@
 import type { ResolvedLine } from '../domain/dialogue';
+import { DialoguePortrait } from './DialoguePortrait';
 
 export function DialoguePanel({ lines, index, onNext, onClose }: {
   lines: readonly ResolvedLine[];
@@ -10,7 +11,8 @@ export function DialoguePanel({ lines, index, onNext, onClose }: {
   if (!line) return null;
   return (
     <section className="dialogue-panel" aria-label="대화" aria-live="polite">
-      <header><strong>{line.speaker === 'player' ? '플레이어' : `동료 · ${line.speaker}`}</strong>
+      <header><DialoguePortrait speaker={line.speaker} expression={line.expression} />
+        <strong>{line.speaker === 'player' ? '플레이어' : `동료 · ${line.speaker}`}</strong>
         <span>{index + 1}/{lines.length}</span></header>
       <p>{line.text}</p>
       <div><button type="button" onClick={onNext}>{index + 1 < lines.length ? '다음' : '대화 종료'}</button>

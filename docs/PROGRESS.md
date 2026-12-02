@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 062 대화 UI 완료. 다음 작업은 Day 063 초상화 및 표정. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 063 초상화 및 표정 완료. 다음 작업은 Day 064 대화 타이핑 및 스킵. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -85,6 +85,7 @@
 | 060 | 완료(시제품 수치 검수) | `src/domain/balanceAudit.test.ts`, `docs/08-balance-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 90/90 통과; `npm run build` 통과; 개발 서버 HTTP 200 | Lv2 기본 공격·적 피해·격파 타격·보상 XP를 난이도별 계산표로 확인하고 난이도 순서 회귀 테스트 추가. 최신 성장 HUD·전투 결과·에너지 동작에 맞게 수동 체크리스트 수정. 실제 브라우저 반복 플레이는 미검증 | 어려움 보스 21회 기본 타격 등 실전 소요 시간과 체감 난이도 측정 필요. 회복 배율 미연결, Vite 청크 경고 |
 | 061 | 완료(시제품 계약) | `src/data/dialogues.ts`, `src/domain/dialogue.ts`, `src/domain/dialogue.test.ts`, `docs/PROGRESS.md` | `npm run test` 92/92 통과; `npm run build` 통과 | 역할 ID 화자, 플레이어 이름·파트너 토큰, 플래그 조건 및 플레이어 역할 대체를 자동 확인. 중복 라인·알 수 없는 역할/토큰·빈 프로필 거절 확인. 실제 UI·브라우저 대화는 Day 062 범위 | 프로필 입력은 Day 102 이후. 현재 표시 이름은 Day 062에서 임시 값 사용 예정. Vite 청크 경고 |
 | 062 | 완료(시제품 UI) | `src/data/dialogues.ts`, `src/components/DialoguePanel.tsx`, `src/components/DialoguePanel.test.tsx`, `src/components/GameHost.tsx`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 93/93 통과; `npm run build` 통과 | 우정 역할 NPC 상호작용 시 ID 기반 대화 패널 표시, 다음·닫기, 마지막 종료, 대화 중 필드 갱신 중지와 종료 후 재개를 자동 확인. 실제 브라우저 클릭은 미검증 | 플레이어 이름 ‘모험가’는 프로필 구현 전 임시값. 다른 NPC 대화 콘텐츠는 미작성. Vite 청크 경고 |
+| 063 | 완료(임시 초상화) | `src/data/dialogues.ts`, `src/domain/dialogue.ts`, `src/domain/dialogue.test.ts`, `src/components/DialoguePortrait.tsx`, `src/components/DialoguePanel.tsx`, `src/components/DialoguePanel.test.tsx`, `src/styles/main.scss`, `public/assets/portraits/placeholder-*.svg`, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 93/93 통과; `npm run build` 통과; SVG 3개 XML 파싱 통과 | 역할 해석 후 화자 ID로 플레이어/동료 초상화를 구분하고 중립·호기심·기쁨 표정 이미지를 연결. 대체된 우정 역할에서 NPC 초상화가 보이지 않는 경우와 알 수 없는 표정 거절 확인. 브라우저 시각 검수는 미실시 | 자체 제작 48px 임시 그래픽. 정식 캐릭터 아트 및 실제 브라우저 검수는 후속. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
