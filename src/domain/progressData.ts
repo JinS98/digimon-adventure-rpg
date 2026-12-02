@@ -8,12 +8,13 @@ import { checkpoints, type CheckpointId } from '../data/checkpoints';
 import { companionTeams, type CompanionRoleId } from '../data/companionTeams';
 
 export type ProgressData = {
-  schemaVersion: 6;
+  schemaVersion: 7;
   experience: number;
   energy: number;
   claimedBattleIds: string[];
   flags: string[];
   joinedRoleIds: CompanionRoleId[];
+  affinity: Partial<Record<CompanionRoleId, number>>;
   questStates: Record<string, QuestState>;
   inventory: Record<string, number>;
   checkpointId: CheckpointId | null;
@@ -22,7 +23,7 @@ export type ProgressData = {
 };
 
 export function defaultProgress(partnerId: PartnerId = 'agumon'): ProgressData {
-  return { schemaVersion: 6, experience: 0, energy: 100, claimedBattleIds: [], flags: [], joinedRoleIds: [], questStates: {}, inventory: {}, checkpointId: null,
+  return { schemaVersion: 7, experience: 0, energy: 100, claimedBattleIds: [], flags: [], joinedRoleIds: [], affinity: {}, questStates: {}, inventory: {}, checkpointId: null,
     player: { partnerId, unlockedForms: [partnerId], currentForm: partnerId }, companions: {} };
 }
 
@@ -47,7 +48,7 @@ export function decodeProgress(value: unknown): ProgressData | null {
     migrated.claimedBattleIds = [...input.claimedBattleIds];
     return migrated;
   }
-  if (![1, 2, 3, 4, 5, 6].includes(input.schemaVersion as number) || !Number.isSafeInteger(input.experience)
+  if (![1, 2, 3, 4, 5, 6, 7].includes(input.schemaVersion as number) || !Number.isSafeInteger(input.experience)
     || (input.experience as number) < 0 || !uniqueStrings(input.claimedBattleIds)
     || !uniqueStrings(input.flags) || !input.player || typeof input.player !== 'object'
     || !input.companions || typeof input.companions !== 'object' || Array.isArray(input.companions)) return null;
@@ -61,36 +62,46 @@ export function decodeProgress(value: unknown): ProgressData | null {
   if (Object.entries(companions).some(([id, forms]) => id === player.partnerId
     || !roleTeams.some((team) => team.partnerId === id) || !uniqueStrings(forms)
     || !forms.includes(id) || !validForms(id, forms))) return null;
-  if (input.schemaVersion === 6 && (!uniqueStrings(input.joinedRoleIds)
+  if ((input.schemaVersion === 6 || input.schemaVersion === 7) && (!uniqueStrings(input.joinedRoleIds)
     || input.joinedRoleIds.some((id: string) => {
       const team = companionTeams.find((entry) => entry.roleId === id);
       return !team || team.partnerId === player.partnerId || !(input.flags as string[]).includes(team.contactFlag);
     }))) return null;
-  if ((input.schemaVersion === 2 || input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6) && (!Number.isSafeInteger(input.energy)
+  if (input.schemaVersion === 7 && (!input.affinity || typeof input.affinity !== 'object'
+    || Array.isArray(input.affinity) || Object.entries(input.affinity).some(([id, value]) => {
+      const team = companionTeams.find((entry) => entry.roleId === id);
+      return !team || team.partnerId === player.partnerId
+        || !(input.flags as string[]).includes(team.contactFlag)
+        || !Number.isSafeInteger(value) || (value as number) < 0 || (value as number) > 100;
+    }))) return null;
+  if ((input.schemaVersion === 2 || input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && (!Number.isSafeInteger(input.energy)
     || (input.energy as number) < 0 || (input.energy as number) > 100)) return null;
-  if ((input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6) && (!input.questStates || typeof input.questStates !== 'object'
+  if ((input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && (!input.questStates || typeof input.questStates !== 'object'
     || Array.isArray(input.questStates)
     || Object.entries(input.questStates).some(([id, state]) => !isQuestState(id, state)))) return null;
-  if ((input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6) && (!input.inventory || typeof input.inventory !== 'object'
+  if ((input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && (!input.inventory || typeof input.inventory !== 'object'
     || Array.isArray(input.inventory) || Object.entries(input.inventory).some(([id, count]) =>
       !Object.hasOwn(items, id) || !Number.isSafeInteger(count) || (count as number) < 0 || (count as number) > 1))) return null;
-  if ((input.schemaVersion === 5 || input.schemaVersion === 6) && input.checkpointId !== null
+  if ((input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && input.checkpointId !== null
     && (typeof input.checkpointId !== 'string' || !Object.hasOwn(checkpoints, input.checkpointId))) return null;
-  const migratedFriendship = input.schemaVersion !== 6 && player.partnerId !== 'gabumon'
+  const migratedFriendship = input.schemaVersion !== 6 && input.schemaVersion !== 7 && player.partnerId !== 'gabumon'
     && (input.flags as string[]).includes('friendship-met');
-  return { schemaVersion: 6, experience: input.experience as number,
+  const joinedRoleIds: CompanionRoleId[] = input.schemaVersion === 6 || input.schemaVersion === 7
+    ? [...input.joinedRoleIds as CompanionRoleId[]] : migratedFriendship ? ['friendship'] : [];
+  return { schemaVersion: 7, experience: input.experience as number,
     energy: input.schemaVersion === 1 ? 100 : input.energy as number,
     claimedBattleIds: [...input.claimedBattleIds],
     flags: migratedFriendship && !(input.flags as string[]).includes('companion-met:friendship')
       ? [...input.flags as string[], 'companion-met:friendship'] : [...input.flags],
-    joinedRoleIds: input.schemaVersion === 6 ? [...input.joinedRoleIds as CompanionRoleId[]]
-      : migratedFriendship ? ['friendship'] : [],
-    questStates: input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6
+    joinedRoleIds,
+    affinity: input.schemaVersion === 7 ? { ...input.affinity as Partial<Record<CompanionRoleId, number>> }
+      : Object.fromEntries(joinedRoleIds.map((roleId) => [roleId, 10])),
+    questStates: input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7
       ? Object.fromEntries(Object.entries(input.questStates as Record<string, QuestState>)
         .map(([id, state]) => [id, { ...state }])) : {},
-    inventory: input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6
+    inventory: input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7
       ? { ...input.inventory as Record<string, number> } : {},
-    checkpointId: input.schemaVersion === 5 || input.schemaVersion === 6 ? input.checkpointId as CheckpointId | null : null,
+    checkpointId: input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7 ? input.checkpointId as CheckpointId | null : null,
     player: { partnerId: player.partnerId as PartnerId,
       unlockedForms: [...player.unlockedForms], currentForm: player.currentForm },
     companions: Object.fromEntries(Object.entries(companions).map(([id, forms]) => [id, [...forms as string[]]])) };

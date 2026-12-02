@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 096 동료 진화 이벤트 완료. 다음 작업은 Day 097. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 097 친밀도 데이터 완료. 다음 작업은 Day 098. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -119,6 +119,7 @@
 | 094 | 완료 | `src/domain/companionStatus.ts`, `src/domain/companionStatus.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `docs/PROGRESS.md` | `npm run test` 150/150 통과; `npm run build` 통과 | HP 0에서 동료 타겟·이동·공격·회피 중단, 회색 임시 표시와 HUD 전투불능 문구를 자동 확인. 브라우저 장시간 피격은 미검증 | 전투 후 부활 정책은 후속 콘텐츠에서 결정. Vite 청크 경고 |
 | 095 | 완료(샘플 마일스톤) | `src/data/companionGrowth.ts`, `src/domain/companionGrowth.ts`, `src/domain/companionGrowth.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 152/152 통과; `npm run build` 통과 | 첫 만남·숲 탐험·보스 플래그에 따른 동료 레벨, HP, 공격 보너스와 Scene 반영을 자동 확인. 브라우저 성장 HUD 조작은 미검증 | 스토리 마일스톤과 성장 수치는 시제품. Vite 청크 경고 |
 | 096 | 완료(우정 샘플) | `src/data/evolutions.ts`, `src/domain/companionEvolution.ts`, `src/domain/companionEvolution.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 153/153 통과; `npm run build` 통과 | 첫 만남 완료·합류 동료·역할/문장 조건에서 gabumon→garurumon 해금, 저장 분리·중복 차단·전투 형태 표시를 자동 확인. 브라우저 반복 상호작용은 미검증 | 실제 NPC 진화 연출은 임시 색 변화와 HUD 표시. 프로필 선택은 Day 103 범위, Vite 청크 경고 |
+| 097 | 완료(저장 v7) | `src/domain/companionAffinity.ts`, `src/domain/companionAffinity.test.ts`, `src/domain/companionMembership.ts`, `src/domain/companionMembership.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `docs/PROGRESS.md` | `npm run test` 154/154 통과; `npm run build` 통과 | 동료별 0~100 친밀도, 첫 합류 +10·재합류 중복 차단, 플레이어 팀 제외, v6→v7 이행 및 손상 저장 거부를 자동 확인. 브라우저 저장 복원은 미검증 | 친밀도 보상·표시는 Day 098. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
