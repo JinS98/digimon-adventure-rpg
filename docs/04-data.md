@@ -1,4 +1,4 @@
-# 데이터 계약 (구현 전 설계)
+# 데이터 계약
 Digimon: id, name, stage, attribute, baseStats, growth, skillIds, evolutionIds, spriteKey, aiProfileId.
 Skill: id, type, damage, cooldownMs, range, castMs, hitShape, projectileSpeed, effectId.
 Evolution: fromId, toId, minLevel, requiredFlags, energyCost, durationMs.
@@ -6,9 +6,9 @@ Quest: id, chapterId, prerequisites, steps, rewards, companionIds, completionFla
 Encounter: id, mapId, arenaId, enemyIds, respawnPolicy, storyFlag.
 Save: schemaVersion, slotId, playerProfile, level, exp, hp, energy, unlockedForms, currentForm, inventory, questStates, flags, mapId, position, companionAffinity, claimedBattleIds. 파트너와 난이도는 `playerProfile`에 한 번만 저장한다.
 
-## 플레이어·스토리 계약 (설계, 미구현)
-PlayerProfile: id(이름과 독립된 고유 ID), name(입력·검증된 표시 이름), partnerDigimonId, replacedCharacterId, storyRoleId, crestId, difficulty. 파트너 ID는 8개 시작 후보 중 하나이며 대체 인물·역할·문장은 고정 대응표로 검증한다. 이름은 한글·영문을 지원하고 빈 값·공백만 입력·최대 글자 수 초과를 거부한다. 글자 수 한도와 공백 정규화는 Day 102에서 확정한다.
-고정 대응표의 표시명은 아래와 같다. 실제 영속 ID 문자열과 별칭은 Day 103의 데이터 정의에서 확정하며, 저장 버전이 바뀌지 않는 한 변경하지 않는다.
+## 플레이어·스토리 계약 (시제품 구현)
+PlayerProfile: id(이름과 독립된 고유 ID), name(입력·검증된 표시 이름), partnerDigimonId, replacedCharacterId, storyRoleId, crestId, difficulty. 파트너 ID는 8개 시작 후보 중 하나이며 대체 인물·역할·문장은 고정 대응표로 검증한다. 이름은 한글·영문을 지원하고 빈 값·공백만 입력·최대 글자 수 초과를 거부한다. 글자 수 한도와 공백 정규화는 Day 102에서 확정했다.
+고정 대응표의 표시명은 아래와 같다. 영속 ID는 Day 103의 `roleTeams`와 `starterPartners`에 정의되어 있다.
 
 | 시작 파트너 | 대체 인물 | 스토리 역할·문장 |
 |---|---|---|
