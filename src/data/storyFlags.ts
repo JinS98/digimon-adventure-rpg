@@ -1,4 +1,8 @@
 export const storyFlags = {
+  'camp-snow-seen': true,
+  'camp-light-seen': true,
+  'camp-party-arrived': true,
+  'light-intro-complete': true,
   'roamer-defeated': true,
   'boss-defeated': true,
   'friendship-met': true,

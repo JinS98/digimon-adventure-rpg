@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 120 핵심 시스템 시제품 검수 완료. 다음 작업은 Day 121 여름 캠프 스토리·퀘스트 데이터. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 121 여름 캠프 스토리·퀘스트 데이터 완료. 다음 작업은 Day 122 여름 캠프 맵·픽셀 리소스. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -143,6 +143,7 @@
 | 118 | 완료 | `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/domain/keyboardCode.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `src/state/settings.ts`, `src/components/AccessibilitySettingsPanel.tsx`, `src/components/KeyBindings.tsx`, `src/components/InventoryPanel.tsx`, `src/components/WorldMapPanel.tsx`, `src/components/PausePanel.tsx`, `src/components/PausePanel.test.tsx`, `src/components/GameHost.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 179/179 통과; `npm run build` 통과 | Chrome에서 큰 글자·높은 대비·인벤토리 J 재설정→설정 버전 3 저장→새로고침·슬롯 불러오기→클래스 유지·J로 패널 열기, 예외 0건. v2 설정 이전·기본 키 복원 자동 검증 | 실제 스크린리더 음성 및 다양한 화면 배율의 시각 검수는 미실시. Vite 청크 경고 |
 | 119 | 완료 | `src/domain/saveRegression.test.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 181/181 통과; `npm run build` 통과 | Chrome에서 8개 파트너 각각 새 게임→프로필 이름·파트너·대체 인물·역할·문장·진행 버전 8 확인→새로고침→슬롯 불러오기 성공, 브라우저 예외 0건. 8경로 분기 플래그·발견·아이템·대체 팀 NPC 제외와 손상 저장 거부 자동 검증 | 브라우저에서 각 경로의 전체 스토리 분기·전투 후 저장을 끝까지 플레이한 것은 미검증. Vite 청크 경고 |
 | 120 | 완료(시제품 범위) | `docs/12-core-day120-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/04-data.md`, `README.md`, `docs/PROGRESS.md` | `npm run art:check` 임시 샘플 2개 통과; `npm run test` 181/181 통과; `npm run build` 통과 | Chrome에서 8경로 생성·불러오기(119일차), 필드·전투 일시정지, 일반 전투 승리 XP 25·Lv2·그레이몬 해금, 필드 복귀, IndexedDB XP·도감 발견 저장→새로고침 복원, 브라우저 예외 0건. 기존 조준 좌표와 WebGL 캔버스 직렬화 검사는 실패 후 화면 좌표·캡처 방식으로 바꿔 재검증 통과 | 정식 프롤로그·아트·게임 오디오 없음. 7종 비아구몬 전투 수치 임시, 보스 후반·8경로 전체 스토리·동료 전투불능 실플레이·접근성 실기기 미검증. Vite 청크 경고 |
+| 121 | 완료(데이터 계약) | `src/data/dialogues.ts`, `src/data/storyFlags.ts`, `src/data/summerCamp.ts`, `src/data/summerCamp.test.ts`, `docs/13-summer-camp-story.md`, `docs/PROGRESS.md` | 첫 `npm run build` 역할 필터 타입 오류로 실패 후 수정; `npm run test` 184/184 통과; `npm run build` 재실행 통과; `git diff --check` 통과 | 공식 1화 사건 순서와 히카리 캠프 불참 근거를 확인. 8개 파트너 경로의 NPC 중복·대사 치환·가트몬 별도 도입부를 자동 검증. 개발 서버 5174 포트에서 HTTP 200 확인; 5173은 기존 프로세스 점유. 브라우저 프롤로그 플레이는 아직 연결 전이라 미검증 | 프롤로그 퀘스트는 아직 HUD/저장/Phaser 진행에 미연결. 가트몬 경로의 `camp-party-arrived` 발생 경로와 늦은 합류 장면은 후속 이벤트 구현 필요. 임시 대사·Vite 청크 경고 |
 
 ## 저장 동기화 오류 수정 (Day 110 후)
 
