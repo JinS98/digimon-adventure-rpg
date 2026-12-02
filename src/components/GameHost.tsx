@@ -156,6 +156,8 @@ export function GameHost() {
           if (command.kind === 'focus-camera') bridge.sendCommand({ type: 'focus-story-actor',
             sceneId: PROTOTYPE_SCENE_ID, actorRoleId: command.actorRoleId,
             actor: command.actor, durationMs: command.durationMs, holdMs: command.holdMs });
+          if (command.kind === 'screen-transition') bridge.sendCommand({ type: 'play-story-transition',
+            sceneId: PROTOTYPE_SCENE_ID, color: command.color, durationMs: command.durationMs });
         }
         const command = result.commands.find((entry) => entry.kind === 'start-dialogue');
         if (!command) return;

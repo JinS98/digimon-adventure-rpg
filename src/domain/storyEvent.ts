@@ -6,6 +6,7 @@ export type StoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId }
   | { kind: 'move-actor'; actorRoleId: RoleId; x: number; y: number }
   | { kind: 'focus-camera'; actorRoleId: RoleId; durationMs: number; holdMs: number }
+  | { kind: 'screen-transition'; color: 'black' | 'white'; durationMs: number }
   | { kind: 'set-flag'; flag: string };
 
 export type StoryEvent = {
@@ -19,6 +20,7 @@ export type ResolvedStoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId; actor: 'player' | 'npc' }
   | { kind: 'move-actor'; actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }
   | { kind: 'focus-camera'; actorRoleId: RoleId; actor: 'player' | 'npc'; durationMs: number; holdMs: number }
+  | { kind: 'screen-transition'; color: 'black' | 'white'; durationMs: number }
   | { kind: 'set-flag'; flag: string };
 
 export function executeStoryEvent(event: StoryEvent, context: {
@@ -47,6 +49,10 @@ export function executeStoryEvent(event: StoryEvent, context: {
         && !active.npcTeams.some((team) => team.roleId === command.actorRoleId)) {
         throw new Error('Story actor is not active');
       }
+    } else if (command.kind === 'screen-transition') {
+      if (!['black', 'white'].includes(command.color)
+        || !Number.isInteger(command.durationMs) || command.durationMs < 100
+        || command.durationMs > 2000) throw new Error('Invalid screen transition');
     } else if (command.kind === 'set-flag') {
       if (!command.flag.trim()) throw new Error('Invalid story flag');
     } else throw new Error('Unknown story command');
@@ -64,6 +70,7 @@ export function executeStoryEvent(event: StoryEvent, context: {
       flags.add(command.flag);
       return command;
     }
+    if (command.kind === 'screen-transition') return command;
     return { ...command, actor: command.actorRoleId === playerTeam.roleId ? 'player' : 'npc' };
   });
   return { executed: true, commands, flags };

@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 067 카메라 컷신 완료. 다음 작업은 Day 068 화면 전환 효과. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 068 화면 전환 효과 완료. 다음 작업은 Day 069 퀘스트 상태 머신. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -90,6 +90,7 @@
 | 065 | 완료(공통 이벤트) | `src/data/storyEvents.ts`, `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/dialogues.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 96/96 통과; `npm run build` 통과 | 역할·플래그 조건 검증, 대화 시작·플래그 설정 명령 실행, 대체 우정 역할은 플레이어 수행 주체로 해석. 우정 NPC 상호작용을 실행기에 연결하고 `friendship-met` 저장. 미충족 조건·잘못된 대화 ID 거절 자동 확인. 브라우저 상호작용은 미검증 | 이동·카메라·화면 전환 명령은 Day 066~068 범위. Vite 청크 경고 |
 | 066 | 완료(시제품 이동) | `src/game/systems/storyActorMovement.ts`, `src/game/systems/storyActorMovement.test.ts`, `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/storyEvents.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/createGame.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 98/98 통과; `npm run build` 통과 | 우정 이벤트의 NPC 이동 명령, 대체 역할은 플레이어 이동 대상 해석, 활성 팀에 없는 NPC 명령 거절. 50ms 프레임 이동 상한·충돌·잘못된 좌표, 실제 Scene의 NPC 이동·대체 NPC 미생성을 자동 확인. 브라우저 이동 연출은 미검증 | 이동 경로 탐색은 없고 장애물에 닿으면 정지. Vite 청크 경고 |
 | 067 | 완료(시제품 컷신) | `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/storyEvents.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 98/98 통과; `npm run build` 통과 | 활성 역할 대상 카메라 초점 명령, 650ms 팬·450ms 유지 후 플레이어 추적 복귀. 대체 역할은 플레이어 좌표로 해석, 비활성 NPC와 잘못된 시간 거절, Scene 종료 예약 타이머 정리를 자동 확인. 브라우저 컷신 시각 검수는 미실시 | 임시 팬 연출이며 컷신 건너뛰기·연속 이벤트 UX는 후속 검토. Vite 청크 경고 |
+| 068 | 완료(임시 페이드) | `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/storyEvents.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 98/98 통과; `npm run build` 통과 | 공통 이벤트의 검정/흰색 페이드 명령과 100~2000ms 유효 범위, Phaser fadeOut→fadeIn 연결 및 반복 실행·Scene 종료 타이머 정리를 자동 확인. 실제 브라우저 전환 품질은 미검증 | 페이드 화면 전환만 구현한 임시 연출. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

@@ -29,6 +29,7 @@ export class PrototypeScene extends Phaser.Scene {
     target: { x: number; y: number } | null }> = [];
   private playerEventTarget: { x: number; y: number } | null = null;
   private cameraCueTimer: Phaser.Time.TimerEvent | null = null;
+  private transitionTimer: Phaser.Time.TimerEvent | null = null;
   private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
   private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
@@ -284,6 +285,19 @@ export class PrototypeScene extends Phaser.Scene {
       });
       return;
     }
+    if (command.type === 'play-story-transition') {
+      if (!Number.isInteger(command.durationMs) || command.durationMs < 100
+        || command.durationMs > 2000 || !['black', 'white'].includes(command.color)) return;
+      this.transitionTimer?.remove(false);
+      this.cameras.main.resetFX();
+      const channel = command.color === 'white' ? 255 : 0;
+      this.cameras.main.fadeOut(command.durationMs, channel, channel, channel);
+      this.transitionTimer = this.time.delayedCall(command.durationMs, () => {
+        this.cameras.main.fadeIn(command.durationMs, channel, channel, channel);
+        this.transitionTimer = null;
+      });
+      return;
+    }
     if (command.type === 'set-bindings') {
       if (this.bindings === command.bindings) return;
       this.bindings = command.bindings;
@@ -304,6 +318,8 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private clearSceneReferences(): void {
+    this.transitionTimer?.remove(false);
+    this.transitionTimer = null;
     this.cameraCueTimer?.remove(false);
     this.cameraCueTimer = null;
     this.dialogueActive = false;

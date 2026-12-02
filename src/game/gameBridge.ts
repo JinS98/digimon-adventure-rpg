@@ -27,6 +27,8 @@ export type GameCommand =
       actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }
   | { type: 'focus-story-actor'; sceneId: typeof PROTOTYPE_SCENE_ID;
       actorRoleId: RoleId; actor: 'player' | 'npc'; durationMs: number; holdMs: number }
+  | { type: 'play-story-transition'; sceneId: typeof PROTOTYPE_SCENE_ID;
+      color: 'black' | 'white'; durationMs: number }
   | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }
