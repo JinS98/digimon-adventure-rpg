@@ -10,6 +10,7 @@ import { levelForExperience } from '../domain/experience';
 import { loadProgress, saveProgress } from '../storage/progressStorage';
 import { unlockEligibleForm } from '../domain/progressData';
 import { switchForm, skillsForForm, recoverBattleEnergy } from '../domain/formSwitch';
+import { experienceForDifficulty, type Difficulty } from '../domain/difficulty';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -46,9 +47,11 @@ export function GameHost() {
     let cancelled = false;
     let progress = loadProgress(window.localStorage);
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
+    let activeBattleDifficulty: Difficulty = 'normal';
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
+        activeBattleDifficulty = event.difficulty;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
         bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
@@ -70,7 +73,8 @@ export function GameHost() {
         setBattleResult(event.outcome);
         if (event.outcome === 'victory') {
           const previous = rewards;
-          rewards = claimReward(rewards, event.encounterId, battleRewards[event.encounterId] ?? 0);
+          rewards = claimReward(rewards, event.encounterId,
+            experienceForDifficulty(battleRewards[event.encounterId] ?? 0, activeBattleDifficulty));
           if (rewards !== previous) {
             progress = { ...progress, experience: rewards.experience,
               claimedBattleIds: [...rewards.claimedIds],

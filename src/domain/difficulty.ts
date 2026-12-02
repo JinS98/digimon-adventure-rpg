@@ -8,3 +8,10 @@ export type Difficulty = keyof typeof difficultyProfiles;
 export function isDifficulty(value: string): value is Difficulty {
   return Object.hasOwn(difficultyProfiles, value);
 }
+
+export function experienceForDifficulty(baseExperience: number, difficulty: Difficulty): number {
+  if (!Number.isSafeInteger(baseExperience) || baseExperience < 0 || !isDifficulty(difficulty)) {
+    throw new Error('Invalid difficulty reward');
+  }
+  return Math.round(baseExperience * difficultyProfiles[difficulty].exp);
+}

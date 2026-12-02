@@ -178,7 +178,8 @@ export class BattleScene extends Phaser.Scene {
       this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
       this.bindSkillKeys();
     });
-    this.bridge.emitEvent({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: this.context.encounterId });
+    this.bridge.emitEvent({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID,
+      encounterId: this.context.encounterId, difficulty: this.context.difficulty });
     if (this.bossPhase) this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: this.bossPhase });
   }
 

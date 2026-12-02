@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 053 난이도 선택 화면 완료. 다음 작업은 Day 054 난이도 수치 연결. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 054 난이도 수치 연결 완료. 다음 작업은 Day 055 난이도별 AI 패턴. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -76,6 +76,7 @@
 | 051 | 완료(시제품 수치) | `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/domain/formSwitch.ts`, `src/domain/formSwitch.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 79/79 통과; `npm run build` 통과; `git diff --check` 통과 | 진화 시 40 소모, 39 이하 거절, 퇴화 무료, 전투 종료 시 20 회복, 100 상한 및 v0/v1 저장 이행을 자동 테스트로 확인. 브라우저 직접 조작은 미검증 | 에너지 수치는 시제품이며 플레이 밸런스 미확정. 진화 연출은 Day 052. Vite 청크 경고 |
 | 052 | 완료(임시 연출) | `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 79/79 통과; `npm run build` 통과 | Phaser 임시 타원형 파동을 F/G 형태 전환에 연결. 동일 형태 재명령 무시, 연속 전환 시 이전 Tween 중단, Scene 종료 정리를 자동 테스트로 확인. 브라우저 시각 품질은 미검증 | 정식 캐릭터 애니메이션·에셋은 미제작. Vite 청크 경고 |
 | 053 | 완료 | `src/components/DifficultySelect.tsx`, `src/components/DifficultySelect.test.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | 첫 `npm run test`는 HTML 속성 순서에 의존한 기대값으로 1개 실패, 수정 후 80/80 통과; `npm run build` 통과 | 세 난이도 라디오, 선택 상태 하나, 다음 전투 적용 설명을 서버 렌더 결과로 확인. 키보드 포커스 스타일 추가. 실제 브라우저 키보드 조작·시각 검증은 미실시 | 전투 수치 연결은 Day 054. Vite 청크 경고 |
+| 054 | 완료(경험치 배율) | `src/domain/difficulty.ts`, `src/domain/difficulty.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 `npm run test`는 확장된 이벤트 기대값 불일치로 1개 실패, 수정 후 81/81 통과; `npm run build` 통과 | 전투 시작 시 고정된 난이도를 보상에 전달하고 쉬움 25→33, 보통·어려움 25→25 XP와 잘못된 ID/보상 거절을 자동 확인. 적 HP·공격 배율 기존 연결 회귀 통과. 브라우저 보상 조작은 미검증 | 회복 기능이 없어 healing 배율은 미연결. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

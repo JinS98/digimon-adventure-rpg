@@ -443,7 +443,8 @@ it('starts a battle scene from a validated context', () => {
       monsterPositions: {}, encounterCooldowns: {},
     } });
   scene.create();
-  expect(onEvent).toHaveBeenCalledWith({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID, encounterId: 'roamer-001' });
+  expect(onEvent).toHaveBeenCalledWith({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID,
+    encounterId: 'roamer-001', difficulty: 'hard' });
   const view = scene as unknown as TestSceneView;
   const player = view.rectangles[3];
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
