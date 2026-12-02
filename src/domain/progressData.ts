@@ -4,8 +4,9 @@ import { evaluateEvolution } from './evolutionCondition';
 import { evolutions } from '../data/evolutions';
 
 export type ProgressData = {
-  schemaVersion: 1;
+  schemaVersion: 2;
   experience: number;
+  energy: number;
   claimedBattleIds: string[];
   flags: string[];
   player: { partnerId: PartnerId; unlockedForms: string[]; currentForm: string };
@@ -13,7 +14,7 @@ export type ProgressData = {
 };
 
 export function defaultProgress(partnerId: PartnerId = 'agumon'): ProgressData {
-  return { schemaVersion: 1, experience: 0, claimedBattleIds: [], flags: [],
+  return { schemaVersion: 2, experience: 0, energy: 100, claimedBattleIds: [], flags: [],
     player: { partnerId, unlockedForms: [partnerId], currentForm: partnerId }, companions: {} };
 }
 
@@ -38,7 +39,7 @@ export function decodeProgress(value: unknown): ProgressData | null {
     migrated.claimedBattleIds = [...input.claimedBattleIds];
     return migrated;
   }
-  if (input.schemaVersion !== 1 || !Number.isSafeInteger(input.experience)
+  if ((input.schemaVersion !== 1 && input.schemaVersion !== 2) || !Number.isSafeInteger(input.experience)
     || (input.experience as number) < 0 || !uniqueStrings(input.claimedBattleIds)
     || !uniqueStrings(input.flags) || !input.player || typeof input.player !== 'object'
     || !input.companions || typeof input.companions !== 'object' || Array.isArray(input.companions)) return null;
@@ -52,7 +53,10 @@ export function decodeProgress(value: unknown): ProgressData | null {
   if (Object.entries(companions).some(([id, forms]) => id === player.partnerId
     || !roleTeams.some((team) => team.partnerId === id) || !uniqueStrings(forms)
     || !forms.includes(id) || !validForms(id, forms))) return null;
-  return { schemaVersion: 1, experience: input.experience as number,
+  if (input.schemaVersion === 2 && (!Number.isSafeInteger(input.energy)
+    || (input.energy as number) < 0 || (input.energy as number) > 100)) return null;
+  return { schemaVersion: 2, experience: input.experience as number,
+    energy: input.schemaVersion === 1 ? 100 : input.energy as number,
     claimedBattleIds: [...input.claimedBattleIds], flags: [...input.flags],
     player: { partnerId: player.partnerId as PartnerId,
       unlockedForms: [...player.unlockedForms], currentForm: player.currentForm },

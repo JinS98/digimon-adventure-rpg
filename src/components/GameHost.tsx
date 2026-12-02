@@ -9,7 +9,7 @@ import { battleRewards } from '../data/battleRewards';
 import { levelForExperience } from '../domain/experience';
 import { loadProgress, saveProgress } from '../storage/progressStorage';
 import { unlockEligibleForm } from '../domain/progressData';
-import { switchForm, skillsForForm } from '../domain/formSwitch';
+import { switchForm, skillsForForm, recoverBattleEnergy } from '../domain/formSwitch';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -96,10 +96,14 @@ export function GameHost() {
           setProgressView(progress);
           bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: target });
           setNpcMessage(`${target === 'greymon' ? '그레이몬' : '아구몬'} 형태 · Q ${skillsForForm(target)[0]}`);
-        } catch { setNpcMessage('아직 해금되지 않은 형태입니다.'); }
+        } catch (error) { setNpcMessage(error instanceof Error && error.message === 'Insufficient evolution energy'
+          ? '진화 에너지가 부족합니다.' : '아직 해금되지 않은 형태입니다.'); }
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-left') {
+        progress = recoverBattleEnergy(progress);
+        saveProgress(window.localStorage, progress);
+        setProgressView(progress);
         setStatus('ready');
         setBattleResult(null);
         setNpcMessage(event.reason === 'fled' ? '도주하여 필드로 돌아왔습니다.' : '필드로 돌아왔습니다.');
@@ -157,7 +161,7 @@ export function GameHost() {
       <div className="game" ref={parentRef} />
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
-      <p>성장: Lv{levelForExperience(progressView.experience)} · XP {progressView.experience} · 형태 {progressView.player.currentForm}</p>
+      <p>성장: Lv{levelForExperience(progressView.experience)} · XP {progressView.experience} · 형태 {progressView.player.currentForm} · 에너지 {progressView.energy}/100</p>
       {status === 'battle' && <button type="button" onClick={() => bridgeRef.current?.sendCommand({
         type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: battleResult ? 'return' : 'flee',
       })}>{battleResult ? '필드 복귀' : '도주'}</button>}
