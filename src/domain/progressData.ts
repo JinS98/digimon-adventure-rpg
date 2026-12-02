@@ -5,13 +5,15 @@ import { evolutions } from '../data/evolutions';
 import { isQuestState, type QuestState } from './questState';
 import { items } from '../data/items';
 import { checkpoints, type CheckpointId } from '../data/checkpoints';
+import { companionTeams, type CompanionRoleId } from '../data/companionTeams';
 
 export type ProgressData = {
-  schemaVersion: 5;
+  schemaVersion: 6;
   experience: number;
   energy: number;
   claimedBattleIds: string[];
   flags: string[];
+  joinedRoleIds: CompanionRoleId[];
   questStates: Record<string, QuestState>;
   inventory: Record<string, number>;
   checkpointId: CheckpointId | null;
@@ -20,7 +22,7 @@ export type ProgressData = {
 };
 
 export function defaultProgress(partnerId: PartnerId = 'agumon'): ProgressData {
-  return { schemaVersion: 5, experience: 0, energy: 100, claimedBattleIds: [], flags: [], questStates: {}, inventory: {}, checkpointId: null,
+  return { schemaVersion: 6, experience: 0, energy: 100, claimedBattleIds: [], flags: [], joinedRoleIds: [], questStates: {}, inventory: {}, checkpointId: null,
     player: { partnerId, unlockedForms: [partnerId], currentForm: partnerId }, companions: {} };
 }
 
@@ -45,7 +47,7 @@ export function decodeProgress(value: unknown): ProgressData | null {
     migrated.claimedBattleIds = [...input.claimedBattleIds];
     return migrated;
   }
-  if (![1, 2, 3, 4, 5].includes(input.schemaVersion as number) || !Number.isSafeInteger(input.experience)
+  if (![1, 2, 3, 4, 5, 6].includes(input.schemaVersion as number) || !Number.isSafeInteger(input.experience)
     || (input.experience as number) < 0 || !uniqueStrings(input.claimedBattleIds)
     || !uniqueStrings(input.flags) || !input.player || typeof input.player !== 'object'
     || !input.companions || typeof input.companions !== 'object' || Array.isArray(input.companions)) return null;
@@ -59,25 +61,36 @@ export function decodeProgress(value: unknown): ProgressData | null {
   if (Object.entries(companions).some(([id, forms]) => id === player.partnerId
     || !roleTeams.some((team) => team.partnerId === id) || !uniqueStrings(forms)
     || !forms.includes(id) || !validForms(id, forms))) return null;
-  if ((input.schemaVersion === 2 || input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5) && (!Number.isSafeInteger(input.energy)
+  if (input.schemaVersion === 6 && (!uniqueStrings(input.joinedRoleIds)
+    || input.joinedRoleIds.some((id: string) => {
+      const team = companionTeams.find((entry) => entry.roleId === id);
+      return !team || team.partnerId === player.partnerId || !(input.flags as string[]).includes(team.contactFlag);
+    }))) return null;
+  if ((input.schemaVersion === 2 || input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6) && (!Number.isSafeInteger(input.energy)
     || (input.energy as number) < 0 || (input.energy as number) > 100)) return null;
-  if ((input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5) && (!input.questStates || typeof input.questStates !== 'object'
+  if ((input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6) && (!input.questStates || typeof input.questStates !== 'object'
     || Array.isArray(input.questStates)
     || Object.entries(input.questStates).some(([id, state]) => !isQuestState(id, state)))) return null;
-  if ((input.schemaVersion === 4 || input.schemaVersion === 5) && (!input.inventory || typeof input.inventory !== 'object'
+  if ((input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6) && (!input.inventory || typeof input.inventory !== 'object'
     || Array.isArray(input.inventory) || Object.entries(input.inventory).some(([id, count]) =>
       !Object.hasOwn(items, id) || !Number.isSafeInteger(count) || (count as number) < 0 || (count as number) > 1))) return null;
-  if (input.schemaVersion === 5 && input.checkpointId !== null
+  if ((input.schemaVersion === 5 || input.schemaVersion === 6) && input.checkpointId !== null
     && (typeof input.checkpointId !== 'string' || !Object.hasOwn(checkpoints, input.checkpointId))) return null;
-  return { schemaVersion: 5, experience: input.experience as number,
+  const migratedFriendship = input.schemaVersion !== 6 && player.partnerId !== 'gabumon'
+    && (input.flags as string[]).includes('friendship-met');
+  return { schemaVersion: 6, experience: input.experience as number,
     energy: input.schemaVersion === 1 ? 100 : input.energy as number,
-    claimedBattleIds: [...input.claimedBattleIds], flags: [...input.flags],
-    questStates: input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5
+    claimedBattleIds: [...input.claimedBattleIds],
+    flags: migratedFriendship && !(input.flags as string[]).includes('companion-met:friendship')
+      ? [...input.flags as string[], 'companion-met:friendship'] : [...input.flags],
+    joinedRoleIds: input.schemaVersion === 6 ? [...input.joinedRoleIds as CompanionRoleId[]]
+      : migratedFriendship ? ['friendship'] : [],
+    questStates: input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6
       ? Object.fromEntries(Object.entries(input.questStates as Record<string, QuestState>)
         .map(([id, state]) => [id, { ...state }])) : {},
-    inventory: input.schemaVersion === 4 || input.schemaVersion === 5
+    inventory: input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6
       ? { ...input.inventory as Record<string, number> } : {},
-    checkpointId: input.schemaVersion === 5 ? input.checkpointId as CheckpointId | null : null,
+    checkpointId: input.schemaVersion === 5 || input.schemaVersion === 6 ? input.checkpointId as CheckpointId | null : null,
     player: { partnerId: player.partnerId as PartnerId,
       unlockedForms: [...player.unlockedForms], currentForm: player.currentForm },
     companions: Object.fromEntries(Object.entries(companions).map(([id, forms]) => [id, [...forms as string[]]])) };

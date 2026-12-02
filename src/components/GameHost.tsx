@@ -27,6 +27,8 @@ import { checkpointByMap } from '../data/checkpoints';
 import { setCheckpoint } from '../domain/checkpoint';
 import { StoryJournal } from './StoryJournal';
 import { addStoryFlag } from '../domain/storyFlag';
+import { meetCompanion } from '../domain/companionMembership';
+import type { CompanionRoleId } from '../data/companionTeams';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -180,6 +182,9 @@ export function GameHost() {
       if (event.type === 'npc-interaction') {
         const storyEventId = eventByRole[event.roleId as RoleId];
         if (!storyEventId) {
+          progress = meetCompanion(progress, event.roleId as CompanionRoleId);
+          saveProgress(window.localStorage, progress);
+          setProgressView(progress);
           setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
           return;
         }
@@ -189,6 +194,7 @@ export function GameHost() {
         if (!result.executed) return;
         let nextProgress = result.flags.size !== progress.flags.length
           ? { ...progress, flags: [...result.flags] } : progress;
+        nextProgress = meetCompanion(nextProgress, event.roleId as CompanionRoleId);
         if (event.roleId === 'friendship') {
           nextProgress = claimQuestReward(applyQuestStep(nextProgress, 'first-contact',
             { kind: 'meet-role', targetId: 'friendship' }), 'first-contact');
