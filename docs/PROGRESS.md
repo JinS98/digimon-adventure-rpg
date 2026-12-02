@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 075 퀘스트 추적 HUD 완료. 다음 작업은 Day 076 스토리 플래그. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 076 스토리 플래그 완료. 다음 작업은 Day 077 파트너별 분기. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -98,6 +98,7 @@
 | 073 | 완료 | `src/data/quests.ts`, `src/domain/questCondition.ts`, `src/domain/explorationQuest.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 빌드에서 중복 import 오류 후 수정, 최종 `npm run test` 106/106·`npm run build` 통과 | 숲 맵 Scene 준비 이벤트로 `grove-survey` 탐험 목표 완료, 다른 맵·중복 진입은 무시, 잘못된 맵 ID 거절과 저장 복원 자동 확인. 실제 맵 이동 조작은 미검증 | 탐험 목표는 맵 진입 단위. Vite 청크 경고 |
 | 074 | 완료 | `src/data/quests.ts`, `src/domain/questCondition.ts`, `src/domain/questReward.ts`, `src/domain/questReward.test.ts`, `src/domain/questState.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 빌드에서 테스트 fixture에 새 보상 필드가 빠져 실패, 수정 후 `npm run test` 108/108·`npm run build` 통과 | 완료 퀘스트별 XP·에너지 보상과 수령 플래그를 연결. 미완료·중복 수령 거절, 에너지 상한·XP 오버플로·저장 복원 자동 확인. 실제 브라우저 보상 표시와 재전투 흐름은 미검증 | 퀘스트 보상 수치는 시제품. Vite 청크 경고 |
 | 075 | 완료 | `src/data/quests.ts`, `src/components/QuestTracker.tsx`, `src/components/QuestTracker.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 109/109 통과; `npm run build` 통과 | 세 퀘스트의 제목·현재 목표·처치/수집 진행 수치·완료 상태를 저장 상태 기반 HUD로 표시. 대기·진행·완료 렌더 자동 확인. 브라우저 레이아웃은 미검증 | HUD는 임시 스타일. Vite 청크 경고 |
+| 076 | 완료 | `src/data/storyFlags.ts`, `src/domain/storyFlag.ts`, `src/domain/storyFlag.test.ts`, `src/domain/storyEvent.ts`, `src/domain/questCondition.ts`, `src/domain/questState.ts`, `src/domain/questReward.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 110/110 통과; `npm run build` 통과 | 전투·이벤트·퀘스트 플래그 ID를 등록하고 새 기록 시 알 수 없는 ID 거절과 중복 방지 적용. 저장된 기존 플래그 읽기 정책은 유지. 브라우저 전체 진행은 미검증 | 기존 저장의 임의 플래그는 호환을 위해 보존. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

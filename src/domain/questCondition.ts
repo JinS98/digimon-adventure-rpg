@@ -2,6 +2,7 @@ import { resolveActiveTeams, roleTeams, type PartnerId } from './characterResolv
 import { encounters } from '../data/encounters';
 import { items } from '../data/items';
 import type { FieldSnapshot } from './fieldSnapshot';
+import { isStoryFlag } from './storyFlag';
 import type { QuestDefinition } from '../data/quests';
 
 export type QuestStep = QuestDefinition['steps'][number];
@@ -9,7 +10,7 @@ export type QuestSignal = { kind: QuestStep['kind']; targetId: string };
 export type QuestTarget = 'enemy' | 'item' | 'map' | 'player' | 'npc' | 'unavailable';
 
 export function validateQuestDefinition(quest: QuestDefinition): void {
-  if (!quest.id.trim() || !quest.chapterId.trim() || !quest.completionFlag.trim()
+  if (!quest.id.trim() || !quest.chapterId.trim() || !isStoryFlag(quest.completionFlag)
     || !Number.isSafeInteger(quest.reward.experience) || quest.reward.experience < 0
     || !Number.isSafeInteger(quest.reward.energy) || quest.reward.energy < 0
     || !quest.steps.length || new Set(quest.steps.map((step) => step.id)).size !== quest.steps.length) {

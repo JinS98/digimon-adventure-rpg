@@ -2,6 +2,7 @@ import { quests, type QuestDefinition, type QuestId } from '../data/quests';
 import type { ProgressData } from './progressData';
 import { questSignalMatches, resolveQuestTarget, validateQuestDefinition, type QuestSignal } from './questCondition';
 import { roleTeams } from './characterResolver';
+import { addStoryFlag } from './storyFlag';
 
 export type QuestState = { status: 'available' | 'active' | 'completed'; stepIndex: number; stepProgress?: number };
 
@@ -54,6 +55,6 @@ export function applyQuestStep(progress: ProgressData, questId: QuestId, signal:
   }
   if (next === current || next === active && active !== current) return progress;
   const flags = next.status === 'completed'
-    ? [...new Set([...progress.flags, definition.completionFlag])] : progress.flags;
+    ? addStoryFlag(progress.flags, definition.completionFlag) : progress.flags;
   return { ...progress, questStates: { ...progress.questStates, [questId]: next }, flags };
 }

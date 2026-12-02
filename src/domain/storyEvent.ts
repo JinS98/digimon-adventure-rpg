@@ -1,6 +1,7 @@
 import { resolveActiveTeams, roleTeams, type PartnerId } from './characterResolver';
 import type { RoleId } from './dialogue';
 import { dialogues } from '../data/dialogues';
+import { isStoryFlag } from './storyFlag';
 
 export type StoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId }
@@ -28,7 +29,7 @@ export function executeStoryEvent(event: StoryEvent, context: {
 }): { executed: boolean; commands: ResolvedStoryCommand[]; flags: ReadonlySet<string> } {
   const playerTeam = roleTeams.find((team) => team.partnerId === context.partnerId);
   if (!playerTeam || !event.id.trim() || !event.commands.length) throw new Error('Invalid story event');
-  if (event.requiresFlags.some((flag) => !flag.trim())) throw new Error('Invalid story condition');
+  if (event.requiresFlags.some((flag) => !isStoryFlag(flag))) throw new Error('Invalid story condition');
   for (const command of event.commands) {
     if (command.kind === 'start-dialogue') {
       if (!Object.hasOwn(dialogues, command.dialogueId)
@@ -54,7 +55,7 @@ export function executeStoryEvent(event: StoryEvent, context: {
         || !Number.isInteger(command.durationMs) || command.durationMs < 100
         || command.durationMs > 2000) throw new Error('Invalid screen transition');
     } else if (command.kind === 'set-flag') {
-      if (!command.flag.trim()) throw new Error('Invalid story flag');
+      if (!isStoryFlag(command.flag)) throw new Error('Invalid story flag');
     } else throw new Error('Unknown story command');
   }
   if (event.playerRoleId && !roleTeams.some((team) => team.roleId === event.playerRoleId)) {

@@ -1,6 +1,7 @@
 import { quests, type QuestId } from '../data/quests';
 import type { ProgressData } from './progressData';
 import { MAX_FORM_ENERGY } from './formSwitch';
+import { addStoryFlag } from './storyFlag';
 
 export function claimQuestReward(progress: ProgressData, questId: QuestId): ProgressData {
   if (!Object.hasOwn(quests, questId)) throw new Error('Unknown quest ID');
@@ -13,5 +14,5 @@ export function claimQuestReward(progress: ProgressData, questId: QuestId): Prog
   if (!Number.isSafeInteger(experience)) throw new Error('Quest experience overflow');
   return { ...progress, experience,
     energy: Math.min(MAX_FORM_ENERGY, progress.energy + quest.reward.energy),
-    flags: [...progress.flags, claimFlag] };
+    flags: addStoryFlag(progress.flags, claimFlag) };
 }

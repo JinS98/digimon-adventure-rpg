@@ -23,6 +23,7 @@ import { collectItem } from '../domain/itemCollection';
 import { items } from '../data/items';
 import { claimQuestReward } from '../domain/questReward';
 import { QuestTracker } from './QuestTracker';
+import { addStoryFlag } from '../domain/storyFlag';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -95,7 +96,8 @@ export function GameHost() {
           if (rewards !== previous) {
             progress = { ...progress, experience: rewards.experience,
               claimedBattleIds: [...rewards.claimedIds],
-              flags: [...new Set([...progress.flags, `${event.encounterId === 'roamer-001' ? 'roamer' : 'boss'}-defeated`])] };
+              flags: addStoryFlag(progress.flags, event.encounterId === 'roamer-001'
+                ? 'roamer-defeated' : 'boss-defeated') };
             const unlocked = unlockEligibleForm(progress, 'agumon-greymon');
             const newForm = unlocked !== progress;
             experienceGained = rewards.experience - previous.experience;
