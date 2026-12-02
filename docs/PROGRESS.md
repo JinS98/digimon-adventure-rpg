@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 086 동료 타겟 선정 완료. 다음 작업은 Day 087. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 087 근접 동료 AI 완료. 다음 작업은 Day 088. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -109,6 +109,7 @@
 | 084 | 완료(기본 충돌 회피) | `src/game/systems/fieldCompanionFollow.ts`, `src/game/systems/fieldCompanionFollow.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 127/127 통과; `npm run build` 통과 | 동료 후보 위치에 대해 타일·플레이어·NPC·다른 동료 간격을 검사하고 직선이 막히면 축별 이동을 시도. 겹침·막힘·비정상 좌표 경계를 자동 확인. 실제 브라우저 좁은 통로 조작은 미검증 | 축별 회피는 복잡한 장애물의 경로 탐색을 대체하지 못함. 임시 그래픽, Vite 청크 경고 |
 | 085 | 완료(임시 전투 파티) | `src/domain/battleParty.ts`, `src/domain/battleParty.test.ts`, `src/domain/battleContext.ts`, `src/domain/battleContext.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 빌드에서 v1 파서 타입 비교 오류로 실패, 입력 타입 수정 후 `npm run test` 130/130·`npm run build` 통과 | 합류 7팀 중 역할 순서대로 최대 2팀을 전투 컨텍스트 v2에 담고 플레이어 팀·중복·초과·알 수 없는 역할 거절. v1 컨텍스트 이행, 전투 Scene 임시 파티 사각형 2개 생성 자동 확인. 브라우저 전투는 미검증 | 동료 공격 AI는 Day 086~090 범위. 임시 그래픽, Vite 청크 경고 |
 | 086 | 완료(타겟 규칙) | `src/domain/companionTarget.ts`, `src/domain/companionTarget.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 132/132 통과; `npm run build` 통과 | 동료 좌표 기준 가장 가까운 생존 적을 ID 동점 순서로 선택하고 전투 Scene의 파티 타겟에 반영. 사망·잘못된 적 좌표/HP·잘못된 동료 좌표는 거절. 브라우저 전투 확인은 미실시 | 현재 샘플 전투의 적은 한 개. 동료 공격 행동은 후속 Day, Vite 청크 경고 |
+| 087 | 완료(임시 근접 AI) | `src/game/systems/meleeCompanionAi.ts`, `src/game/systems/meleeCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 테스트에서 쿨타임 반복 횟수 기대값 오류로 1개 실패, 수정 후 `npm run test` 135/135·`npm run build` 통과 | 근접형 동료가 타겟에 접근하고 사거리 36·900ms 재사용 시간에 따라 공격. 동료 피해에서 플레이어 성장 보너스를 분리, 막힌 위치·잘못된 타겟·중복 공격을 자동 확인. 실제 브라우저 전투는 미검증 | 공격 수치는 시제품. 충돌 경로 탐색·개별 애니메이션 없음, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

@@ -685,3 +685,19 @@ it('creates battle party sprites from the validated two-companion context', () =
     .map((companion) => companion.targetId)).toEqual(['roamer', 'roamer']);
   view.events.emit('shutdown');
 });
+
+it('lets a nearby melee companion damage the enemy once per cooldown', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['friendship'])));
+  scene.create();
+  const state = scene as unknown as { companions: Array<{ sprite: { x: number; y: number } }>;
+    enemyHealth: { current: number } };
+  state.companions[0].sprite.x = 430;
+  state.companions[0].sprite.y = 180;
+  scene.update(0, 16);
+  expect(state.enemyHealth.current).toBe(25);
+  scene.update(0, 16);
+  expect(state.enemyHealth.current).toBe(25);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});

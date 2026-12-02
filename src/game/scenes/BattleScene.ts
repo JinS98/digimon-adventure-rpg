@@ -28,6 +28,7 @@ import { skillsForForm } from '../../domain/formSwitch';
 import { enemyAiPatterns } from '../../domain/enemyAiPattern';
 import { companionTeams, type CompanionRoleId, type CompanionStyle } from '../../data/companionTeams';
 import { selectCompanionTarget } from '../../domain/companionTarget';
+import { advanceMeleeCompanion } from '../systems/meleeCompanionAi';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -43,7 +44,7 @@ export class BattleScene extends Phaser.Scene {
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
-    sprite: Phaser.GameObjects.Rectangle; targetId: string | null }> = [];
+    sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number }> = [];
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private hitText: Phaser.GameObjects.Text | null = null;
@@ -136,7 +137,7 @@ export class BattleScene extends Phaser.Scene {
     this.playerHealthText = this.add.text(16, 74, 'PLAYER HP 100/100', { fontSize: '12px', color: '#ffffff' });
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
-      return { roleId, style: team.style, targetId: null,
+      return { roleId, style: team.style, targetId: null, cooldownMs: 0,
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -309,13 +310,24 @@ export class BattleScene extends Phaser.Scene {
       }
       this.formWasDown[action] = down;
     }
+    for (const companion of this.companions) {
+      if (companion.style !== 'melee' || !this.enemy || !companion.targetId) continue;
+      const state = { x: companion.sprite.x, y: companion.sprite.y, cooldownMs: companion.cooldownMs };
+      const attack = advanceMeleeCompanion(state, this.enemy, delta, isArenaPositionWalkable);
+      companion.sprite.x = state.x;
+      companion.sprite.y = state.y;
+      companion.cooldownMs = state.cooldownMs;
+      if (attack && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(7, 'companion');
+      if (this.outcome) break;
+    }
   }
 
-  private applyEnemyDamage(attack: number): void {
+  private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {
     if (this.outcome) return;
     this.hitCount += 1;
     this.enemyHealth = applyDamage(this.enemyHealth,
-      calculateDamage(attack + this.playerAttackBonus, 2, this.damageMultiplier));
+      calculateDamage(attack + (source === 'player' ? this.playerAttackBonus : 0), 2,
+        source === 'player' ? this.damageMultiplier : 1));
     this.enemy?.setFillStyle(0xf7bb5a);
     this.hitText?.setText(`HITS ${this.hitCount}`);
     this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
