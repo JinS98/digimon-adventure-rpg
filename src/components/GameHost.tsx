@@ -43,6 +43,7 @@ import { inventoryItems, type InventoryItemId } from '../data/inventoryItems';
 import { discoverDigimon, migrateCodexDiscoveries } from '../domain/codexData';
 import { encounters } from '../data/encounters';
 import { CodexPanel } from './CodexPanel';
+import { WorldMapPanel } from './WorldMapPanel';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -377,6 +378,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
       <InventoryPanel progress={progressView} canUse={status === 'ready'}
         onUse={(id) => useItemRef.current(id)} />
       <CodexPanel progress={progressView} />
+      <WorldMapPanel progress={progressView} />
       {progressView.companions.gabumon?.includes('garurumon')
         && <p>우정 동료 진화 해금: garurumon</p>}
       {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
