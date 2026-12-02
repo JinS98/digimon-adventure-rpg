@@ -12,6 +12,7 @@ import { unlockEligibleForm } from '../domain/progressData';
 import { switchForm, skillsForForm, recoverBattleEnergy } from '../domain/formSwitch';
 import { experienceForDifficulty, type Difficulty } from '../domain/difficulty';
 import { GrowthHud } from './GrowthHud';
+import { BattleResult, type BattleSummary } from './BattleResult';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -34,7 +35,7 @@ export function GameHost() {
   difficultyRef.current = difficulty;
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
-  const [battleResult, setBattleResult] = useState<'victory' | 'defeat' | null>(null);
+  const [battleResult, setBattleResult] = useState<BattleSummary | null>(null);
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
 
   useEffect(() => {
@@ -72,7 +73,9 @@ export function GameHost() {
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ended') {
-        setBattleResult(event.outcome);
+        let experienceGained = 0;
+        let unlockedForm: string | null = null;
+        let alreadyClaimed = false;
         if (event.outcome === 'victory') {
           const previous = rewards;
           rewards = claimReward(rewards, event.encounterId,
@@ -83,13 +86,20 @@ export function GameHost() {
               flags: [...new Set([...progress.flags, `${event.encounterId === 'roamer-001' ? 'roamer' : 'boss'}-defeated`])] };
             const unlocked = unlockEligibleForm(progress, 'agumon-greymon');
             const newForm = unlocked !== progress;
+            experienceGained = rewards.experience - previous.experience;
+            unlockedForm = newForm ? 'greymon' : null;
             progress = unlocked;
             saveProgress(window.localStorage, progress);
             setProgressView(progress);
             setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
               + (newForm ? ' · 그레이몬 해금' : ''));
-          } else setNpcMessage('승리 · 이미 받은 보상');
+          } else {
+            alreadyClaimed = true;
+            setNpcMessage('승리 · 이미 받은 보상');
+          }
         } else setNpcMessage('패배');
+        setBattleResult({ outcome: event.outcome, experienceGained,
+          level: levelForExperience(rewards.experience), unlockedForm, alreadyClaimed });
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'form-request') {
@@ -170,9 +180,13 @@ export function GameHost() {
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
-      {status === 'battle' && <button type="button" onClick={() => bridgeRef.current?.sendCommand({
-        type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: battleResult ? 'return' : 'flee',
-      })}>{battleResult ? '필드 복귀' : '도주'}</button>}
+      {status === 'battle' && (battleResult
+        ? <BattleResult summary={battleResult} onReturn={() => bridgeRef.current?.sendCommand({
+          type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return',
+        })} />
+        : <button type="button" onClick={() => bridgeRef.current?.sendCommand({
+          type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'flee',
+        })}>도주</button>)}
       <button
         type="button"
         disabled={status !== 'ready'}

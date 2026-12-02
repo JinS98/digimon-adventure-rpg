@@ -14,3 +14,8 @@
 
 .growth-hud { display: grid; gap: 5px; max-width: 360px; padding: 12px; margin: 12px 0; border: 1px solid #60746d; border-radius: 6px; }
 .growth-hud progress { width: 100%; accent-color: #c0d9a4; }
+
+.battle-result { margin: 12px 0; padding: 16px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
+.battle-result h2 { margin: 0 0 8px; }
+.battle-result p { margin: 4px 0; }
+.battle-result button { margin-top: 10px; padding: 8px 14px; }
