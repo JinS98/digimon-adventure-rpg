@@ -4,8 +4,9 @@ import { listSaveSlots, openSaveDatabase } from '../storage/indexedDbSaveStorage
 
 export type SlotSummary = { id: number; name: string | null; damaged: boolean };
 
-export function SaveSlotSelect({ onNewGame, onLoad, onBack }: {
-  onNewGame: (id: number) => void; onLoad: (id: number) => void; onBack: () => void;
+export function SaveSlotSelect({ onNewGame, onLoad, onImport, onBack }: {
+  onNewGame: (id: number) => void; onLoad: (id: number) => void;
+  onImport: (id: number) => void; onBack: () => void;
 }) {
   const [slots, setSlots] = useState<SlotSummary[] | null>(null);
   const [error, setError] = useState(false);
@@ -36,6 +37,10 @@ export function SaveSlotSelect({ onNewGame, onLoad, onBack }: {
       </button>
       {slot.name && <button type="button" onClick={() => onLoad(slot.id)}>불러오기</button>}
     </div>)}
+    {slots?.some((slot) => !slot.name && !slot.damaged) && window.localStorage.getItem('digimon-adventure-progress')
+      && <button type="button" onClick={() => onImport(slots.find((slot) => !slot.name && !slot.damaged)!.id)}>
+        이전 진행 가져오기
+      </button>}
     <button type="button" onClick={onBack}>타이틀로</button>
   </section>;
 }
