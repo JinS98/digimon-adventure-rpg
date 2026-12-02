@@ -7,7 +7,7 @@ import { useSettings } from './state/settings';
 import { TitleScreen } from './components/TitleScreen';
 import { NewGameFlow, type NewGameDraft } from './components/NewGameFlow';
 import { defaultProgress } from './domain/progressData';
-import { saveProgress } from './storage/progressStorage';
+import { loadProgress, saveProgress } from './storage/progressStorage';
 import { createPlayerProfile } from './domain/saveData';
 import { loadSave, saveSnapshot } from './storage/saveDataStorage';
 import { SaveSlotSelect } from './components/SaveSlotSelect';
@@ -16,6 +16,8 @@ import { getSaveSlot, restoreBackupSlot } from './storage/indexedDbSaveStorage';
 import type { PlayerProfile } from './domain/saveData';
 import { migrateLegacyProgress } from './domain/legacySaveMigration';
 import type { SaveData } from './domain/saveData';
+import { decodeProgress } from './domain/progressData';
+import type { Difficulty } from './domain/difficulty';
 
 export default function App() {
   const difficulty = useSettings((state) => state.difficulty);
@@ -36,6 +38,19 @@ export default function App() {
       partnerId: save.playerProfile.partnerDigimonId, difficulty: save.playerProfile.difficulty });
     setMode('game');
   };
+  const changeDifficulty = (next: Difficulty) => {
+    if (battleActive) return;
+    setDifficulty(next);
+    if (!profile || next === profile.difficulty) return;
+    const updated = { ...profile, difficulty: next };
+    const progress = loadProgress(window.localStorage);
+    setProfile(updated);
+    saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile: updated, progress });
+    void openSaveDatabase().then(async (database) => {
+      try { await putSaveSlot(database, selectedSlot, { schemaVersion: 1, playerProfile: updated, progress }); }
+      finally { database.close(); }
+    }).catch(() => setSaveError(true));
+  };
 
   if (mode === 'title') return <main><TitleScreen onStart={() => setMode('slots')} /></main>;
   if (mode === 'slots') return <main><SaveSlotSelect onBack={() => setMode('title')}
@@ -51,8 +66,14 @@ export default function App() {
     onImport={async (id) => {
       try {
         const raw = window.localStorage.getItem('digimon-adventure-progress');
-        const save = loadSave(window.localStorage) ?? (raw
-          ? migrateLegacyProgress(JSON.parse(raw), difficulty, crypto.randomUUID()) : null);
+        const snapshot = loadSave(window.localStorage);
+        let legacy: unknown = null;
+        try { legacy = raw ? JSON.parse(raw) : null; } catch { /* snapshot may still be valid */ }
+        const latestProgress = decodeProgress(legacy);
+        const save = snapshot && latestProgress
+          && latestProgress.player.partnerId === snapshot.playerProfile.partnerDigimonId
+          ? { ...snapshot, progress: latestProgress }
+          : snapshot ?? (legacy ? migrateLegacyProgress(legacy, difficulty, crypto.randomUUID()) : null);
         if (!save) throw new Error('Legacy save unavailable or damaged');
         const database = await openSaveDatabase();
         try { await putSaveSlot(database, id, save); } finally { database.close(); }
@@ -91,8 +112,9 @@ export default function App() {
       <h1>Digital Adventure RPG</h1>
       <p>전투·성장 시제품 · 임시 그래픽 사용</p>
       {newGame && <p>모험가: {newGame.name}</p>}
-      <DifficultySelect value={difficulty} onChange={setDifficulty} disabled={battleActive} />
+      <DifficultySelect value={difficulty} onChange={changeDifficulty} disabled={battleActive} />
       {profile && <GameHost slotId={selectedSlot} playerProfile={profile} />}
+      {saveError && <p role="alert">난이도를 슬롯에 저장하지 못했습니다.</p>}
       <KeyBindings />
       <SettingsPersistenceStatus />
       <p>이동 WASD/방향키 · 공격 마우스 좌/우 · 스킬 Q/E/R · 회피 Space · 진화 F · 퇴화 G</p>

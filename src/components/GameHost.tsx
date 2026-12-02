@@ -57,6 +57,8 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const difficulty = useSettings((state) => state.difficulty);
   const difficultyRef = useRef(difficulty);
   difficultyRef.current = difficulty;
+  const profileRef = useRef(playerProfile);
+  profileRef.current = playerProfile;
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
   const [battleResult, setBattleResult] = useState<BattleSummary | null>(null);
@@ -79,10 +81,11 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
     const persistProgress = () => {
       const snapshot = structuredClone(progress);
       saveProgress(window.localStorage, snapshot);
-      saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile, progress: snapshot });
+      saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile: profileRef.current, progress: snapshot });
       saveQueue = saveQueue.then(async () => {
         const database = await openSaveDatabase();
-        try { await putSaveSlot(database, slotId, { schemaVersion: 1, playerProfile, progress: snapshot }); }
+        try { await putSaveSlot(database, slotId, { schemaVersion: 1,
+          playerProfile: profileRef.current, progress: snapshot }); }
         finally { database.close(); }
       }).catch(() => { if (!cancelled) setStorageError(true); });
     };
@@ -334,7 +337,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
       stopObservingScale?.();
       game?.destroy(true);
     };
-  }, [slotId, playerProfile]);
+  }, [slotId, playerProfile.id]);
 
   useEffect(() => {
     bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings });

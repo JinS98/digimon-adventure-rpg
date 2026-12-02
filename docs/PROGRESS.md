@@ -134,6 +134,12 @@
 | 109 | 완료 | `src/storage/indexedDbSaveStorage.ts`, `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `src/domain/saveData.ts`, `src/domain/saveData.test.ts`, `docs/PROGRESS.md` | `npm run test` 167/167 통과; `npm run build` 통과 | Chrome에서 슬롯 저장→다시 저장해 백업 생성→주 슬롯 JSON 고의 손상→재시작 시 손상 안내·백업 복원 버튼→프로필 복원, 예외 0건. 파트너 불일치 인코딩 거부 자동 검증 | 백업은 IndexedDB 내 최근 유효 저장 1개이며 브라우저 저장소 전체 삭제에는 대응하지 못함. Vite 청크 경고 |
 | 110 | 완료(회복 바이트 데이터 계약) | `src/data/inventoryItems.ts`, `src/data/items.ts`, `src/domain/inventoryData.ts`, `src/domain/inventoryData.test.ts`, `src/domain/itemCollection.ts`, `src/domain/progressData.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 169/169 통과; 첫 `npm run build`는 `Object.entries` 타입 좁히기 오류로 실패, 수정 후 재실행 통과 | Chrome에서 파피몬 슬롯에 회복 바이트 4개를 데이터 API로 넣고 IndexedDB 저장→새로고침→슬롯 불러오기 후 수량 4 복원, 예외 0건. 5개 상한·미지 ID·열쇠 아이템 제거 금지 자동 검증 | 회복 바이트 획득·사용 UI는 아직 없음. 사용자가 실제 화면에서 확인할 항목은 체크리스트에 기록. Vite 청크 경고 |
 
+## 저장 동기화 오류 수정 (Day 110 후)
+
+- 필드에서 난이도를 바꿨을 때 프로필·로컬 스냅샷·IndexedDB 슬롯에 새 난이도를 함께 기록한다. 구형 진행 가져오기에서는 유효한 프로필 스냅샷과 같은 파트너의 최신 진행 데이터를 합친다.
+- `npm run test` 169/169 통과, `npm run build` 통과. Chrome에서 보통→어려움 변경→새로고침→슬롯 불러오기 후 어려움 선택과 저장 프로필 `difficulty=hard`를 확인했다. 브라우저 예외 0건.
+- 남은 검증: 전투·퀘스트 후 IndexedDB 자동 저장의 장시간 실플레이와 실제 화면의 8개 파트너 전체 경로는 사용자가 체크리스트로 확인해야 한다.
+
 ## Day 046~050 주차 검수 (2026-12-02)
 
 - 각 Day에서 `npm run test`와 `npm run build`를 실행했다. 최종 39파일 79/79 통과, 프로덕션 빌드 성공. Day 049 타입 오류와 Day 050 스킬 목록 테스트 실패는 수정 후 재실행했다.
