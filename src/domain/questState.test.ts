@@ -13,12 +13,12 @@ it('advances stable quest step IDs once and grants the completion flag', () => {
   expect(afterBattle).toEqual({ status: 'active', stepIndex: 1 });
   expect(advanceQuest(quest, afterBattle, 'meet-friendship')).toEqual({ status: 'completed', stepIndex: 2 });
   const progress = defaultProgress();
-  const first = applyQuestStep(progress, 'first-contact', 'defeat-roamer');
+  const first = applyQuestStep(progress, 'first-contact', { kind: 'defeat', targetId: 'roamer-001' });
   expect(first.questStates['first-contact']).toEqual(afterBattle);
-  expect(applyQuestStep(first, 'first-contact', 'defeat-roamer')).toBe(first);
-  const completed = applyQuestStep(first, 'first-contact', 'meet-friendship');
+  expect(applyQuestStep(first, 'first-contact', { kind: 'defeat', targetId: 'roamer-001' })).toBe(first);
+  const completed = applyQuestStep(first, 'first-contact', { kind: 'meet-role', targetId: 'friendship' });
   expect(completed.flags).toContain('first-contact-complete');
-  expect(applyQuestStep(completed, 'first-contact', 'meet-friendship')).toBe(completed);
+  expect(applyQuestStep(completed, 'first-contact', { kind: 'meet-role', targetId: 'friendship' })).toBe(completed);
 });
 
 it('rejects malformed saved states and empty quest definitions', () => {

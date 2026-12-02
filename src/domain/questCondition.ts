@@ -1,0 +1,37 @@
+import { resolveActiveTeams, roleTeams, type PartnerId } from './characterResolver';
+import { encounters } from '../data/encounters';
+import type { QuestDefinition } from '../data/quests';
+
+export type QuestStep = QuestDefinition['steps'][number];
+export type QuestSignal = { kind: QuestStep['kind']; targetId: string };
+export type QuestTarget = 'enemy' | 'player' | 'npc' | 'unavailable';
+
+export function validateQuestDefinition(quest: QuestDefinition): void {
+  if (!quest.id.trim() || !quest.chapterId.trim() || !quest.completionFlag.trim()
+    || !quest.steps.length || new Set(quest.steps.map((step) => step.id)).size !== quest.steps.length) {
+    throw new Error('Invalid quest definition');
+  }
+  for (const step of quest.steps) {
+    if (!step.id.trim() || !step.targetId.trim()
+      || step.kind === 'defeat' && !Object.hasOwn(encounters, step.targetId)
+      || step.kind === 'meet-role' && !roleTeams.some((team) => team.roleId === step.targetId)
+      || step.kind !== 'defeat' && step.kind !== 'meet-role') {
+      throw new Error('Unknown quest target');
+    }
+  }
+}
+
+export function resolveQuestTarget(step: QuestStep, partnerId: PartnerId,
+  joinedRoleIds: ReadonlySet<string>): QuestTarget {
+  if (step.kind === 'defeat') return 'enemy';
+  const active = resolveActiveTeams(partnerId, joinedRoleIds);
+  if (step.targetId === active.playerTeam.roleId) return 'player';
+  return active.npcTeams.some((team) => team.roleId === step.targetId) ? 'npc' : 'unavailable';
+}
+
+export function questSignalMatches(step: QuestStep, signal: QuestSignal,
+  partnerId: PartnerId, joinedRoleIds: ReadonlySet<string>): boolean {
+  if (step.kind !== signal.kind || step.targetId !== signal.targetId) return false;
+  const target = resolveQuestTarget(step, partnerId, joinedRoleIds);
+  return target === 'enemy' || target === 'npc';
+}

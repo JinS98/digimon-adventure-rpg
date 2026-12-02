@@ -1,5 +1,7 @@
 import { quests, type QuestDefinition, type QuestId } from '../data/quests';
 import type { ProgressData } from './progressData';
+import { questSignalMatches, resolveQuestTarget, validateQuestDefinition, type QuestSignal } from './questCondition';
+import { roleTeams } from './characterResolver';
 
 export type QuestState = { status: 'available' | 'active' | 'completed'; stepIndex: number };
 
@@ -14,9 +16,7 @@ export function isQuestState(questId: string, value: unknown): value is QuestSta
 }
 
 export function startQuest(definition: QuestDefinition, state: QuestState): QuestState {
-  if (!definition.steps.length || !definition.id.trim() || !definition.completionFlag.trim()) {
-    throw new Error('Invalid quest definition');
-  }
+  validateQuestDefinition(definition);
   if (state.status !== 'available' || state.stepIndex !== 0) return state;
   return { status: 'active', stepIndex: 0 };
 }
@@ -27,11 +27,21 @@ export function advanceQuest(definition: QuestDefinition, state: QuestState, ste
   return { status: next === definition.steps.length ? 'completed' : 'active', stepIndex: next };
 }
 
-export function applyQuestStep(progress: ProgressData, questId: QuestId, stepId: string): ProgressData {
+export function applyQuestStep(progress: ProgressData, questId: QuestId, signal: QuestSignal,
+  joinedRoleIds: ReadonlySet<string> = new Set(roleTeams.map((team) => team.roleId))): ProgressData {
   const definition = quests[questId];
   const current = progress.questStates[questId] ?? { status: 'available', stepIndex: 0 };
   const active = startQuest(definition, current);
-  const next = advanceQuest(definition, active, stepId);
+  const step = definition.steps[active.stepIndex];
+  if (active.status !== 'active' || !step
+    || !questSignalMatches(step, signal, progress.player.partnerId, joinedRoleIds)) return progress;
+  let next = advanceQuest(definition, active, step.id);
+  while (next.status === 'active') {
+    const following = definition.steps[next.stepIndex];
+    if (!following || following.kind !== 'meet-role'
+      || resolveQuestTarget(following, progress.player.partnerId, joinedRoleIds) !== 'player') break;
+    next = advanceQuest(definition, next, following.id);
+  }
   if (next === current || next === active && active !== current) return progress;
   const flags = next.status === 'completed'
     ? [...new Set([...progress.flags, definition.completionFlag])] : progress.flags;

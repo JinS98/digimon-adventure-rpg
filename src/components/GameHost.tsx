@@ -98,7 +98,8 @@ export function GameHost() {
             unlockedForm = newForm ? 'greymon' : null;
             progress = unlocked;
             if (event.encounterId === 'roamer-001') {
-              progress = applyQuestStep(progress, 'first-contact', 'defeat-roamer');
+              progress = applyQuestStep(progress, 'first-contact',
+                { kind: 'defeat', targetId: 'roamer-001' });
             }
             saveProgress(window.localStorage, progress);
             setProgressView(progress);
@@ -151,7 +152,8 @@ export function GameHost() {
         let nextProgress = result.flags.size !== progress.flags.length
           ? { ...progress, flags: [...result.flags] } : progress;
         if (event.roleId === 'friendship') {
-          nextProgress = applyQuestStep(nextProgress, 'first-contact', 'meet-friendship');
+          nextProgress = applyQuestStep(nextProgress, 'first-contact',
+            { kind: 'meet-role', targetId: 'friendship' });
         }
         if (nextProgress !== progress) {
           progress = nextProgress;
