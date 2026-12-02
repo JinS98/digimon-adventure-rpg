@@ -8,6 +8,8 @@ import { TitleScreen } from './components/TitleScreen';
 import { NewGameFlow, type NewGameDraft } from './components/NewGameFlow';
 import { defaultProgress } from './domain/progressData';
 import { saveProgress } from './storage/progressStorage';
+import { createPlayerProfile } from './domain/saveData';
+import { saveSnapshot } from './storage/saveDataStorage';
 
 export default function App() {
   const difficulty = useSettings((state) => state.difficulty);
@@ -20,7 +22,10 @@ export default function App() {
   if (mode === 'new-game') return <main><NewGameFlow initialDifficulty={difficulty}
     onCancel={() => setMode('title')}
     onConfirm={(draft) => {
-      saveProgress(window.localStorage, defaultProgress(draft.partnerId));
+      const progress = defaultProgress(draft.partnerId);
+      const playerProfile = createPlayerProfile(draft.playerId, draft.name, draft.partnerId, draft.difficulty);
+      saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile, progress });
+      saveProgress(window.localStorage, progress);
       setDifficulty(draft.difficulty);
       setNewGame(draft);
       setMode('game');

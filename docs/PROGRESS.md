@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 103 파트너 선택 완료. 다음 작업은 Day 104 세이브 스키마. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 104 세이브 스키마 완료. 다음 작업은 Day 105 IndexedDB 어댑터. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -126,6 +126,7 @@
 | 101 | 완료 | `src/components/TitleScreen.tsx`, `src/components/TitleScreen.test.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 159/159 통과; `npm run build` 통과 | Chrome 헤드리스에서 타이틀 표시→게임 시작 버튼→640×360 Phaser 화면 준비, 브라우저 예외 0건 확인. 최초 자동 조작은 페이지 로드 대기 누락으로 실패했고 대기 후 재실행 통과 | 새 게임 입력 순서는 Day 102~103. Vite 청크 경고 |
 | 102 | 완료(임시 파트너) | `src/domain/playerName.ts`, `src/domain/playerName.test.ts`, `src/components/NewGameFlow.tsx`, `src/App.tsx`, `docs/PROGRESS.md` | `npm run test` 160/160 통과; `npm run build` 통과 | Chrome에서 타이틀→난이도→이름 공백 거부→한글·영문 이름→임시 파트너→확인→필드 진입, 브라우저 예외 0건 확인 | 파트너는 Day 103 전까지 아구몬 임시값. 이름·ID의 영속 프로필 저장은 Day 104, Vite 청크 경고 |
 | 103 | 완료(임시 전투 수치) | `src/data/starterPartners.ts`, `src/data/starterPartners.test.ts`, `src/components/NewGameFlow.tsx`, `src/App.tsx`, `src/components/GameHost.tsx`, `src/data/combatants.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 162/162 통과; `npm run build` 통과 | Chrome에서 파피몬 선택→확인→필드 진입, 저장 진행의 `player.partnerId=gabumon`, 브라우저 예외 0건 확인. 선택 팀 NPC 제외·중립 속성 전투 자동 검증 | 7종 신규 파트너 전투 수치는 임시값. 프로필 영속화는 Day 104, Vite 청크 경고 |
+| 104 | 완료 | `src/domain/saveData.ts`, `src/domain/saveData.test.ts`, `src/storage/saveDataStorage.ts`, `src/App.tsx`, `docs/PROGRESS.md` | `npm run test` 164/164 통과; `npm run build` 통과 | Chrome에서 파피몬 새 게임 생성 후 저장 프로필의 UUID·이름·파트너·매튜·우정·난이도 일치, 진행 스냅샷에 파트너 중복 없음, 예외 0건 확인. 불일치 문장·빈 이름 거부 자동 검증 | 기존 진행 데이터와 새 스냅샷 저장 키는 병행 중이며 지속 갱신·로드는 Day 105~107 범위. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
