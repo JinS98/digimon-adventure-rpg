@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 101 타이틀 화면 완료. 다음 작업은 Day 102 새 게임 흐름. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 102 새 게임 흐름 완료. 다음 작업은 Day 103 파트너 선택. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -124,6 +124,7 @@
 | 099 | 완료(우정 공동 퀘스트 샘플) | `src/data/quests.ts`, `src/data/storyFlags.ts`, `src/domain/companionQuest.ts`, `src/domain/companionQuest.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 156/156 통과; `npm run build` 통과 | 우정 동료 합류→순찰 몬스터 처치 순서, 기본 보상 기수령 뒤 목표 달성, 퀘스트 XP/에너지·친밀도 1회 지급과 역순/중복 거부를 자동 확인. 브라우저 전체 동선은 미검증 | 샘플 공동 퀘스트 1개만 작성. 파피몬 플레이어 경로에서는 동료 퀘스트로 생성하지 않음. Vite 청크 경고 |
 | 100 | 완료(동료 통합 검증) | `src/domain/companionJourney.test.ts`, `docs/11-companion-day100-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 78파일 158/158 통과; `npm run build` 통과 | 8개 파트너의 후보 7팀·최대 2팀 파티·대체 팀 제외·동료 진화·저장 복원 자동 검증. Chrome에서 우정 NPC 합류→동료 명령→공동 퀘스트 완료→친밀도 40→첫 만남 완료→가루루몬 해금→새로고침→다음 전투 Lv2/70HP 표시 확인, 브라우저 예외 0건 | 실제 UI에서 8개 파트너 선택은 Day 103 범위. 동료 전투불능 실화면·보스 동료 AI·정식 아트는 미검증. Vite 청크 경고 |
 | 101 | 완료 | `src/components/TitleScreen.tsx`, `src/components/TitleScreen.test.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 159/159 통과; `npm run build` 통과 | Chrome 헤드리스에서 타이틀 표시→게임 시작 버튼→640×360 Phaser 화면 준비, 브라우저 예외 0건 확인. 최초 자동 조작은 페이지 로드 대기 누락으로 실패했고 대기 후 재실행 통과 | 새 게임 입력 순서는 Day 102~103. Vite 청크 경고 |
+| 102 | 완료(임시 파트너) | `src/domain/playerName.ts`, `src/domain/playerName.test.ts`, `src/components/NewGameFlow.tsx`, `src/App.tsx`, `docs/PROGRESS.md` | `npm run test` 160/160 통과; `npm run build` 통과 | Chrome에서 타이틀→난이도→이름 공백 거부→한글·영문 이름→임시 파트너→확인→필드 진입, 브라우저 예외 0건 확인 | 파트너는 Day 103 전까지 아구몬 임시값. 이름·ID의 영속 프로필 저장은 Day 104, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
