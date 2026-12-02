@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 118 접근성 및 키 설정 UI 완료. 다음 작업은 Day 119 저장 회귀 테스트. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 119 저장 회귀 테스트 완료. 다음 작업은 Day 120 핵심 시스템 릴리스 검수. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -141,6 +141,7 @@
 | 116 | 완료(미리 듣기 신호음) | `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `src/state/settings.ts`, `src/components/AudioSettingsPanel.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 177/177 통과; `npm run build` 통과 | Chrome에서 음소거 선택→설정 버전 2 저장→새로고침·슬롯 불러오기 후 체크 상태 유지, 예외 0건. v1 설정 이전·음량 범위 초과 거부 자동 검증 | 실제 소리 청취는 헤드리스 환경에서 미검증. 현재 게임 효과음은 없고 미리 듣기 신호음만 제공. Vite 청크 경고 |
 | 117 | 완료 | `src/components/PausePanel.tsx`, `src/components/PausePanel.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 178/178 통과; `npm run build` 통과 | Chrome에서 필드 일시정지 버튼→대화상자 표시→재개 후 대화상자 제거·새로고침 복원, 예외 0건. Esc·재설정 문자·숫자 키 매핑 자동 검증 | 필드 이동·전투 적 행동이 실제로 멈추는 장면의 연속 프레임 비교는 미검증. Vite 청크 경고 |
 | 118 | 완료 | `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/domain/keyboardCode.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `src/state/settings.ts`, `src/components/AccessibilitySettingsPanel.tsx`, `src/components/KeyBindings.tsx`, `src/components/InventoryPanel.tsx`, `src/components/WorldMapPanel.tsx`, `src/components/PausePanel.tsx`, `src/components/PausePanel.test.tsx`, `src/components/GameHost.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 179/179 통과; `npm run build` 통과 | Chrome에서 큰 글자·높은 대비·인벤토리 J 재설정→설정 버전 3 저장→새로고침·슬롯 불러오기→클래스 유지·J로 패널 열기, 예외 0건. v2 설정 이전·기본 키 복원 자동 검증 | 실제 스크린리더 음성 및 다양한 화면 배율의 시각 검수는 미실시. Vite 청크 경고 |
+| 119 | 완료 | `src/domain/saveRegression.test.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 181/181 통과; `npm run build` 통과 | Chrome에서 8개 파트너 각각 새 게임→프로필 이름·파트너·대체 인물·역할·문장·진행 버전 8 확인→새로고침→슬롯 불러오기 성공, 브라우저 예외 0건. 8경로 분기 플래그·발견·아이템·대체 팀 NPC 제외와 손상 저장 거부 자동 검증 | 브라우저에서 각 경로의 전체 스토리 분기·전투 후 저장을 끝까지 플레이한 것은 미검증. Vite 청크 경고 |
 
 ## 저장 동기화 오류 수정 (Day 110 후)
 
