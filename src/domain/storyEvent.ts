@@ -1,9 +1,10 @@
-import { roleTeams, type PartnerId } from './characterResolver';
+import { resolveActiveTeams, roleTeams, type PartnerId } from './characterResolver';
 import type { RoleId } from './dialogue';
 import { dialogues } from '../data/dialogues';
 
 export type StoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId }
+  | { kind: 'move-actor'; actorRoleId: RoleId; x: number; y: number }
   | { kind: 'set-flag'; flag: string };
 
 export type StoryEvent = {
@@ -15,10 +16,11 @@ export type StoryEvent = {
 
 export type ResolvedStoryCommand =
   | { kind: 'start-dialogue'; dialogueId: keyof typeof dialogues; actorRoleId: RoleId; actor: 'player' | 'npc' }
+  | { kind: 'move-actor'; actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }
   | { kind: 'set-flag'; flag: string };
 
 export function executeStoryEvent(event: StoryEvent, context: {
-  partnerId: PartnerId; flags: ReadonlySet<string>;
+  partnerId: PartnerId; flags: ReadonlySet<string>; joinedRoleIds?: ReadonlySet<string>;
 }): { executed: boolean; commands: ResolvedStoryCommand[]; flags: ReadonlySet<string> } {
   const playerTeam = roleTeams.find((team) => team.partnerId === context.partnerId);
   if (!playerTeam || !event.id.trim() || !event.commands.length) throw new Error('Invalid story event');
@@ -28,6 +30,17 @@ export function executeStoryEvent(event: StoryEvent, context: {
       if (!Object.hasOwn(dialogues, command.dialogueId)
         || !roleTeams.some((team) => team.roleId === command.actorRoleId)) {
         throw new Error('Unknown story command reference');
+      }
+    } else if (command.kind === 'move-actor') {
+      if (!roleTeams.some((team) => team.roleId === command.actorRoleId)
+        || !Number.isFinite(command.x) || !Number.isFinite(command.y)) {
+        throw new Error('Invalid story move target');
+      }
+      const active = resolveActiveTeams(context.partnerId,
+        context.joinedRoleIds ?? new Set(roleTeams.map((team) => team.roleId)));
+      if (command.actorRoleId !== active.playerTeam.roleId
+        && !active.npcTeams.some((team) => team.roleId === command.actorRoleId)) {
+        throw new Error('Story actor is not active');
       }
     } else if (command.kind === 'set-flag') {
       if (!command.flag.trim()) throw new Error('Invalid story flag');

@@ -149,6 +149,11 @@ export function GameHost() {
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
         }
+        for (const command of result.commands) {
+          if (command.kind === 'move-actor') bridge.sendCommand({ type: 'move-story-actor',
+            sceneId: PROTOTYPE_SCENE_ID, actorRoleId: command.actorRoleId,
+            actor: command.actor, x: command.x, y: command.y });
+        }
         const command = result.commands.find((entry) => entry.kind === 'start-dialogue');
         if (!command) return;
         const lines = resolveDialogue(dialogues[command.dialogueId], {
@@ -177,7 +182,8 @@ export function GameHost() {
     queueMicrotask(() => {
       if (cancelled) return;
       try {
-        game = createGame(parent, bridge, bindingsRef.current, () => difficultyRef.current);
+        game = createGame(parent, bridge, bindingsRef.current, () => difficultyRef.current,
+          () => progress.player.partnerId);
         stopObservingScale = observePixelScale(game, parent);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);

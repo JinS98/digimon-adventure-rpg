@@ -298,6 +298,29 @@ describe('PrototypeScene lifecycle', () => {
     interact.isDown = true;
     scene.update(0, 16);
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'npc-interaction')).toHaveLength(2);
+    const npcSprite = view.rectangles.find((rectangle) => rectangle.x === 330)!;
+    bridge.sendCommand({ type: 'move-story-actor', sceneId: PROTOTYPE_SCENE_ID,
+      actorRoleId: 'friendship', actor: 'npc', x: 380, y: 229 });
+    interact.isDown = false;
+    scene.update(0, 50);
+    expect(npcSprite.x).toBeGreaterThan(330);
+  });
+  it('omits a replaced NPC and ignores commands for that inactive role', () => {
+    const bridge = new GameBridge();
+    const scene = new PrototypeScene(bridge, createDefaultBindings(), () => 'normal', () => 'gabumon');
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'actors' ? [
+      { x: 300, y: 185, width: 20, height: 24, type: 'npc', properties: [{ name: 'roleId', value: 'courage' }] },
+      { x: 400, y: 185, width: 20, height: 24, type: 'npc', properties: [{ name: 'roleId', value: 'friendship' }] },
+    ] : [] }) });
+    scene.create();
+    expect(view.rectangles.some((rectangle) => rectangle.x === 310)).toBe(true);
+    expect(view.rectangles.some((rectangle) => rectangle.x === 410)).toBe(false);
+    bridge.sendCommand({ type: 'move-story-actor', sceneId: PROTOTYPE_SCENE_ID,
+      actorRoleId: 'friendship', actor: 'npc', x: 450, y: 209 });
+    scene.update(0, 50);
+    expect(view.rectangles.some((rectangle) => rectangle.x === 410)).toBe(false);
   });
   it('reports a missing actors layer', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());

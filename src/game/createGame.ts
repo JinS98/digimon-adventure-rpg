@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import type { BindingMap } from '../domain/keyBindings';
 import type { Difficulty } from '../domain/difficulty';
+import type { PartnerId } from '../domain/characterResolver';
 import type { GameBridge } from './gameBridge';
 import { PrototypeScene } from './scenes/PrototypeScene';
 import { BattleScene } from './scenes/BattleScene';
 import { calculatePixelZoom, LOGICAL_HEIGHT, LOGICAL_WIDTH } from './systems/pixelScale';
 
 export function createGame(parent: HTMLElement, bridge: GameBridge, bindings: BindingMap,
-  getDifficulty: () => Difficulty): Phaser.Game {
+  getDifficulty: () => Difficulty, getPartnerId: () => PartnerId = () => 'agumon'): Phaser.Game {
   const bounds = parent.getBoundingClientRect();
   return new Phaser.Game({
     type: Phaser.AUTO,
@@ -23,6 +24,6 @@ export function createGame(parent: HTMLElement, bridge: GameBridge, bindings: Bi
       zoom: calculatePixelZoom(bounds.width, bounds.height),
     },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
-    scene: [new PrototypeScene(bridge, bindings, getDifficulty), new BattleScene(bridge, bindings)],
+    scene: [new PrototypeScene(bridge, bindings, getDifficulty, getPartnerId), new BattleScene(bridge, bindings)],
   });
 }

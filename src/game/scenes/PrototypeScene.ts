@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { BindingMap } from '../../domain/keyBindings';
-import { resolveActiveTeams, roleTeams } from '../../domain/characterResolver';
+import { resolveActiveTeams, roleTeams, type PartnerId } from '../../domain/characterResolver';
 import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBridge';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer } from '../systems/playerMovement';
@@ -12,6 +12,7 @@ import type { Difficulty } from '../../domain/difficulty';
 import { BATTLE_SCENE_ID } from '../gameBridge';
 import { advanceWaterAnimation, type WaterAnimationState } from '../systems/waterAnimation';
 import { updateAmbientParticles, type AmbientParticle } from '../systems/ambientParticles';
+import { advanceStoryActorMovement } from '../systems/storyActorMovement';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -23,7 +24,10 @@ export class PrototypeScene extends Phaser.Scene {
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
   private ambientParticles: Array<{ state: AmbientParticle; sprite: Phaser.GameObjects.Rectangle }> = [];
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
-  private npcs: Array<{ roleId: string; x: number; y: number }> = [];
+  private npcs: Array<{ roleId: string; x: number; y: number;
+    sprite: Phaser.GameObjects.Rectangle; halfHeight: number;
+    target: { x: number; y: number } | null }> = [];
+  private playerEventTarget: { x: number; y: number } | null = null;
   private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
   private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
@@ -35,7 +39,8 @@ export class PrototypeScene extends Phaser.Scene {
   private unsubscribeCommand: (() => void) | null = null;
 
   constructor(private readonly bridge: GameBridge, private bindings: BindingMap,
-    private readonly getDifficulty: () => Difficulty = () => 'normal') {
+    private readonly getDifficulty: () => Difficulty = () => 'normal',
+    private readonly getPartnerId: () => PartnerId = () => 'agumon') {
     super(PROTOTYPE_SCENE_ID);
   }
 
@@ -56,6 +61,7 @@ export class PrototypeScene extends Phaser.Scene {
 
   create(): void {
     this.dialogueActive = false;
+    this.playerEventTarget = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
 
@@ -82,16 +88,17 @@ export class PrototypeScene extends Phaser.Scene {
     this.exits = triggers.objects.filter((object) => object.type === 'exit');
     const actors = map.getObjectLayer('actors');
     if (!actors) throw new Error('Sample field map is missing the actors layer');
-    const activeRoles: Set<string> = new Set(resolveActiveTeams('agumon', new Set(roleTeams.map((team) => team.roleId)))
+    const activeRoles: Set<string> = new Set(resolveActiveTeams(this.getPartnerId(), new Set(roleTeams.map((team) => team.roleId)))
       .npcTeams.map((team) => team.roleId));
     this.npcs = actors.objects.flatMap((object) => {
       const roleId = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'roleId')?.value;
       if (typeof roleId !== 'string' || !activeRoles.has(roleId)) return [];
       const x = (object.x ?? 0) + (object.width ?? 0) / 2;
       const y = (object.y ?? 0) + (object.height ?? 0);
-      this.add.rectangle(x, y - (object.height ?? 0) / 2, object.width ?? 0, object.height ?? 0, 0x9b8fb7)
+      const halfHeight = (object.height ?? 0) / 2;
+      const sprite = this.add.rectangle(x, y - halfHeight, object.width ?? 0, object.height ?? 0, 0x9b8fb7)
         .setDepth(y);
-      return [{ roleId, x, y }];
+      return [{ roleId, x, y, sprite, halfHeight, target: null }];
     });
     const monsterLayer = map.getObjectLayer('monsters');
     if (!monsterLayer) throw new Error('Sample field map is missing the monsters layer');
@@ -159,7 +166,12 @@ export class PrototypeScene extends Phaser.Scene {
     if (!actor || !input) return;
     if (this.dialogueActive) return;
 
-    const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
+    let movement = { x: 0, y: 0 };
+    if (this.playerEventTarget) {
+      const result = advanceStoryActorMovement(actor, this.playerEventTarget, delta,
+        (x, y) => this.canOccupy(x, y));
+      if (result !== 'moving') this.playerEventTarget = null;
+    } else movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     if (advanceWaterAnimation(this.waterState, delta)) {
       this.waterLayer?.replaceByIndex(this.waterState.frame === 2 ? 3 : 2, this.waterState.frame);
     }
@@ -173,6 +185,15 @@ export class PrototypeScene extends Phaser.Scene {
       this.facing = Math.abs(movement.x) > Math.abs(movement.y)
         ? movement.x > 0 ? 'right' : 'left'
         : movement.y > 0 ? 'down' : 'up';
+    }
+    for (const npc of this.npcs) {
+      if (!npc.target) continue;
+      const result = advanceStoryActorMovement(npc, npc.target, delta,
+        (x, y) => this.canOccupy(x, y));
+      npc.sprite.x = npc.x;
+      npc.sprite.y = npc.y - npc.halfHeight;
+      npc.sprite.setDepth(npc.y);
+      if (result !== 'moving') npc.target = null;
     }
     for (const monster of this.monsters) {
       updateMonsterPatrol(monster.patrol, delta);
@@ -233,6 +254,17 @@ export class PrototypeScene extends Phaser.Scene {
       this.dialogueActive = command.active;
       return;
     }
+    if (command.type === 'move-story-actor') {
+      if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) return;
+      const playerRole = resolveActiveTeams(this.getPartnerId(), new Set(roleTeams.map((team) => team.roleId))).playerTeam.roleId;
+      if (command.actor === 'player' && command.actorRoleId === playerRole) {
+        this.playerEventTarget = { x: command.x, y: command.y };
+      } else if (command.actor === 'npc') {
+        const npc = this.npcs.find((candidate) => candidate.roleId === command.actorRoleId);
+        if (npc) npc.target = { x: command.x, y: command.y };
+      }
+      return;
+    }
     if (command.type === 'set-bindings') {
       if (this.bindings === command.bindings) return;
       this.bindings = command.bindings;
@@ -260,6 +292,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
     this.interactKey = null;
     this.npcs = [];
+    this.playerEventTarget = null;
     this.monsters = [];
     this.actor = null;
     this.actorShadow = null;

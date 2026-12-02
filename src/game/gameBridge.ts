@@ -3,6 +3,7 @@ import type { FieldSnapshot } from '../domain/fieldSnapshot';
 import type { BattleOutcome } from '../domain/battleOutcome';
 import type { FormId } from '../data/forms';
 import type { Difficulty } from '../domain/difficulty';
+import type { RoleId } from '../domain/dialogue';
 
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export const BATTLE_SCENE_ID = 'Battle' as const;
@@ -22,6 +23,8 @@ export type GameEvent =
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'set-dialogue-active'; sceneId: typeof PROTOTYPE_SCENE_ID; active: boolean }
+  | { type: 'move-story-actor'; sceneId: typeof PROTOTYPE_SCENE_ID;
+      actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }
   | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }

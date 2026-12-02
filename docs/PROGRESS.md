@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 065 이벤트 명령 실행기 완료. 다음 작업은 Day 066 NPC 이벤트 이동. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 066 NPC 이벤트 이동 완료. 다음 작업은 Day 067 카메라 컷신. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -88,6 +88,7 @@
 | 063 | 완료(임시 초상화) | `src/data/dialogues.ts`, `src/domain/dialogue.ts`, `src/domain/dialogue.test.ts`, `src/components/DialoguePortrait.tsx`, `src/components/DialoguePanel.tsx`, `src/components/DialoguePanel.test.tsx`, `src/styles/main.scss`, `public/assets/portraits/placeholder-*.svg`, `public/assets/licenses.csv`, `docs/PROGRESS.md` | `npm run test` 93/93 통과; `npm run build` 통과; SVG 3개 XML 파싱 통과 | 역할 해석 후 화자 ID로 플레이어/동료 초상화를 구분하고 중립·호기심·기쁨 표정 이미지를 연결. 대체된 우정 역할에서 NPC 초상화가 보이지 않는 경우와 알 수 없는 표정 거절 확인. 브라우저 시각 검수는 미실시 | 자체 제작 48px 임시 그래픽. 정식 캐릭터 아트 및 실제 브라우저 검수는 후속. Vite 청크 경고 |
 | 064 | 완료 | `src/domain/dialogueTyping.ts`, `src/domain/dialogueTyping.test.ts`, `src/components/DialoguePanel.tsx`, `src/components/DialoguePanel.test.tsx`, `docs/PROGRESS.md` | `npm run test` 94/94 통과; `npm run build` 통과 | 35ms 간격 문장 표시, 타이핑 건너뛰기, 이후 다음/종료 동작, 문장 전환·닫기 타이머 정리와 감소된 동작 선호 대응. 한국어·이모지와 음수 입력 경계를 자동 확인. 실제 브라우저 타이밍 조작은 미검증 | 조합형 문자 grapheme 단위는 후속 국제화 검토. Vite 청크 경고 |
 | 065 | 완료(공통 이벤트) | `src/data/storyEvents.ts`, `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/dialogues.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 96/96 통과; `npm run build` 통과 | 역할·플래그 조건 검증, 대화 시작·플래그 설정 명령 실행, 대체 우정 역할은 플레이어 수행 주체로 해석. 우정 NPC 상호작용을 실행기에 연결하고 `friendship-met` 저장. 미충족 조건·잘못된 대화 ID 거절 자동 확인. 브라우저 상호작용은 미검증 | 이동·카메라·화면 전환 명령은 Day 066~068 범위. Vite 청크 경고 |
+| 066 | 완료(시제품 이동) | `src/game/systems/storyActorMovement.ts`, `src/game/systems/storyActorMovement.test.ts`, `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/storyEvents.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/createGame.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 98/98 통과; `npm run build` 통과 | 우정 이벤트의 NPC 이동 명령, 대체 역할은 플레이어 이동 대상 해석, 활성 팀에 없는 NPC 명령 거절. 50ms 프레임 이동 상한·충돌·잘못된 좌표, 실제 Scene의 NPC 이동·대체 NPC 미생성을 자동 확인. 브라우저 이동 연출은 미검증 | 이동 경로 탐색은 없고 장애물에 닿으면 정지. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
