@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 080 이벤트 통합 검증 완료. 다음 작업은 Day 081. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 081 동료 데이터 정의 완료. 다음 작업은 Day 082. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -103,6 +103,7 @@
 | 078 | 완료 | `src/data/checkpoints.ts`, `src/domain/checkpoint.ts`, `src/domain/checkpoint.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 114/114 통과; `npm run build` 통과 | 필드·숲 맵 진입 시 체크포인트 ID 저장, 새 게임 시작 시 해당 맵·좌표 복원, 출구 전환 좌표 우선 적용. 저장 v5와 v4 이하 이행, 알 수 없는 ID 거절 자동 확인. 브라우저 새로고침 검증은 미실시 | 샘플 맵당 체크포인트 한 곳. Vite 청크 경고 |
 | 079 | 완료(샘플 일지) | `src/data/journalEntries.ts`, `src/domain/storyJournal.ts`, `src/domain/storyJournal.test.ts`, `src/components/StoryJournal.tsx`, `src/components/StoryJournal.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 117/117 통과; `npm run build` 통과 | 스토리 플래그 조건을 만족한 자체 작성 요약만 일지에 표시. ID 중복·알 수 없는 플래그 거절, 빈 일지와 잠긴 항목 비표시 렌더 확인. 브라우저 시각 검증은 미실시 | 일지 내용은 시제품 4항목. Vite 청크 경고 |
 | 080 | 완료(도메인 통합 검증) | `src/domain/storyIntegration.test.tsx`, `docs/09-story-system-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 119/119 통과; `npm run build` 통과 | 8개 파트너별 역할 해석→전투 보상→이벤트 수행 주체·대화 분기→퀘스트 3종·보상→진화 해금→체크포인트·일지·HUD→저장 복원을 통합 테스트로 확인. 미충족 이벤트와 잘못된 저장은 거절. 개발 서버 루트·호스트 모듈·맵 HTTP 200 확인. 브라우저 실제 조작은 미검증 | 실제 프로필 선택 UI가 없어 파피몬 경로는 도메인 검증만 수행. 브라우저 연속 플레이 미검증, Vite 청크 경고 |
+| 081 | 완료(동료 데이터 계약) | `src/data/companionTeams.ts`, `src/domain/companionTeams.ts`, `src/domain/companionTeams.test.ts`, `docs/PROGRESS.md` | `npm run test` 121/121 통과; `npm run build` 통과 | 기존 고정 역할·인물·파트너 조합에 전투 행동 스타일을 역할 ID로 연결. 8경로에서 플레이어 팀 제외·7팀 후보, 합류 역할 필터, 잘못된 파트너 거절을 자동 확인. 동료 UI는 없어 수동 조작 미검증 | 동료 상태와 실제 필드 생성은 후속 Day. 임시 행동 스타일 수치 미정, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

@@ -1,0 +1,12 @@
+import { roleTeams } from '../domain/characterResolver';
+
+export type CompanionRoleId = typeof roleTeams[number]['roleId'];
+export type CompanionStyle = 'melee' | 'ranged' | 'support';
+
+const styles = {
+  courage: 'melee', friendship: 'melee', love: 'ranged', knowledge: 'ranged',
+  purity: 'support', sincerity: 'support', hope: 'support', light: 'melee',
+} as const satisfies Record<CompanionRoleId, CompanionStyle>;
+
+// Keep character/partner pairs in roleTeams; combat behavior is keyed by that stable role ID.
+export const companionTeams = roleTeams.map((team) => ({ ...team, style: styles[team.roleId] }));
