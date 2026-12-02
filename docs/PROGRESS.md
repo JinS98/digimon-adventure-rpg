@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 121 여름 캠프 스토리·퀘스트 데이터 완료. 다음 작업은 Day 122 여름 캠프 맵·픽셀 리소스. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 122 여름 캠프 맵·픽셀 리소스 완료. 다음 작업은 Day 123 여름 캠프 전투·이벤트 연결. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -144,6 +144,7 @@
 | 119 | 완료 | `src/domain/saveRegression.test.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 181/181 통과; `npm run build` 통과 | Chrome에서 8개 파트너 각각 새 게임→프로필 이름·파트너·대체 인물·역할·문장·진행 버전 8 확인→새로고침→슬롯 불러오기 성공, 브라우저 예외 0건. 8경로 분기 플래그·발견·아이템·대체 팀 NPC 제외와 손상 저장 거부 자동 검증 | 브라우저에서 각 경로의 전체 스토리 분기·전투 후 저장을 끝까지 플레이한 것은 미검증. Vite 청크 경고 |
 | 120 | 완료(시제품 범위) | `docs/12-core-day120-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/04-data.md`, `README.md`, `docs/PROGRESS.md` | `npm run art:check` 임시 샘플 2개 통과; `npm run test` 181/181 통과; `npm run build` 통과 | Chrome에서 8경로 생성·불러오기(119일차), 필드·전투 일시정지, 일반 전투 승리 XP 25·Lv2·그레이몬 해금, 필드 복귀, IndexedDB XP·도감 발견 저장→새로고침 복원, 브라우저 예외 0건. 기존 조준 좌표와 WebGL 캔버스 직렬화 검사는 실패 후 화면 좌표·캡처 방식으로 바꿔 재검증 통과 | 정식 프롤로그·아트·게임 오디오 없음. 7종 비아구몬 전투 수치 임시, 보스 후반·8경로 전체 스토리·동료 전투불능 실플레이·접근성 실기기 미검증. Vite 청크 경고 |
 | 121 | 완료(데이터 계약) | `src/data/dialogues.ts`, `src/data/storyFlags.ts`, `src/data/summerCamp.ts`, `src/data/summerCamp.test.ts`, `docs/13-summer-camp-story.md`, `docs/PROGRESS.md` | 첫 `npm run build` 역할 필터 타입 오류로 실패 후 수정; `npm run test` 184/184 통과; `npm run build` 재실행 통과; `git diff --check` 통과 | 공식 1화 사건 순서와 히카리 캠프 불참 근거를 확인. 8개 파트너 경로의 NPC 중복·대사 치환·가트몬 별도 도입부를 자동 검증. 개발 서버 5174 포트에서 HTTP 200 확인; 5173은 기존 프로세스 점유. 브라우저 프롤로그 플레이는 아직 연결 전이라 미검증 | 프롤로그 퀘스트는 아직 HUD/저장/Phaser 진행에 미연결. 가트몬 경로의 `camp-party-arrived` 발생 경로와 늦은 합류 장면은 후속 이벤트 구현 필요. 임시 대사·Vite 청크 경고 |
+| 122 | 완료(맵·임시 리소스 계약) | `public/assets/maps/summer-camp.json`, `public/assets/sprites/camp-tent-temp.svg`, `public/assets/licenses.csv`, `src/game/systems/summerCampMap.test.js`, `docs/14-summer-camp-map.md`, `docs/PROGRESS.md` | 첫 `npm run build`는 Node 내장 모듈을 TS 테스트에서 가져온 타입 오류로 실패; 테스트를 기존 맵 테스트와 같은 JS 형식으로 변경 후 `npm run test` 187/187 통과, `npm run build` 통과, `npm run art:check` 샘플 2개 통과 | Tiled 레이어·NPC 7명·충돌·출입구 플래그·텐트 파일 경로 자동 확인. 개발 서버에서 캠프 JSON 200(application/json), 텐트 SVG 200(image/svg+xml) 확인. Phaser에 미연결이므로 실제 캠프 화면과 이동 조작은 미검증 | 캠프 맵 로드·텐트 렌더·출입구 잠금은 Day 123 연결 대상. 역할별 NPC/적 정식 픽셀 스프라이트 미확보. Vite 청크 경고 |
 
 ## 저장 동기화 오류 수정 (Day 110 후)
 
