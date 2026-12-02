@@ -162,6 +162,7 @@ export class PrototypeScene extends Phaser.Scene {
       color: '#ffffff',
     });
     this.bridge.emitEvent({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
+    this.bridge.emitEvent({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID, mapId: this.mapId });
   }
 
   update(_time: number, delta: number): void {

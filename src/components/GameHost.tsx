@@ -141,6 +141,17 @@ export function GameHost() {
         return;
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
+      if (event.type === 'map-entered') {
+        const next = applyQuestStep(progress, 'grove-survey',
+          { kind: 'explore', targetId: event.mapId });
+        if (next !== progress) {
+          progress = next;
+          saveProgress(window.localStorage, progress);
+          setProgressView(progress);
+          setNpcMessage('숲 탐험 목표 완료');
+        }
+        return;
+      }
       if (event.type === 'item-collected') {
         const collected = collectItem(progress, event.itemId);
         if (collected === progress) return;

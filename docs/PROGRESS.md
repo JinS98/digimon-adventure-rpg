@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 072 수집 목표 완료. 다음 작업은 Day 073 탐험 목표. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 073 탐험 목표 완료. 다음 작업은 Day 074 보상 처리. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -95,6 +95,7 @@
 | 070 | 완료(8경로 검증) | `src/domain/questCondition.ts`, `src/domain/questCondition.test.ts`, `src/domain/questState.ts`, `src/domain/questState.test.ts`, `src/components/GameHost.tsx`, `docs/09-story-system-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 102/102 통과; `npm run build` 통과; 개발 서버 루트·임시 초상화 3개 HTTP 200 | 8개 파트너 경로에서 역할 목표를 해석하고 우정 역할 대체 시 자기 NPC 대화를 요구하지 않도록 자동 완료. 알 수 없는 역할·조우 ID, 비활성 NPC, 잘못된 신호 거절. 새 스토리 검수 및 수동 체크리스트 기록. 실제 브라우저 조작은 미검증 | 프로필 UI가 없어 파피몬 경로는 순수 TS 검증. NPC 이동 경로·컷신 시각 품질 및 Vite 청크 경고 남음 |
 | 071 | 완료 | `src/data/quests.ts`, `src/domain/questCondition.ts`, `src/domain/questState.ts`, `src/domain/questState.test.ts`, `src/domain/progressData.test.ts`, `docs/PROGRESS.md` | 첫 빌드에서 `count` 추론 타입 오류, 수정 후 `npm run test` 103/103·`npm run build` 통과 | 처치 횟수 목표의 부분 진행·완료 전환, 다른 단계 신호 무시와 저장 수치 경계를 자동 확인. 기존 첫 처치 목표는 1회로 명시. 브라우저 반복 처치는 미검증 | 반복 처치 퀘스트 콘텐츠는 후속 작성. Vite 청크 경고 |
 | 072 | 완료(임시 수집물) | `src/data/items.ts`, `src/data/quests.ts`, `src/domain/itemCollection.ts`, `src/domain/itemCollection.test.ts`, `src/domain/questCondition.ts`, `src/domain/questState.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/game/gameBridge.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 `npm run test`는 기존 NPC 테스트가 새 수집물에 먼저 반응하여 실패, 테스트 환경 수정 후 105/105 통과; `npm run build` 통과 | 필드의 임시 사각형 아이템을 T로 획득해 `field-research` 수집 퀘스트 완료, 같은 아이템 재획득 방지와 새로고침 시 미표시. 저장 v4 및 v3 이하 이행·잘못된 아이템/수량 거절을 자동 확인. 브라우저 실제 수집은 미검증 | 수집물은 임시 그래픽. Vite 청크 경고 |
+| 073 | 완료 | `src/data/quests.ts`, `src/domain/questCondition.ts`, `src/domain/explorationQuest.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | 첫 빌드에서 중복 import 오류 후 수정, 최종 `npm run test` 106/106·`npm run build` 통과 | 숲 맵 Scene 준비 이벤트로 `grove-survey` 탐험 목표 완료, 다른 맵·중복 진입은 무시, 잘못된 맵 ID 거절과 저장 복원 자동 확인. 실제 맵 이동 조작은 미검증 | 탐험 목표는 맵 진입 단위. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

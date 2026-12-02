@@ -13,11 +13,16 @@ export const quests = {
     steps: [{ id: 'collect-signal', kind: 'collect' as const, targetId: 'field-signal', count: 1 }],
     completionFlag: 'field-research-complete',
   },
+  'grove-survey': {
+    id: 'grove-survey', chapterId: 'prototype',
+    steps: [{ id: 'enter-grove', kind: 'explore' as const, targetId: 'sample-grove' }],
+    completionFlag: 'grove-survey-complete',
+  },
 } as const;
 
 export type QuestId = keyof typeof quests;
 export type QuestDefinition = {
   id: string; chapterId: string;
-  steps: readonly { id: string; kind: 'defeat' | 'meet-role' | 'collect'; targetId: string; count?: number }[];
+  steps: readonly { id: string; kind: 'defeat' | 'meet-role' | 'collect' | 'explore'; targetId: string; count?: number }[];
   completionFlag: string;
 };

@@ -11,6 +11,7 @@ export const BATTLE_SCENE_ID = 'Battle' as const;
 
 export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
+  | { type: 'map-entered'; sceneId: typeof PROTOTYPE_SCENE_ID; mapId: FieldSnapshot['mapId'] }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
   | { type: 'item-collected'; sceneId: typeof PROTOTYPE_SCENE_ID; itemId: ItemId }

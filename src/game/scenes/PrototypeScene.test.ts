@@ -448,7 +448,8 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(bridge, createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.create();
-    expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
+    expect(onEvent).toHaveBeenLastCalledWith({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID,
+      mapId: 'sample-field' });
     const firstActor = view.actors[0];
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
     scene.update(0, 16);
@@ -478,7 +479,8 @@ describe('PrototypeScene lifecycle', () => {
     expect(firstActor.x).toBe(stoppedX);
 
     scene.create();
-    expect(onEvent).toHaveBeenLastCalledWith({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
+    expect(onEvent).toHaveBeenLastCalledWith({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID,
+      mapId: 'sample-field' });
     expect(view.actors).toHaveLength(2);
     view.addedKeys.filter((key) => key.code === 68).at(-1)!.isDown = true;
     scene.update(0, 16);
