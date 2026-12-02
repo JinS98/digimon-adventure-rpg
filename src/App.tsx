@@ -12,7 +12,7 @@ import { createPlayerProfile } from './domain/saveData';
 import { loadSave, saveSnapshot } from './storage/saveDataStorage';
 import { SaveSlotSelect } from './components/SaveSlotSelect';
 import { openSaveDatabase, putSaveSlot } from './storage/indexedDbSaveStorage';
-import { getSaveSlot } from './storage/indexedDbSaveStorage';
+import { getSaveSlot, restoreBackupSlot } from './storage/indexedDbSaveStorage';
 import type { PlayerProfile } from './domain/saveData';
 import { migrateLegacyProgress } from './domain/legacySaveMigration';
 import type { SaveData } from './domain/saveData';
@@ -40,6 +40,14 @@ export default function App() {
   if (mode === 'title') return <main><TitleScreen onStart={() => setMode('slots')} /></main>;
   if (mode === 'slots') return <main><SaveSlotSelect onBack={() => setMode('title')}
     onNewGame={(id) => { setSelectedSlot(id); setSaveError(false); setMode('new-game'); }}
+    onRestore={async (id) => {
+      try {
+        const database = await openSaveDatabase();
+        let save;
+        try { save = await restoreBackupSlot(database, id); } finally { database.close(); }
+        startSavedGame(id, save);
+      } catch { setSaveError(true); }
+    }}
     onImport={async (id) => {
       try {
         const raw = window.localStorage.getItem('digimon-adventure-progress');

@@ -24,6 +24,7 @@ export function createPlayerProfile(id: string, name: string, partnerDigimonId: 
 }
 
 export function encodeSaveData(save: SaveData): string {
+  if (save.progress.player.partnerId !== save.playerProfile.partnerDigimonId) throw new Error('Mismatched partner');
   const { partnerId: _partnerId, ...player } = save.progress.player;
   return JSON.stringify({ schemaVersion: 1, playerProfile: save.playerProfile,
     progress: { ...save.progress, player } });

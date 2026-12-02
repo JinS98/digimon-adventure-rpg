@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { decodeSaveData } from '../domain/saveData';
-import { listSaveSlots, openSaveDatabase } from '../storage/indexedDbSaveStorage';
+import { getBackupSlot, listSaveSlots, openSaveDatabase } from '../storage/indexedDbSaveStorage';
 
-export type SlotSummary = { id: number; name: string | null; damaged: boolean };
+export type SlotSummary = { id: number; name: string | null; damaged: boolean; hasBackup: boolean };
 
-export function SaveSlotSelect({ onNewGame, onLoad, onImport, onBack }: {
+export function SaveSlotSelect({ onNewGame, onLoad, onImport, onRestore, onBack }: {
   onNewGame: (id: number) => void; onLoad: (id: number) => void;
-  onImport: (id: number) => void; onBack: () => void;
+  onImport: (id: number) => void; onRestore: (id: number) => void; onBack: () => void;
 }) {
   const [slots, setSlots] = useState<SlotSummary[] | null>(null);
   const [error, setError] = useState(false);
@@ -15,13 +15,15 @@ export function SaveSlotSelect({ onNewGame, onLoad, onImport, onBack }: {
     openSaveDatabase().then(async (database) => {
       try {
         const rows = await listSaveSlots(database);
-        if (!cancelled) setSlots([1, 2, 3].map((id) => {
+        const summaries = await Promise.all([1, 2, 3].map(async (id) => {
           const row = rows.find((entry) => entry.id === id);
-          if (!row) return { id, name: null, damaged: false };
+          const hasBackup = Boolean(await getBackupSlot(database, id));
+          if (!row) return { id, name: null, damaged: false, hasBackup };
           let save = null;
           try { save = decodeSaveData(JSON.parse(row.payload)); } catch { /* damaged slot */ }
-          return { id, name: save?.playerProfile.name ?? null, damaged: !save };
+          return { id, name: save?.playerProfile.name ?? null, damaged: !save, hasBackup };
         }));
+        if (!cancelled) setSlots(summaries);
       } finally { database.close(); }
     }).catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
@@ -36,8 +38,12 @@ export function SaveSlotSelect({ onNewGame, onLoad, onImport, onBack }: {
         {slot.name || slot.damaged ? '새 게임으로 덮어쓰기' : '새 게임'}
       </button>
       {slot.name && <button type="button" onClick={() => onLoad(slot.id)}>불러오기</button>}
+      {slot.damaged && slot.hasBackup && <button type="button" onClick={() => onRestore(slot.id)}>백업 복원</button>}
     </div>)}
-    {slots?.some((slot) => !slot.name && !slot.damaged) && window.localStorage.getItem('digimon-adventure-progress')
+    {slots?.some((slot) => !slot.name && !slot.damaged) && (() => {
+      try { return Boolean(window.localStorage.getItem('digimon-adventure-progress')); }
+      catch { return false; }
+    })()
       && <button type="button" onClick={() => onImport(slots.find((slot) => !slot.name && !slot.damaged)!.id)}>
         이전 진행 가져오기
       </button>}

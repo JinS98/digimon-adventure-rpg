@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 108 버전 마이그레이션 완료. 다음 작업은 Day 109 백업 및 손상 처리. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 109 백업 및 손상 처리 완료. 다음 작업은 Day 110 인벤토리 데이터. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -131,6 +131,7 @@
 | 106 | 완료 | `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 165/165 통과; `npm run build` 통과 | Chrome에서 타이틀→3개 빈 슬롯 표시→1번 선택→파피몬 새 게임→IndexedDB 슬롯 1 프로필 저장 확인, 예외 0건. 최초 자동화는 로딩 중 버튼 선택 오류로 실패, 슬롯 로드 대기 후 재실행 통과 | 슬롯 기존 저장 불러오기는 Day 107, 진행 자동 저장도 아직 미연결. Vite 청크 경고 |
 | 107 | 완료 | `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 165/165 통과; `npm run build` 통과 | Chrome에서 파피몬·한글 Hero 1번 슬롯 생성→새로고침→슬롯 이름 표시→불러오기→동일 이름·파트너 복원, 예외 0건. 진행 변경 시 로컬 스냅샷과 IndexedDB 슬롯에 순서대로 저장하도록 연결 | 전투·퀘스트 후 IndexedDB 자동 저장의 실플레이 검증은 미실시. 오래된 버전 마이그레이션은 Day 108, Vite 청크 경고 |
 | 108 | 완료(이전 이름 임시값) | `src/domain/legacySaveMigration.ts`, `src/domain/legacySaveMigration.test.ts`, `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `docs/PROGRESS.md` | `npm run test` 167/167 통과; `npm run build` 통과 | Chrome에서 기존 파피몬 진행만 남기고 IndexedDB 슬롯·프로필 스냅샷 삭제→이전 진행 가져오기→이름 `모험가`, 파피몬·우정 역할 복원, 예외 0건. 역할을 알 수 없는 v0·미지 파트너 거부 자동 검증 | v1~v7 구형 진행에는 이름·UUID가 없어 가져오기 시 새 UUID와 `모험가` 이름을 부여한다. 손상 데이터 안내·백업은 Day 109, Vite 청크 경고 |
+| 109 | 완료 | `src/storage/indexedDbSaveStorage.ts`, `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `src/domain/saveData.ts`, `src/domain/saveData.test.ts`, `docs/PROGRESS.md` | `npm run test` 167/167 통과; `npm run build` 통과 | Chrome에서 슬롯 저장→다시 저장해 백업 생성→주 슬롯 JSON 고의 손상→재시작 시 손상 안내·백업 복원 버튼→프로필 복원, 예외 0건. 파트너 불일치 인코딩 거부 자동 검증 | 백업은 IndexedDB 내 최근 유효 저장 1개이며 브라우저 저장소 전체 삭제에는 대응하지 못함. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

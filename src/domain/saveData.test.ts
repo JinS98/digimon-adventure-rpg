@@ -16,4 +16,7 @@ it('rejects mismatched character or crest and invalid names', () => {
   raw.playerProfile.crestId = 'friendship';
   expect(decodeSaveData(raw)).toBeNull();
   expect(() => createPlayerProfile(id, ' ', 'agumon', 'normal')).toThrow();
+  expect(() => encodeSaveData({ schemaVersion: 1,
+    playerProfile: createPlayerProfile(id, 'Hero', 'agumon', 'normal'),
+    progress: defaultProgress('gabumon') })).toThrow('Mismatched partner');
 });
