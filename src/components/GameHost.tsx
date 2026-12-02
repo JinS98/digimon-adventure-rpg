@@ -18,6 +18,7 @@ import { dialogues } from '../data/dialogues';
 import { resolveDialogue, type ResolvedLine, type RoleId } from '../domain/dialogue';
 import { storyEvents, eventByRole } from '../data/storyEvents';
 import { executeStoryEvent } from '../domain/storyEvent';
+import { applyQuestStep } from '../domain/questState';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -96,6 +97,9 @@ export function GameHost() {
             experienceGained = rewards.experience - previous.experience;
             unlockedForm = newForm ? 'greymon' : null;
             progress = unlocked;
+            if (event.encounterId === 'roamer-001') {
+              progress = applyQuestStep(progress, 'first-contact', 'defeat-roamer');
+            }
             saveProgress(window.localStorage, progress);
             setProgressView(progress);
             setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
@@ -144,8 +148,13 @@ export function GameHost() {
           partnerId: progress.player.partnerId, flags: new Set(progress.flags),
         });
         if (!result.executed) return;
-        if (result.flags.size !== progress.flags.length) {
-          progress = { ...progress, flags: [...result.flags] };
+        let nextProgress = result.flags.size !== progress.flags.length
+          ? { ...progress, flags: [...result.flags] } : progress;
+        if (event.roleId === 'friendship') {
+          nextProgress = applyQuestStep(nextProgress, 'first-contact', 'meet-friendship');
+        }
+        if (nextProgress !== progress) {
+          progress = nextProgress;
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
         }

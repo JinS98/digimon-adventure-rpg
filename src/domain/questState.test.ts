@@ -1,0 +1,29 @@
+import { expect, it } from 'vitest';
+import { quests } from '../data/quests';
+import { applyQuestStep, advanceQuest, isQuestState, startQuest } from './questState';
+import { defaultProgress } from './progressData';
+
+it('advances stable quest step IDs once and grants the completion flag', () => {
+  const quest = quests['first-contact'];
+  const available = { status: 'available' as const, stepIndex: 0 };
+  const active = startQuest(quest, available);
+  expect(active).toEqual({ status: 'active', stepIndex: 0 });
+  expect(advanceQuest(quest, active, 'meet-friendship')).toBe(active);
+  const afterBattle = advanceQuest(quest, active, 'defeat-roamer');
+  expect(afterBattle).toEqual({ status: 'active', stepIndex: 1 });
+  expect(advanceQuest(quest, afterBattle, 'meet-friendship')).toEqual({ status: 'completed', stepIndex: 2 });
+  const progress = defaultProgress();
+  const first = applyQuestStep(progress, 'first-contact', 'defeat-roamer');
+  expect(first.questStates['first-contact']).toEqual(afterBattle);
+  expect(applyQuestStep(first, 'first-contact', 'defeat-roamer')).toBe(first);
+  const completed = applyQuestStep(first, 'first-contact', 'meet-friendship');
+  expect(completed.flags).toContain('first-contact-complete');
+  expect(applyQuestStep(completed, 'first-contact', 'meet-friendship')).toBe(completed);
+});
+
+it('rejects malformed saved states and empty quest definitions', () => {
+  expect(isQuestState('first-contact', { status: 'active', stepIndex: 2 })).toBe(false);
+  expect(isQuestState('unknown', { status: 'active', stepIndex: 0 })).toBe(false);
+  expect(() => startQuest({ id: '', chapterId: 'prototype', steps: [], completionFlag: '' },
+    { status: 'available', stepIndex: 0 })).toThrow();
+});

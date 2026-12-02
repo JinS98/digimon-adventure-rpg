@@ -3,7 +3,7 @@ import { decodeProgress, defaultProgress, unlockEligibleForm } from './progressD
 
 it('migrates v0 and keeps player and companion unlocks separate', () => {
   expect(decodeProgress({ schemaVersion: 0, experience: 25, claimedBattleIds: ['roamer-001'] }))
-    .toMatchObject({ schemaVersion: 2, experience: 25, energy: 100, player: { partnerId: 'agumon' } });
+    .toMatchObject({ schemaVersion: 3, experience: 25, energy: 100, questStates: {}, player: { partnerId: 'agumon' } });
   const player = defaultProgress();
   player.experience = 25;
   player.flags = ['roamer-defeated'];
@@ -20,4 +20,7 @@ it('migrates v0 and keeps player and companion unlocks separate', () => {
   expect(decodeProgress({ ...unlocked, schemaVersion: 1, energy: undefined })).toMatchObject({ energy: 100 });
   expect(decodeProgress({ ...unlocked, energy: -1 })).toBeNull();
   expect(decodeProgress({ ...unlocked, energy: 101 })).toBeNull();
+  expect(decodeProgress({ ...unlocked, schemaVersion: 2, questStates: undefined })).toMatchObject({ questStates: {} });
+  expect(decodeProgress({ ...unlocked, questStates: { unknown: { status: 'active', stepIndex: 0 } } })).toBeNull();
+  expect(decodeProgress({ ...unlocked, questStates: { 'first-contact': { status: 'completed', stepIndex: 1 } } })).toBeNull();
 });
