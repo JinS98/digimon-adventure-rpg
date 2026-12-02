@@ -4,8 +4,8 @@ import { listSaveSlots, openSaveDatabase } from '../storage/indexedDbSaveStorage
 
 export type SlotSummary = { id: number; name: string | null; damaged: boolean };
 
-export function SaveSlotSelect({ onNewGame, onBack }: {
-  onNewGame: (id: number) => void; onBack: () => void;
+export function SaveSlotSelect({ onNewGame, onLoad, onBack }: {
+  onNewGame: (id: number) => void; onLoad: (id: number) => void; onBack: () => void;
 }) {
   const [slots, setSlots] = useState<SlotSummary[] | null>(null);
   const [error, setError] = useState(false);
@@ -34,6 +34,7 @@ export function SaveSlotSelect({ onNewGame, onBack }: {
       <button type="button" onClick={() => onNewGame(slot.id)}>
         {slot.name || slot.damaged ? '새 게임으로 덮어쓰기' : '새 게임'}
       </button>
+      {slot.name && <button type="button" onClick={() => onLoad(slot.id)}>불러오기</button>}
     </div>)}
     <button type="button" onClick={onBack}>타이틀로</button>
   </section>;

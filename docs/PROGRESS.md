@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 106 저장 슬롯 완료. 다음 작업은 Day 107 불러오기. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 107 불러오기 완료. 다음 작업은 Day 108 버전 마이그레이션. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -129,6 +129,7 @@
 | 104 | 완료 | `src/domain/saveData.ts`, `src/domain/saveData.test.ts`, `src/storage/saveDataStorage.ts`, `src/App.tsx`, `docs/PROGRESS.md` | `npm run test` 164/164 통과; `npm run build` 통과 | Chrome에서 파피몬 새 게임 생성 후 저장 프로필의 UUID·이름·파트너·매튜·우정·난이도 일치, 진행 스냅샷에 파트너 중복 없음, 예외 0건 확인. 불일치 문장·빈 이름 거부 자동 검증 | 기존 진행 데이터와 새 스냅샷 저장 키는 병행 중이며 지속 갱신·로드는 Day 105~107 범위. Vite 청크 경고 |
 | 105 | 완료 | `src/storage/indexedDbSaveStorage.ts`, `src/storage/indexedDbSaveStorage.test.ts`, `docs/PROGRESS.md` | `npm run test` 165/165 통과; `npm run build` 통과 | Chrome IndexedDB에서 2번 슬롯 저장→조회·목록→삭제→빈 슬롯 확인. 범위 밖 ID·저장소 미지원 거부 자동 검증 | 앱의 슬롯 UI와 자동 저장 연결은 Day 106~107 범위. Vite 청크 경고 |
 | 106 | 완료 | `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 165/165 통과; `npm run build` 통과 | Chrome에서 타이틀→3개 빈 슬롯 표시→1번 선택→파피몬 새 게임→IndexedDB 슬롯 1 프로필 저장 확인, 예외 0건. 최초 자동화는 로딩 중 버튼 선택 오류로 실패, 슬롯 로드 대기 후 재실행 통과 | 슬롯 기존 저장 불러오기는 Day 107, 진행 자동 저장도 아직 미연결. Vite 청크 경고 |
+| 107 | 완료 | `src/components/SaveSlotSelect.tsx`, `src/App.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 165/165 통과; `npm run build` 통과 | Chrome에서 파피몬·한글 Hero 1번 슬롯 생성→새로고침→슬롯 이름 표시→불러오기→동일 이름·파트너 복원, 예외 0건. 진행 변경 시 로컬 스냅샷과 IndexedDB 슬롯에 순서대로 저장하도록 연결 | 전투·퀘스트 후 IndexedDB 자동 저장의 실플레이 검증은 미실시. 오래된 버전 마이그레이션은 Day 108, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

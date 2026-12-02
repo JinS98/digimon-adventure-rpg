@@ -33,6 +33,10 @@ import { applyCompanionEvolutionEvent } from '../domain/companionEvolution';
 import { awardCompanionAffinity } from '../domain/companionAffinity';
 import { claimFriendshipPatrolReward } from '../domain/companionQuest';
 import { CompanionHealthHud, type CompanionHealthView } from './CompanionHealthHud';
+import type { PlayerProfile } from '../domain/saveData';
+import { saveSnapshot } from '../storage/saveDataStorage';
+import { openSaveDatabase, putSaveSlot } from '../storage/indexedDbSaveStorage';
+import { starterPartners } from '../data/starterPartners';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -44,7 +48,7 @@ const statusLabels: Record<HostStatus, string> = {
   error: '시제품을 시작할 수 없음',
 };
 
-export function GameHost() {
+export function GameHost({ slotId, playerProfile }: { slotId: number; playerProfile: PlayerProfile }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<GameBridge | null>(null);
   const bindings = useSettings((state) => state.bindings);
@@ -59,6 +63,7 @@ export function GameHost() {
   const [dialogue, setDialogue] = useState<{ lines: ResolvedLine[]; index: number } | null>(null);
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
+  const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -70,6 +75,17 @@ export function GameHost() {
     let stopObservingScale: (() => void) | null = null;
     let cancelled = false;
     let progress = loadProgress(window.localStorage);
+    let saveQueue = Promise.resolve();
+    const persistProgress = () => {
+      const snapshot = structuredClone(progress);
+      saveProgress(window.localStorage, snapshot);
+      saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile, progress: snapshot });
+      saveQueue = saveQueue.then(async () => {
+        const database = await openSaveDatabase();
+        try { await putSaveSlot(database, slotId, { schemaVersion: 1, playerProfile, progress: snapshot }); }
+        finally { database.close(); }
+      }).catch(() => { if (!cancelled) setStorageError(true); });
+    };
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
     let activeBattleDifficulty: Difficulty = 'normal';
     let activeBattleParty: CompanionRoleId[] = [];
@@ -136,7 +152,7 @@ export function GameHost() {
             for (const roleId of activeBattleParty) {
               progress = awardCompanionAffinity(progress, roleId, 10);
             }
-            saveProgress(window.localStorage, progress);
+            persistProgress();
             setProgressView(progress);
             setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
               + (newForm ? ' · 그레이몬 해금' : ''));
@@ -157,7 +173,7 @@ export function GameHost() {
                 alreadyClaimed = false;
                 setNpcMessage('우정 동료 공동 퀘스트 완료 · 경험치 +10 · 친밀도 +20');
               }
-              saveProgress(window.localStorage, progress);
+              persistProgress();
               setProgressView(progress);
             }
           }
@@ -172,7 +188,7 @@ export function GameHost() {
           const next = switchForm(progress, target);
           if (next === progress) return;
           progress = next;
-          saveProgress(window.localStorage, progress);
+          persistProgress();
           setProgressView(progress);
           bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: target });
           setNpcMessage(`${target === 'greymon' ? '그레이몬' : '아구몬'} 형태 · Q ${skillsForForm(target)[0]}`);
@@ -184,7 +200,7 @@ export function GameHost() {
         useSettings.getState().setBattleActive(false);
         progress = recoverBattleEnergy(progress);
         activeBattleParty = [];
-        saveProgress(window.localStorage, progress);
+        persistProgress();
         setProgressView(progress);
         setStatus('ready');
         setBattleResult(null);
@@ -200,7 +216,7 @@ export function GameHost() {
         if (next !== progress) {
           progress = claimQuestReward(next, 'grove-survey');
           rewards = { ...rewards, experience: progress.experience };
-          saveProgress(window.localStorage, progress);
+          persistProgress();
           setProgressView(progress);
           if (next.questStates['grove-survey']?.status === 'completed'
             && !wasCompleted) {
@@ -215,7 +231,7 @@ export function GameHost() {
         progress = claimQuestReward(applyQuestStep(collected, 'field-research',
           { kind: 'collect', targetId: event.itemId }), 'field-research');
         rewards = { ...rewards, experience: progress.experience };
-        saveProgress(window.localStorage, progress);
+        persistProgress();
         setProgressView(progress);
         setNpcMessage(`${items[event.itemId].label} 획득`);
         return;
@@ -224,7 +240,7 @@ export function GameHost() {
         const storyEventId = eventByRole[event.roleId as RoleId];
         if (!storyEventId) {
           progress = meetCompanion(progress, event.roleId as CompanionRoleId);
-          saveProgress(window.localStorage, progress);
+          persistProgress();
           setProgressView(progress);
           bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
             joinedRoleIds: progress.joinedRoleIds });
@@ -248,7 +264,7 @@ export function GameHost() {
         if (nextProgress !== progress) {
           progress = nextProgress;
           rewards = { ...rewards, experience: progress.experience };
-          saveProgress(window.localStorage, progress);
+          persistProgress();
           setProgressView(progress);
           bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
             joinedRoleIds: progress.joinedRoleIds });
@@ -266,7 +282,9 @@ export function GameHost() {
         const command = result.commands.find((entry) => entry.kind === 'start-dialogue');
         if (!command) return;
         const lines = resolveDialogue(dialogues[command.dialogueId], {
-          playerName: '모험가', partnerName: progress.player.partnerId === 'agumon' ? '아구몬' : progress.player.partnerId,
+          playerName: playerProfile.name,
+          partnerName: starterPartners.find((choice) => choice.partnerId === playerProfile.partnerDigimonId)?.partner
+            ?? playerProfile.partnerDigimonId,
           partnerId: progress.player.partnerId, flags: new Set(progress.flags),
         });
         if (lines.length) {
@@ -316,7 +334,7 @@ export function GameHost() {
       stopObservingScale?.();
       game?.destroy(true);
     };
-  }, []);
+  }, [slotId, playerProfile]);
 
   useEffect(() => {
     bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings });
@@ -327,6 +345,7 @@ export function GameHost() {
     <section aria-label="게임 시제품">
       <div className="game" ref={parentRef} />
       <p role="status">{statusLabels[status]}</p>
+      {storageError && <p role="alert">진행 내용을 슬롯에 저장하지 못했습니다.</p>}
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
       {progressView.companions.gabumon?.includes('garurumon')
