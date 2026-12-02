@@ -16,6 +16,9 @@ import { advanceStoryActorMovement } from '../systems/storyActorMovement';
 import { items, type ItemId } from '../../data/items';
 import type { CheckpointId } from '../../data/checkpoints';
 import { resolveCheckpoint } from '../../domain/checkpoint';
+import { resolveCompanionCandidates } from '../../domain/companionTeams';
+import { advanceFieldCompanion } from '../systems/fieldCompanionFollow';
+import type { CompanionRoleId } from '../../data/companionTeams';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -31,6 +34,8 @@ export class PrototypeScene extends Phaser.Scene {
     sprite: Phaser.GameObjects.Rectangle; halfHeight: number;
     target: { x: number; y: number } | null }> = [];
   private fieldItems: Array<{ id: ItemId; x: number; y: number; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private followers: Array<{ roleId: CompanionRoleId; x: number; y: number;
+    sprite: Phaser.GameObjects.Rectangle }> = [];
   private playerEventTarget: { x: number; y: number } | null = null;
   private cameraCueTimer: Phaser.Time.TimerEvent | null = null;
   private transitionTimer: Phaser.Time.TimerEvent | null = null;
@@ -71,6 +76,7 @@ export class PrototypeScene extends Phaser.Scene {
 
   create(): void {
     this.dialogueActive = false;
+    this.followers = [];
     this.playerEventTarget = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
@@ -210,6 +216,14 @@ export class PrototypeScene extends Phaser.Scene {
       npc.sprite.setDepth(npc.y);
       if (result !== 'moving') npc.target = null;
     }
+    let leader: { x: number; y: number } = actor;
+    for (const follower of this.followers) {
+      advanceFieldCompanion(follower, leader, delta, (x, y) => this.canOccupy(x, y));
+      follower.sprite.x = follower.x;
+      follower.sprite.y = follower.y;
+      follower.sprite.setDepth(follower.y + 8);
+      leader = follower;
+    }
     for (const monster of this.monsters) {
       updateMonsterPatrol(monster.patrol, delta);
       monster.sprite.x = monster.patrol.x;
@@ -274,6 +288,20 @@ export class PrototypeScene extends Phaser.Scene {
 
   private handleCommand(command: GameCommand): void {
     if (command.sceneId !== PROTOTYPE_SCENE_ID) return;
+    if (command.type === 'sync-field-companions') {
+      const teams = resolveCompanionCandidates(this.getPartnerId(), new Set(command.joinedRoleIds));
+      const active = new Set(teams.map((team) => team.roleId));
+      for (const follower of this.followers.filter((entry) => !active.has(entry.roleId))) follower.sprite.destroy();
+      this.followers = this.followers.filter((entry) => active.has(entry.roleId));
+      for (const team of teams) {
+        if (this.followers.some((entry) => entry.roleId === team.roleId) || !this.actor) continue;
+        const x = this.actor.x - 30 - this.followers.length * 18;
+        const y = this.actor.y;
+        const sprite = this.add.rectangle(x, y, 12, 12, 0x8bd5e1).setDepth(y + 8);
+        this.followers.push({ roleId: team.roleId, x, y, sprite });
+      }
+      return;
+    }
     if (command.type === 'set-dialogue-active') {
       this.dialogueActive = command.active;
       return;
@@ -351,6 +379,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
     this.interactKey = null;
     this.npcs = [];
+    this.followers = [];
     this.fieldItems = [];
     this.playerEventTarget = null;
     this.monsters = [];

@@ -185,6 +185,8 @@ export function GameHost() {
           progress = meetCompanion(progress, event.roleId as CompanionRoleId);
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
+          bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+            joinedRoleIds: progress.joinedRoleIds });
           setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
           return;
         }
@@ -204,6 +206,8 @@ export function GameHost() {
           rewards = { ...rewards, experience: progress.experience };
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
+          bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+            joinedRoleIds: progress.joinedRoleIds });
         }
         for (const command of result.commands) {
           if (command.kind === 'move-actor') bridge.sendCommand({ type: 'move-story-actor',
@@ -235,6 +239,8 @@ export function GameHost() {
       if (event.type === 'scene-stopped') setNpcMessage(null);
       if (event.type === 'scene-ready') {
         bridge.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings: bindingsRef.current });
+        bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+          joinedRoleIds: progress.joinedRoleIds });
       }
       setStatus(event.type === 'scene-ready' ? 'ready' : 'stopped');
     });

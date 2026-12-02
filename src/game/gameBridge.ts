@@ -5,6 +5,7 @@ import type { FormId } from '../data/forms';
 import type { Difficulty } from '../domain/difficulty';
 import type { RoleId } from '../domain/dialogue';
 import type { ItemId } from '../data/items';
+import type { CompanionRoleId } from '../data/companionTeams';
 
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export const BATTLE_SCENE_ID = 'Battle' as const;
@@ -25,6 +26,7 @@ export type GameEvent =
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
+  | { type: 'sync-field-companions'; sceneId: typeof PROTOTYPE_SCENE_ID; joinedRoleIds: CompanionRoleId[] }
   | { type: 'set-dialogue-active'; sceneId: typeof PROTOTYPE_SCENE_ID; active: boolean }
   | { type: 'move-story-actor'; sceneId: typeof PROTOTYPE_SCENE_ID;
       actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }

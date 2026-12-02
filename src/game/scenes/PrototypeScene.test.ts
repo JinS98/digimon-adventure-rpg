@@ -648,3 +648,23 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   view.events.emit('shutdown');
   expect(view.tweenStops.at(-1)).toHaveBeenCalledOnce();
 });
+
+it('creates one field follower for a joined NPC team and removes it on leave', () => {
+  const bridge = new GameBridge();
+  const scene = new PrototypeScene(bridge, createDefaultBindings());
+  const view = scene as unknown as TestSceneView;
+  scene.create();
+  bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+    joinedRoleIds: ['courage', 'friendship'] });
+  const follower = view.rectangles.find((sprite) => sprite.x === 290 && sprite.y === 180)!;
+  expect(follower).toBeDefined();
+  bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+    joinedRoleIds: ['friendship'] });
+  expect(follower.destroy).not.toHaveBeenCalled();
+  scene.update(0, 50);
+  expect(follower.x).toBeGreaterThan(290);
+  bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+    joinedRoleIds: [] });
+  expect(follower.destroy).toHaveBeenCalledOnce();
+  view.events.emit('shutdown');
+});
