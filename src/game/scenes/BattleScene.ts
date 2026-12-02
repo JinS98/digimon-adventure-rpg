@@ -25,6 +25,7 @@ import { phaseForHealth, type BossPhase } from '../../domain/bossPhase';
 import { decideBattleOutcome, type BattleOutcome } from '../../domain/battleOutcome';
 import { statsForLevel } from '../../domain/levelStats';
 import { skillsForForm } from '../../domain/formSwitch';
+import { enemyAiPatterns } from '../../domain/enemyAiPattern';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -200,11 +201,12 @@ export class BattleScene extends Phaser.Scene {
       this.playerHitWindow.invulnerableMs = 250;
     }
     this.dodgeWasDown = dodgeDown;
+    const aiPattern = enemyAiPatterns[this.context!.difficulty];
     if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable,
-      this.enemySpeed * (this.bossPhase ?? 1));
+      this.enemySpeed * aiPattern.chaseMultiplier * (this.bossPhase ?? 1));
     if (this.enemy && this.warningVisual) {
       const telegraph = advanceEnemyTelegraph(this.enemyTelegraph,
-        Math.hypot(this.enemy.x - this.player.x, this.enemy.y - this.player.y), delta);
+        Math.hypot(this.enemy.x - this.player.x, this.enemy.y - this.player.y), delta, aiPattern);
       this.warningVisual.x = this.enemy.x;
       this.warningVisual.y = this.enemy.y;
       this.warningVisual.setVisible(this.enemyTelegraph.warningMs > 0);
