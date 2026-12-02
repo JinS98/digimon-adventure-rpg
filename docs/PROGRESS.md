@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 116 오디오 설정 완료. 다음 작업은 Day 117 일시정지. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 117 일시정지 완료. 다음 작업은 Day 118 접근성 및 키 설정 UI. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -139,6 +139,7 @@
 | 114 | 완료 | `src/components/CodexPanel.tsx`, `src/components/CodexPanel.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 175/175 통과; `npm run build` 통과 | Chrome에서 파피몬 새 게임→도감 열기→발견 1/12·파피몬 표시·미발견 항목 마스킹, 새로고침 후 슬롯 불러오기, 예외 0건 | 브라우저에서 실제 적을 만난 뒤 발견 수가 오르는 장면은 미검증. 정식 도감 아트 없음, Vite 청크 경고 |
 | 115 | 완료 | `src/data/worldMapRegions.ts`, `src/domain/worldMapView.ts`, `src/domain/worldMapView.test.ts`, `src/components/WorldMapPanel.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 176/176 통과; `npm run build` 통과 | Chrome에서 새 게임 월드맵의 현재 시작 들판·숲 미방문 표시, 새로고침 후 슬롯 복원, 예외 0건. 첫 자동화는 슬롯 로딩 전 버튼 선택으로 실패, 대기 조건 수정 후 통과. 체크포인트·퀘스트 완료로 숲 방문 유지 자동 검증 | 실제 출입구 이동 뒤 월드맵 변화의 브라우저 조작은 미검증. 정식 지도 그래픽 없음, Vite 청크 경고 |
 | 116 | 완료(미리 듣기 신호음) | `src/domain/settingsData.ts`, `src/domain/settingsData.test.ts`, `src/storage/settingsStorage.ts`, `src/storage/settingsStorage.test.ts`, `src/state/settings.ts`, `src/components/AudioSettingsPanel.tsx`, `src/App.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 177/177 통과; `npm run build` 통과 | Chrome에서 음소거 선택→설정 버전 2 저장→새로고침·슬롯 불러오기 후 체크 상태 유지, 예외 0건. v1 설정 이전·음량 범위 초과 거부 자동 검증 | 실제 소리 청취는 헤드리스 환경에서 미검증. 현재 게임 효과음은 없고 미리 듣기 신호음만 제공. Vite 청크 경고 |
+| 117 | 완료 | `src/components/PausePanel.tsx`, `src/components/PausePanel.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 178/178 통과; `npm run build` 통과 | Chrome에서 필드 일시정지 버튼→대화상자 표시→재개 후 대화상자 제거·새로고침 복원, 예외 0건. Esc·재설정 문자·숫자 키 매핑 자동 검증 | 필드 이동·전투 적 행동이 실제로 멈추는 장면의 연속 프레임 비교는 미검증. Vite 청크 경고 |
 
 ## 저장 동기화 오류 수정 (Day 110 후)
 

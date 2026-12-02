@@ -44,6 +44,8 @@ import { discoverDigimon, migrateCodexDiscoveries } from '../domain/codexData';
 import { encounters } from '../data/encounters';
 import { CodexPanel } from './CodexPanel';
 import { WorldMapPanel } from './WorldMapPanel';
+import { PausePanel } from './PausePanel';
+import type { KeyboardKey } from '../domain/inputActions';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -59,6 +61,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const parentRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<GameBridge | null>(null);
   const useItemRef = useRef<(id: InventoryItemId) => void>(() => {});
+  const togglePauseRef = useRef<() => void>(() => {});
   const bindings = useSettings((state) => state.bindings);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
@@ -74,6 +77,9 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
   const [storageError, setStorageError] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const pauseKey = (bindings.pause.find((binding) => binding.device === 'keyboard') as
+    { device: 'keyboard'; key: KeyboardKey } | undefined)?.key ?? 'ESC';
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -82,6 +88,22 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
     const bridge = new GameBridge();
     bridgeRef.current = bridge;
     let game: Phaser.Game | null = null;
+    let pausedScene: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID | null = null;
+    togglePauseRef.current = () => {
+      if (!game) return;
+      if (pausedScene) {
+        game.scene.resume(pausedScene);
+        pausedScene = null;
+        setPaused(false);
+        return;
+      }
+      const activeScene = game.scene.isActive(BATTLE_SCENE_ID) ? BATTLE_SCENE_ID
+        : game.scene.isActive(PROTOTYPE_SCENE_ID) ? PROTOTYPE_SCENE_ID : null;
+      if (!activeScene) return;
+      game.scene.pause(activeScene);
+      pausedScene = activeScene;
+      setPaused(true);
+    };
     let stopObservingScale: (() => void) | null = null;
     let cancelled = false;
     let progress = loadProgress(window.localStorage);
@@ -353,6 +375,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
 
     return () => {
       cancelled = true;
+      togglePauseRef.current = () => {};
       useItemRef.current = () => {};
       useSettings.getState().setBattleActive(false);
       unsubscribe();
@@ -371,6 +394,8 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   return (
     <section aria-label="게임 시제품">
       <div className="game" ref={parentRef} />
+      <PausePanel paused={paused} disabled={status !== 'ready' && status !== 'battle'}
+        pauseKey={pauseKey} onToggle={() => togglePauseRef.current()} />
       <p role="status">{statusLabels[status]}</p>
       {storageError && <p role="alert">진행 내용을 슬롯에 저장하지 못했습니다.</p>}
       {npcMessage && <p>{npcMessage}</p>}
