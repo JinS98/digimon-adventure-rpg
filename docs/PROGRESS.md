@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 059 성장 테스트 완료. 다음 작업은 Day 060 밸런스 검수. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
+현재: Day 060 밸런스 검수 완료. 요청 범위인 Day 060까지 커밋·푸시 후 종료. 다음 작업은 Day 061이며 사용자 요청 전 진행하지 않는다. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`. 게임 진행 저장·스토리 기능은 해당 미래 Day 범위다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -82,6 +82,7 @@
 | 057 | 완료 | `src/domain/experience.ts`, `src/domain/experience.test.ts`, `src/components/GrowthHud.tsx`, `src/components/GrowthHud.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 85/85 통과; `npm run build` 통과 | 레벨·현재 형태·다음 레벨까지의 XP와 진화 에너지를 분리된 HUD에 표시. XP 0/10/20 및 Lv60 상한, 진행도·에너지 meter 렌더를 자동 확인. 실제 브라우저 시각 검증은 미실시 | 성장 곡선·HUD 미술은 시제품. Vite 청크 경고 |
 | 058 | 완료 | `src/components/BattleResult.tsx`, `src/components/BattleResult.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 86/86 통과; `npm run build` 통과 | 승리 보상·현재 레벨·새 형태 해금, 중복 보상 메시지, 패배 시 보상 숨김과 필드 복귀 버튼을 결과 컴포넌트에 연결. 서버 렌더 검증. 브라우저 실제 승패 화면은 미검증 | 임시 UI와 Vite 청크 경고 |
 | 059 | 완료 | `src/domain/growthJourney.test.ts`, `docs/PROGRESS.md` | `npm run test` 88/88 통과; `npm run build` 통과 | 쉬움 승리 보상→Lv2→그레이몬 해금→진화 에너지 소비→전투 후 회복→저장·복원→중복 보상 차단과 에너지 부족·회복 경계를 통합 테스트로 확인. 실제 브라우저 전 과정은 미검증 | 성장 수치는 시제품. Vite 청크 경고 |
+| 060 | 완료(시제품 수치 검수) | `src/domain/balanceAudit.test.ts`, `docs/08-balance-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 90/90 통과; `npm run build` 통과; 개발 서버 HTTP 200 | Lv2 기본 공격·적 피해·격파 타격·보상 XP를 난이도별 계산표로 확인하고 난이도 순서 회귀 테스트 추가. 최신 성장 HUD·전투 결과·에너지 동작에 맞게 수동 체크리스트 수정. 실제 브라우저 반복 플레이는 미검증 | 어려움 보스 21회 기본 타격 등 실전 소요 시간과 체감 난이도 측정 필요. 회복 배율 미연결, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
