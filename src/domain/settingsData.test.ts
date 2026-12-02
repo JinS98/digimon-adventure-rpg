@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultBindings } from './keyBindings';
-import { decodeSettings, encodeSettings, SETTINGS_SCHEMA_VERSION } from './settingsData';
+import { decodeSettings, encodeSettings, defaultAudioSettings, SETTINGS_SCHEMA_VERSION } from './settingsData';
 
 describe('versioned settings data', () => {
   it('accepts a complete current settings record', () => {
-    const settings = { difficulty: 'hard' as const, bindings: createDefaultBindings() };
+    const settings = { difficulty: 'hard' as const, bindings: createDefaultBindings(), audio: defaultAudioSettings };
     expect(decodeSettings(JSON.parse(encodeSettings(settings)))).toEqual({
       ok: true, settings, migrated: false,
     });
@@ -14,7 +14,7 @@ describe('versioned settings data', () => {
   it('migrates a version zero difficulty record to default bindings', () => {
     expect(decodeSettings({ schemaVersion: 0, difficulty: 'easy' })).toEqual({
       ok: true,
-      settings: { difficulty: 'easy', bindings: createDefaultBindings() },
+      settings: { difficulty: 'easy', bindings: createDefaultBindings(), audio: defaultAudioSettings },
       migrated: true,
     });
   });
@@ -34,6 +34,8 @@ describe('versioned settings data', () => {
       bindings: { ...bindings, aim: [{ device: 'pointer', motion: 'unknown' }] },
     }).ok).toBe(false);
     expect(decodeSettings({ schemaVersion: 0, difficulty: 'unknown' }).ok).toBe(false);
+    expect(decodeSettings({ schemaVersion: 2, difficulty: 'normal', bindings,
+      audio: { volume: 2, muted: false } }).ok).toBe(false);
     expect(decodeSettings({ schemaVersion: 99, difficulty: 'normal', bindings })).toEqual({
       ok: false, reason: 'unsupported-version',
     });

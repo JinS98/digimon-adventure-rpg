@@ -37,7 +37,7 @@ describe('settings persistence', () => {
     expect(second.getState().storageStatus).toBe('loaded');
     expect(second.getState().difficulty).toBe('hard');
     expect(second.getState().bindings.moveRight[0]).toEqual({ device: 'keyboard', key: 'H' });
-    expect(JSON.parse(storage.read()!).schemaVersion).toBe(1);
+    expect(JSON.parse(storage.read()!).schemaVersion).toBe(2);
   });
 
   it('rewrites version zero settings to the current schema', () => {
@@ -45,7 +45,20 @@ describe('settings persistence', () => {
     const result = loadSettings(storage);
     expect(result.status).toBe('migrated');
     expect(result.settings.difficulty).toBe('easy');
-    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: 1, difficulty: 'easy' });
+    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: 2, difficulty: 'easy' });
+  });
+
+  it('migrates version one and restores audio settings after reload', () => {
+    const legacy = memoryStorage(JSON.stringify({ schemaVersion: 1, difficulty: 'normal',
+      bindings: createStore(createSettingsState(null)).getState().bindings }));
+    expect(loadSettings(legacy).status).toBe('migrated');
+    const first = createStore(createSettingsState(legacy));
+    first.getState().setAudioVolume(0.35);
+    first.getState().setAudioMuted(true);
+    const second = createStore(createSettingsState(legacy));
+    expect(second.getState().audio).toEqual({ volume: 0.35, muted: true });
+    first.getState().setAudioVolume(2);
+    expect(first.getState().audio.volume).toBe(0.35);
   });
 
   it('keeps migrated settings in memory when the rewrite fails', () => {

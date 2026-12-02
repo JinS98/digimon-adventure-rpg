@@ -3,15 +3,19 @@ import type { Difficulty } from '../domain/difficulty';
 import type { InputAction } from '../domain/inputActions';
 import { rebindKeyboard, type BindingMap, type RebindResult } from '../domain/keyBindings';
 import { getBrowserSettingsStorage, loadSettings, saveSettings, type SettingsStorage, type SettingsStorageStatus } from '../storage/settingsStorage';
+import type { AudioSettings } from '../domain/settingsData';
 
 export type SettingsState = {
   difficulty: Difficulty;
   battleActive: boolean;
   bindings: BindingMap;
+  audio: AudioSettings;
   storageStatus: SettingsStorageStatus;
   setDifficulty: (difficulty: Difficulty) => void;
   setBattleActive: (active: boolean) => void;
   setKeyboardBinding: (action: InputAction, slot: number, key: string) => RebindResult;
+  setAudioVolume: (volume: number) => void;
+  setAudioMuted: (muted: boolean) => void;
 };
 
 export function createSettingsState(storage: SettingsStorage | null): StateCreator<SettingsState> {
@@ -24,7 +28,7 @@ export function createSettingsState(storage: SettingsStorage | null): StateCreat
       setDifficulty: (difficulty) => {
         const current = get();
         if (current.battleActive || difficulty === current.difficulty) return;
-        const settings = { difficulty, bindings: current.bindings };
+        const settings = { difficulty, bindings: current.bindings, audio: current.audio };
         set({ difficulty, storageStatus: saveSettings(storage, settings) ? 'saved' : 'save-error' });
       },
       setBattleActive: (active) => {
@@ -34,10 +38,24 @@ export function createSettingsState(storage: SettingsStorage | null): StateCreat
         const current = get();
         const result = rebindKeyboard(current.bindings, action, slot, key);
         if (result.ok && result.bindings !== current.bindings) {
-          const settings = { difficulty: current.difficulty, bindings: result.bindings };
+          const settings = { difficulty: current.difficulty, bindings: result.bindings, audio: current.audio };
           set({ bindings: result.bindings, storageStatus: saveSettings(storage, settings) ? 'saved' : 'save-error' });
         }
         return result;
+      },
+      setAudioVolume: (volume) => {
+        if (!Number.isFinite(volume) || volume < 0 || volume > 1 || volume === get().audio.volume) return;
+        const current = get();
+        const audio = { ...current.audio, volume };
+        set({ audio, storageStatus: saveSettings(storage, { difficulty: current.difficulty,
+          bindings: current.bindings, audio }) ? 'saved' : 'save-error' });
+      },
+      setAudioMuted: (muted) => {
+        if (typeof muted !== 'boolean' || muted === get().audio.muted) return;
+        const current = get();
+        const audio = { ...current.audio, muted };
+        set({ audio, storageStatus: saveSettings(storage, { difficulty: current.difficulty,
+          bindings: current.bindings, audio }) ? 'saved' : 'save-error' });
       },
     };
   };

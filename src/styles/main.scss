@@ -25,6 +25,9 @@
 .world-map-panel { max-width: 500px; margin: 12px 0; padding: 12px; border: 1px solid #60746d; border-radius: 6px; }
 .world-map-panel h2 { font-size: 1rem; }
 .world-map-panel li { margin: 5px 0; }
+.audio-settings { max-width: 500px; margin: 16px 0; padding: 12px; border: 1px solid #60746d; border-radius: 6px; }
+.audio-settings label { display: block; margin: 8px 0; }
+.audio-settings input[type=range] { display: block; width: 100%; }
 
 .battle-result { margin: 12px 0; padding: 16px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
 .battle-result h2 { margin: 0 0 8px; }

@@ -1,11 +1,21 @@
 import { isDifficulty, type Difficulty } from './difficulty';
 import { createDefaultBindings, isBindingMap, type BindingMap } from './keyBindings';
 
-export const SETTINGS_SCHEMA_VERSION = 1;
+export const SETTINGS_SCHEMA_VERSION = 2;
+
+export type AudioSettings = { readonly volume: number; readonly muted: boolean };
+export const defaultAudioSettings: AudioSettings = { volume: 0.5, muted: false };
+export function isAudioSettings(value: unknown): value is AudioSettings {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const audio = value as Record<string, unknown>;
+  return typeof audio.volume === 'number' && Number.isFinite(audio.volume)
+    && audio.volume >= 0 && audio.volume <= 1 && typeof audio.muted === 'boolean';
+}
 
 export type SettingsData = {
   readonly difficulty: Difficulty;
   readonly bindings: BindingMap;
+  readonly audio: AudioSettings;
 };
 
 type DecodeResult =
@@ -21,17 +31,21 @@ export function decodeSettings(value: unknown): DecodeResult {
     }
     return {
       ok: true,
-      settings: { difficulty: record.difficulty, bindings: createDefaultBindings() },
+      settings: { difficulty: record.difficulty, bindings: createDefaultBindings(), audio: defaultAudioSettings },
       migrated: true,
     };
   }
-  if (record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
+  if (record.schemaVersion !== 1 && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
     return { ok: false, reason: 'unsupported-version' };
   }
   if (typeof record.difficulty !== 'string' || !isDifficulty(record.difficulty) || !isBindingMap(record.bindings)) {
     return { ok: false, reason: 'invalid' };
   }
-  return { ok: true, settings: { difficulty: record.difficulty, bindings: record.bindings }, migrated: false };
+  if (record.schemaVersion === 1) return { ok: true,
+    settings: { difficulty: record.difficulty, bindings: record.bindings, audio: defaultAudioSettings }, migrated: true };
+  if (!isAudioSettings(record.audio)) return { ok: false, reason: 'invalid' };
+  return { ok: true, settings: { difficulty: record.difficulty, bindings: record.bindings,
+    audio: record.audio }, migrated: false };
 }
 
 export function encodeSettings(settings: SettingsData): string {
