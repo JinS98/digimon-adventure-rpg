@@ -34,6 +34,9 @@ const baseSkillIds: Record<SkillAction, string> = {
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
   private player: Phaser.GameObjects.Rectangle | null = null;
+  private formEffect: Phaser.GameObjects.Ellipse | null = null;
+  private formTween: Phaser.Tweens.Tween | null = null;
+  private visibleForm: 'agumon' | 'greymon' = 'agumon';
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
@@ -96,6 +99,7 @@ export class BattleScene extends Phaser.Scene {
         obstacle.width, obstacle.height, 0x697b78);
     }
     this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
+    this.visibleForm = 'agumon';
     this.enemy = this.add.rectangle(460, 180, 24, 28, 0xc17864);
     this.warningVisual = this.add.ellipse(460, 180, 100, 100, 0xf06c53, 0.2).setVisible(false);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
@@ -133,6 +137,22 @@ export class BattleScene extends Phaser.Scene {
         this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
         this.skillTiming = { cooldowns: new Map(), casting: null };
         this.player?.setFillStyle(command.formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
+        if (this.player && command.formId !== this.visibleForm) {
+          this.formTween?.stop();
+          this.formEffect?.destroy();
+          const effect = this.add.ellipse(this.player.x, this.player.y, 28, 32,
+            command.formId === 'greymon' ? 0xf4cf78 : 0x8bd5e1, 0.65);
+          this.formEffect = effect;
+          this.formTween = this.tweens.add({ targets: effect, scaleX: 3, scaleY: 3,
+            alpha: 0, duration: 360, ease: 'Cubic.Out', onComplete: () => {
+              effect.destroy();
+              if (this.formEffect === effect) {
+                this.formEffect = null;
+                this.formTween = null;
+              }
+            } });
+        }
+        this.visibleForm = command.formId;
         return;
       }
       if (command.type === 'set-battle-level' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
@@ -328,6 +348,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private clearReferences(): void {
+    this.formTween?.stop();
+    this.formEffect?.destroy();
+    this.formTween = null;
+    this.formEffect = null;
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();

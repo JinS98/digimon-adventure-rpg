@@ -33,6 +33,14 @@ vi.mock('phaser', () => {
     rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }> = [];
     texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
+    tweenConfigs: Array<{ onComplete?: () => void }> = [];
+    tweenStops: Array<ReturnType<typeof vi.fn>> = [];
+    tweens = { add: (config: { onComplete?: () => void }) => {
+      this.tweenConfigs.push(config);
+      const stop = vi.fn();
+      this.tweenStops.push(stop);
+      return { stop };
+    } };
     addedKeys: Array<{ code: number; isDown: boolean }> = [];
     removedCodes: number[] = [];
     restartCount = 0;
@@ -77,6 +85,7 @@ vi.mock('phaser', () => {
       },
       ellipse: (x: number, y: number) => {
         const ellipse = { x, y, depth: 0, visible: true,
+          destroy: vi.fn(),
           setDepth: (depth: number) => { ellipse.depth = depth; return ellipse; },
           setVisible: (visible: boolean) => { ellipse.visible = visible; return ellipse; },
         };
@@ -135,6 +144,8 @@ type TestSceneView = {
   rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>;
   texts: Array<{ setText: ReturnType<typeof vi.fn> }>;
   ellipses: Array<{ x: number; y: number; depth: number; visible: boolean }>;
+  tweenConfigs: Array<{ onComplete?: () => void }>;
+  tweenStops: Array<ReturnType<typeof vi.fn>>;
   addedKeys: Array<{ code: number; isDown: boolean }>;
   removedCodes: number[];
   restartCount: number;
@@ -500,6 +511,13 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 108/108');
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
   expect(view.rectangles[3].setFillStyle).toHaveBeenCalledWith(0xe36e46);
+  expect(view.tweenConfigs).toHaveLength(1);
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
+  expect(view.tweenConfigs).toHaveLength(1);
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'agumon' });
+  expect(view.tweenStops[0]).toHaveBeenCalledOnce();
+  expect(view.tweenConfigs).toHaveLength(2);
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
   view.addedKeys.find((key) => key.code === 70)!.isDown = true;
   scene.update(0, 16);
   expect(onEvent).toHaveBeenCalledWith({ type: 'form-request', sceneId: BATTLE_SCENE_ID, action: 'evolve' });
@@ -520,4 +538,6 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return' });
   expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
   expect(view.scene.resume).toHaveBeenCalledWith(PROTOTYPE_SCENE_ID);
+  view.events.emit('shutdown');
+  expect(view.tweenStops.at(-1)).toHaveBeenCalledOnce();
 });
