@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 070 퀘스트 조건 검증 완료. 사용자 요청 범위인 Day 070까지 커밋·푸시 후 종료. 다음 작업은 Day 071이며 새 요청 전 진행하지 않는다. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 071 처치 목표 완료. 다음 작업은 Day 072 수집 목표. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -93,6 +93,7 @@
 | 068 | 완료(임시 페이드) | `src/domain/storyEvent.ts`, `src/domain/storyEvent.test.ts`, `src/data/storyEvents.ts`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 98/98 통과; `npm run build` 통과 | 공통 이벤트의 검정/흰색 페이드 명령과 100~2000ms 유효 범위, Phaser fadeOut→fadeIn 연결 및 반복 실행·Scene 종료 타이머 정리를 자동 확인. 실제 브라우저 전환 품질은 미검증 | 페이드 화면 전환만 구현한 임시 연출. Vite 청크 경고 |
 | 069 | 완료(시제품 퀘스트) | `src/data/quests.ts`, `src/domain/questState.ts`, `src/domain/questState.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 100/100 통과; `npm run build` 통과 | `first-contact` 퀘스트의 ID 기반 대기→진행→완료, 단계 순서·중복 방지·완료 플래그를 구현. 일반 몬스터 승리와 우정 NPC 상호작용에 연결. 저장 v3와 v0~v2 이행·잘못된 퀘스트 상태 거절 확인. 브라우저 퀘스트 전 과정은 미검증 | 우정 역할을 대체한 플레이어의 단계 자동 해석은 Day 070에서 검수. Vite 청크 경고 |
 | 070 | 완료(8경로 검증) | `src/domain/questCondition.ts`, `src/domain/questCondition.test.ts`, `src/domain/questState.ts`, `src/domain/questState.test.ts`, `src/components/GameHost.tsx`, `docs/09-story-system-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 102/102 통과; `npm run build` 통과; 개발 서버 루트·임시 초상화 3개 HTTP 200 | 8개 파트너 경로에서 역할 목표를 해석하고 우정 역할 대체 시 자기 NPC 대화를 요구하지 않도록 자동 완료. 알 수 없는 역할·조우 ID, 비활성 NPC, 잘못된 신호 거절. 새 스토리 검수 및 수동 체크리스트 기록. 실제 브라우저 조작은 미검증 | 프로필 UI가 없어 파피몬 경로는 순수 TS 검증. NPC 이동 경로·컷신 시각 품질 및 Vite 청크 경고 남음 |
+| 071 | 완료 | `src/data/quests.ts`, `src/domain/questCondition.ts`, `src/domain/questState.ts`, `src/domain/questState.test.ts`, `src/domain/progressData.test.ts`, `docs/PROGRESS.md` | 첫 빌드에서 `count` 추론 타입 오류, 수정 후 `npm run test` 103/103·`npm run build` 통과 | 처치 횟수 목표의 부분 진행·완료 전환, 다른 단계 신호 무시와 저장 수치 경계를 자동 확인. 기존 첫 처치 목표는 1회로 명시. 브라우저 반복 처치는 미검증 | 반복 처치 퀘스트 콘텐츠는 후속 작성. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

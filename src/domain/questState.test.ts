@@ -27,3 +27,15 @@ it('rejects malformed saved states and empty quest definitions', () => {
   expect(() => startQuest({ id: '', chapterId: 'prototype', steps: [], completionFlag: '' },
     { status: 'available', stepIndex: 0 })).toThrow();
 });
+
+it('counts only matching defeats and persists partial kill progress', () => {
+  const quest = { ...quests['first-contact'], steps: [
+    { id: 'defeat-roamer', kind: 'defeat' as const, targetId: 'roamer-001', count: 2 },
+    quests['first-contact'].steps[1],
+  ] };
+  const active = startQuest(quest, { status: 'available', stepIndex: 0 });
+  const one = advanceQuest(quest, active, 'defeat-roamer');
+  expect(one).toEqual({ status: 'active', stepIndex: 0, stepProgress: 1 });
+  expect(advanceQuest(quest, one, 'meet-friendship')).toBe(one);
+  expect(advanceQuest(quest, one, 'defeat-roamer')).toEqual({ status: 'active', stepIndex: 1 });
+});

@@ -23,4 +23,7 @@ it('migrates v0 and keeps player and companion unlocks separate', () => {
   expect(decodeProgress({ ...unlocked, schemaVersion: 2, questStates: undefined })).toMatchObject({ questStates: {} });
   expect(decodeProgress({ ...unlocked, questStates: { unknown: { status: 'active', stepIndex: 0 } } })).toBeNull();
   expect(decodeProgress({ ...unlocked, questStates: { 'first-contact': { status: 'completed', stepIndex: 1 } } })).toBeNull();
+  expect(decodeProgress({ ...unlocked, questStates: { 'first-contact': {
+    status: 'active', stepIndex: 0, stepProgress: 1,
+  } } })).toBeNull();
 });

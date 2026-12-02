@@ -13,6 +13,8 @@ export function validateQuestDefinition(quest: QuestDefinition): void {
   }
   for (const step of quest.steps) {
     if (!step.id.trim() || !step.targetId.trim()
+      || step.count !== undefined && (!Number.isInteger(step.count) || step.count < 1 || step.count > 99)
+      || step.kind !== 'defeat' && step.count !== undefined
       || step.kind === 'defeat' && !Object.hasOwn(encounters, step.targetId)
       || step.kind === 'meet-role' && !roleTeams.some((team) => team.roleId === step.targetId)
       || step.kind !== 'defeat' && step.kind !== 'meet-role') {
