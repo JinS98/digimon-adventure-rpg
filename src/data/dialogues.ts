@@ -24,4 +24,3 @@ export const dialogues = {
     ],
   },
 } as const satisfies Record<string, Dialogue>;
-
