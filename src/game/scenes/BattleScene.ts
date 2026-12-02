@@ -32,6 +32,7 @@ import { advanceMeleeCompanion } from '../systems/meleeCompanionAi';
 import { advanceRangedCompanion } from '../systems/rangedCompanionAi';
 import { advanceSupportCompanion } from '../systems/supportCompanionAi';
 import { advanceCompanionDodge } from '../systems/companionDodge';
+import { canCompanionEngage, type CompanionOrder } from '../../domain/companionOrder';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -50,6 +51,7 @@ export class BattleScene extends Phaser.Scene {
     sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
     dodgeCooldownMs: number }> = [];
   private focusTargetId: string | null = null;
+  private companionOrder: CompanionOrder = 'auto';
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private hitText: Phaser.GameObjects.Text | null = null;
@@ -148,14 +150,24 @@ export class BattleScene extends Phaser.Scene {
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
     this.focusTargetId = null;
+    this.companionOrder = 'auto';
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
       if (command.type === 'focus-companions' && command.sceneId === BATTLE_SCENE_ID) {
         if (this.outcome || !this.context || !this.companions.length || this.enemyHealth.current <= 0) return;
         this.focusTargetId = this.context.enemyIds[0];
+        this.companionOrder = 'focus';
         this.bridge.emitEvent({ type: 'companion-order', sceneId: BATTLE_SCENE_ID,
           mode: 'focus', targetId: this.focusTargetId });
+        return;
+      }
+      if (command.type === 'set-companion-order' && command.sceneId === BATTLE_SCENE_ID) {
+        if (this.outcome || !this.companions.length) return;
+        this.companionOrder = command.mode;
+        this.focusTargetId = null;
+        this.bridge.emitEvent({ type: 'companion-order', sceneId: BATTLE_SCENE_ID,
+          mode: command.mode, targetId: null });
         return;
       }
       if (command.type === 'set-battle-form' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
@@ -213,7 +225,10 @@ export class BattleScene extends Phaser.Scene {
     if (!this.player || !this.movementInput || this.outcome) return;
     for (const companion of this.companions) {
       companion.targetId = companion.style === 'support' ? 'player'
-        : selectCompanionTarget(companion.sprite, this.enemy && this.context
+        : selectCompanionTarget(companion.sprite,
+          canCompanionEngage(this.companionOrder,
+            this.enemy ? { x: this.enemy.x, y: this.enemy.y, hp: this.enemyHealth.current } : null,
+            this.player) && this.enemy && this.context
         ? [{ id: this.context.enemyIds[0], x: this.enemy.x, y: this.enemy.y, hp: this.enemyHealth.current }]
         : [], this.focusTargetId)?.id ?? null;
     }
@@ -340,7 +355,11 @@ export class BattleScene extends Phaser.Scene {
         }
         continue;
       }
-      if (!this.enemy || !companion.targetId) continue;
+      if (!this.enemy || !companion.targetId) {
+        moveEnemyToward(companion.sprite, this.player, delta, isArenaPositionWalkable, 80,
+          this.companionOrder === 'rally' ? 28 : 50);
+        continue;
+      }
       const state = { x: companion.sprite.x, y: companion.sprite.y, cooldownMs: companion.cooldownMs };
       const attack = companion.style === 'melee'
         ? advanceMeleeCompanion(state, this.enemy, delta, isArenaPositionWalkable)
@@ -457,6 +476,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemy = null;
     this.companions = [];
     this.focusTargetId = null;
+    this.companionOrder = 'auto';
     this.warningVisual = null;
     this.hitText = null;
     this.healthText = null;

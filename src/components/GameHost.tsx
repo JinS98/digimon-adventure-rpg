@@ -87,7 +87,8 @@ export function GameHost() {
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'companion-order') {
-        setNpcMessage(`동료 집중 공격: ${event.targetId}`);
+        setNpcMessage(event.mode === 'focus' ? `동료 집중 공격: ${event.targetId}`
+          : event.mode === 'defend' ? '동료 방어 명령' : '동료 집결 명령');
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-phase') {
@@ -313,6 +314,12 @@ export function GameHost() {
       {status === 'battle' && !battleResult && <button type="button" onClick={() =>
         bridgeRef.current?.sendCommand({ type: 'focus-companions', sceneId: BATTLE_SCENE_ID })
       }>집중 공격</button>}
+      {status === 'battle' && !battleResult && <button type="button" onClick={() =>
+        bridgeRef.current?.sendCommand({ type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'defend' })
+      }>방어</button>}
+      {status === 'battle' && !battleResult && <button type="button" onClick={() =>
+        bridgeRef.current?.sendCommand({ type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'rally' })
+      }>집결</button>}
       <button
         type="button"
         disabled={status !== 'ready'}

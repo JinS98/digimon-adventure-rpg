@@ -689,6 +689,12 @@ it('creates battle party sprites from the validated two-companion context', () =
   bridge.sendCommand({ type: 'focus-companions', sceneId: BATTLE_SCENE_ID });
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-order', sceneId: BATTLE_SCENE_ID,
     mode: 'focus', targetId: 'roamer' });
+  bridge.sendCommand({ type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'rally' });
+  scene.update(0, 16);
+  expect((scene as unknown as { companions: Array<{ targetId: string | null }> }).companions
+    .map((companion) => companion.targetId)).toEqual([null, null]);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'companion-order', sceneId: BATTLE_SCENE_ID,
+    mode: 'rally', targetId: null });
   view.events.emit('shutdown');
 });
 

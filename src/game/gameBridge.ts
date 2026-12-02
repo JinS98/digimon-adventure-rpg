@@ -6,6 +6,7 @@ import type { Difficulty } from '../domain/difficulty';
 import type { RoleId } from '../domain/dialogue';
 import type { ItemId } from '../data/items';
 import type { CompanionRoleId } from '../data/companionTeams';
+import type { CompanionOrder } from '../domain/companionOrder';
 
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export const BATTLE_SCENE_ID = 'Battle' as const;
@@ -23,7 +24,7 @@ export type GameEvent =
   | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }
   | { type: 'form-request'; sceneId: typeof BATTLE_SCENE_ID; action: 'evolve' | 'devolve' }
   | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' }
-  | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: 'focus'; targetId: string };
+  | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: Exclude<CompanionOrder, 'auto'>; targetId: string | null };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
@@ -39,6 +40,7 @@ export type GameCommand =
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }
   | { type: 'focus-companions'; sceneId: typeof BATTLE_SCENE_ID }
+  | { type: 'set-companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: 'defend' | 'rally' }
   | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID; bindings: BindingMap };
 
 type EventListener = (event: GameEvent) => void;

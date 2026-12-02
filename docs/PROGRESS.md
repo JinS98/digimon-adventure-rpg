@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 091 집중 공격 명령 완료. 다음 작업은 Day 092. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 092 방어 및 집결 명령 완료. 다음 작업은 Day 093. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -114,6 +114,7 @@
 | 089 | 완료(임시 지원 AI) | `src/domain/combatStats.ts`, `src/game/systems/supportCompanionAi.ts`, `src/game/systems/supportCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 141/141 통과; `npm run build` 통과 | 지원형 동료가 플레이어를 따라가며 110 거리에서 체력 8을 회복하고 1500ms 쿨타임 적용. 최대 HP 상한, 패배 상태 부활 금지, 가득 찬 체력·무효 대상·연속 회복 차단 자동 확인. 브라우저 전투는 미검증 | 회복량·거리 수치는 시제품. 지원 효과 그래픽 없음, Vite 청크 경고 |
 | 090 | 완료(이동 회피 시제품) | `src/game/systems/companionDodge.ts`, `src/game/systems/companionDodge.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/10-companion-system-review.md`, `docs/PROGRESS.md` | `npm run test` 144/144 통과; `npm run build` 통과 | 적 투사체가 48 이내일 때 24 거리 회피, 900ms 재사용 시간·막힌 방향의 측면 후보·플레이어/동료 간격을 자동 확인. 개발 서버 루트·호스트·전투 Scene·맵 HTTP 200. 실제 브라우저 연속 플레이는 미검증 | 동료 HP·피격 판정이 없어 시각적 회피 이동만 구현. 임시 그래픽, Vite 청크 경고 |
 | 091 | 완료(시제품 명령) | `src/domain/companionTarget.ts`, `src/domain/companionTarget.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 145/145 통과; `npm run build` 통과 | 전투의 집중 공격 버튼→Scene 대상 ID 지정 이벤트, 다중 적 중 지정 대상 우선·사망 시 근접 대상 복귀를 자동 확인. 브라우저 클릭은 미검증 | 샘플 전투 적은 1명이라 타겟 변경의 실화면 차이는 없음. 임시 UI, Vite 청크 경고 |
+| 092 | 완료(시제품 명령) | `src/domain/companionOrder.ts`, `src/domain/companionOrder.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 146/146 통과; `npm run build` 통과 | 방어 100 거리 경계·집결 공격 중단, Scene 대상 해제와 명령 이벤트를 자동 확인. 실제 브라우저 버튼 조작은 미검증 | 적 1명인 임시 전투에서 방어 행동의 체감 효과는 제한적. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
