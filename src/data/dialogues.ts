@@ -21,3 +21,7 @@ export const dialogues = {
     ],
   },
 } as const satisfies Record<string, Dialogue>;
+
+export const dialogueByRole: Partial<Record<RoleId, keyof typeof dialogues>> = {
+  friendship: 'friendship-greeting',
+};

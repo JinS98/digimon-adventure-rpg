@@ -21,6 +21,7 @@ export type GameEvent =
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
+  | { type: 'set-dialogue-active'; sceneId: typeof PROTOTYPE_SCENE_ID; active: boolean }
   | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }

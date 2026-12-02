@@ -28,6 +28,7 @@ export class PrototypeScene extends Phaser.Scene {
   private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
   private interactionWasDown = false;
+  private dialogueActive = false;
   private worldSize = { width: 960, height: 640 };
   private facing: 'down' | 'up' | 'left' | 'right' = 'down';
   private movementInput: MovementInput | null = null;
@@ -54,6 +55,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.dialogueActive = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
 
@@ -155,6 +157,7 @@ export class PrototypeScene extends Phaser.Scene {
     const actor = this.actor;
     const input = this.movementInput;
     if (!actor || !input) return;
+    if (this.dialogueActive) return;
 
     const movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     if (advanceWaterAnimation(this.waterState, delta)) {
@@ -226,6 +229,10 @@ export class PrototypeScene extends Phaser.Scene {
 
   private handleCommand(command: GameCommand): void {
     if (command.sceneId !== PROTOTYPE_SCENE_ID) return;
+    if (command.type === 'set-dialogue-active') {
+      this.dialogueActive = command.active;
+      return;
+    }
     if (command.type === 'set-bindings') {
       if (this.bindings === command.bindings) return;
       this.bindings = command.bindings;
@@ -246,6 +253,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private clearSceneReferences(): void {
+    this.dialogueActive = false;
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();

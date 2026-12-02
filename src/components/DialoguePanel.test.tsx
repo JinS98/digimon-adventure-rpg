@@ -1,0 +1,18 @@
+import { expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DialoguePanel } from './DialoguePanel';
+
+it('shows current line, progress, and a completion label on the final line', () => {
+  const lines = [
+    { id: 'one', speaker: 'friendship' as const, text: '첫 문장' },
+    { id: 'two', speaker: 'player' as const, text: '둘째 문장' },
+  ];
+  const first = renderToStaticMarkup(<DialoguePanel lines={lines} index={0} onNext={() => {}} onClose={() => {}} />);
+  expect(first).toContain('동료 · friendship');
+  expect(first).toContain('1/2');
+  expect(first).toContain('다음');
+  const last = renderToStaticMarkup(<DialoguePanel lines={lines} index={1} onNext={() => {}} onClose={() => {}} />);
+  expect(last).toContain('플레이어');
+  expect(last).toContain('대화 종료');
+  expect(renderToStaticMarkup(<DialoguePanel lines={lines} index={2} onNext={() => {}} onClose={() => {}} />)).toBe('');
+});

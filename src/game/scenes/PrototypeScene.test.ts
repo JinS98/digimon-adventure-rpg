@@ -286,6 +286,18 @@ describe('PrototypeScene lifecycle', () => {
     scene.update(0, 16);
     expect(onEvent).toHaveBeenCalledWith({ type: 'npc-interaction', sceneId: PROTOTYPE_SCENE_ID, roleId: 'friendship' });
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'npc-interaction')).toHaveLength(1);
+    bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: true });
+    interact.isDown = false;
+    scene.update(0, 16);
+    interact.isDown = true;
+    scene.update(0, 16);
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'npc-interaction')).toHaveLength(1);
+    bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+    interact.isDown = false;
+    scene.update(0, 16);
+    interact.isDown = true;
+    scene.update(0, 16);
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'npc-interaction')).toHaveLength(2);
   });
   it('reports a missing actors layer', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());

@@ -19,3 +19,8 @@
 .battle-result h2 { margin: 0 0 8px; }
 .battle-result p { margin: 4px 0; }
 .battle-result button { margin-top: 10px; padding: 8px 14px; }
+
+.dialogue-panel { margin: 12px 0; padding: 16px; max-width: 640px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
+.dialogue-panel header { display: flex; justify-content: space-between; }
+.dialogue-panel p { min-height: 3em; }
+.dialogue-panel button { margin-right: 8px; padding: 8px 14px; }

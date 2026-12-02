@@ -13,6 +13,9 @@ import { switchForm, skillsForForm, recoverBattleEnergy } from '../domain/formSw
 import { experienceForDifficulty, type Difficulty } from '../domain/difficulty';
 import { GrowthHud } from './GrowthHud';
 import { BattleResult, type BattleSummary } from './BattleResult';
+import { DialoguePanel } from './DialoguePanel';
+import { dialogues, dialogueByRole } from '../data/dialogues';
+import { resolveDialogue, type ResolvedLine, type RoleId } from '../domain/dialogue';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -36,6 +39,7 @@ export function GameHost() {
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
   const [battleResult, setBattleResult] = useState<BattleSummary | null>(null);
+  const [dialogue, setDialogue] = useState<{ lines: ResolvedLine[]; index: number } | null>(null);
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
 
   useEffect(() => {
@@ -53,6 +57,7 @@ export function GameHost() {
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
+        setDialogue(null);
         useSettings.getState().setBattleActive(true);
         activeBattleDifficulty = event.difficulty;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
@@ -128,7 +133,20 @@ export function GameHost() {
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
       if (event.type === 'npc-interaction') {
-        setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
+        const dialogueId = dialogueByRole[event.roleId as RoleId];
+        if (!dialogueId) {
+          setNpcMessage(`${event.roleId} 동료와 상호작용했습니다.`);
+          return;
+        }
+        const lines = resolveDialogue(dialogues[dialogueId], {
+          playerName: '모험가', partnerName: progress.player.partnerId === 'agumon' ? '아구몬' : progress.player.partnerId,
+          partnerId: progress.player.partnerId, flags: new Set(progress.flags),
+        });
+        if (lines.length) {
+          setDialogue({ lines, index: 0 });
+          bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: true });
+          setNpcMessage(null);
+        }
         return;
       }
       if (event.type === 'encounter') {
@@ -180,6 +198,18 @@ export function GameHost() {
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
+      {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
+        onNext={() => {
+          if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
+          else {
+            setDialogue(null);
+            bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+          }
+        }}
+        onClose={() => {
+          setDialogue(null);
+          bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+        }} />}
       {status === 'battle' && (battleResult
         ? <BattleResult summary={battleResult} onReturn={() => bridgeRef.current?.sendCommand({
           type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return',

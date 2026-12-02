@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 061 대화 데이터 계약 완료. 다음 작업은 Day 062 대화 UI. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 062 대화 UI 완료. 다음 작업은 Day 063 초상화 및 표정. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -84,6 +84,7 @@
 | 059 | 완료 | `src/domain/growthJourney.test.ts`, `docs/PROGRESS.md` | `npm run test` 88/88 통과; `npm run build` 통과 | 쉬움 승리 보상→Lv2→그레이몬 해금→진화 에너지 소비→전투 후 회복→저장·복원→중복 보상 차단과 에너지 부족·회복 경계를 통합 테스트로 확인. 실제 브라우저 전 과정은 미검증 | 성장 수치는 시제품. Vite 청크 경고 |
 | 060 | 완료(시제품 수치 검수) | `src/domain/balanceAudit.test.ts`, `docs/08-balance-review.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 90/90 통과; `npm run build` 통과; 개발 서버 HTTP 200 | Lv2 기본 공격·적 피해·격파 타격·보상 XP를 난이도별 계산표로 확인하고 난이도 순서 회귀 테스트 추가. 최신 성장 HUD·전투 결과·에너지 동작에 맞게 수동 체크리스트 수정. 실제 브라우저 반복 플레이는 미검증 | 어려움 보스 21회 기본 타격 등 실전 소요 시간과 체감 난이도 측정 필요. 회복 배율 미연결, Vite 청크 경고 |
 | 061 | 완료(시제품 계약) | `src/data/dialogues.ts`, `src/domain/dialogue.ts`, `src/domain/dialogue.test.ts`, `docs/PROGRESS.md` | `npm run test` 92/92 통과; `npm run build` 통과 | 역할 ID 화자, 플레이어 이름·파트너 토큰, 플래그 조건 및 플레이어 역할 대체를 자동 확인. 중복 라인·알 수 없는 역할/토큰·빈 프로필 거절 확인. 실제 UI·브라우저 대화는 Day 062 범위 | 프로필 입력은 Day 102 이후. 현재 표시 이름은 Day 062에서 임시 값 사용 예정. Vite 청크 경고 |
+| 062 | 완료(시제품 UI) | `src/data/dialogues.ts`, `src/components/DialoguePanel.tsx`, `src/components/DialoguePanel.test.tsx`, `src/components/GameHost.tsx`, `src/game/gameBridge.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 93/93 통과; `npm run build` 통과 | 우정 역할 NPC 상호작용 시 ID 기반 대화 패널 표시, 다음·닫기, 마지막 종료, 대화 중 필드 갱신 중지와 종료 후 재개를 자동 확인. 실제 브라우저 클릭은 미검증 | 플레이어 이름 ‘모험가’는 프로필 구현 전 임시값. 다른 NPC 대화 콘텐츠는 미작성. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
