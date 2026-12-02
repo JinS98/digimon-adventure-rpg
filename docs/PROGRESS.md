@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 078 체크포인트 이벤트 완료. 다음 작업은 Day 079 스토리 일지. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 079 스토리 일지 완료. 다음 작업은 Day 080 이벤트 통합 검증. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -101,6 +101,7 @@
 | 076 | 완료 | `src/data/storyFlags.ts`, `src/domain/storyFlag.ts`, `src/domain/storyFlag.test.ts`, `src/domain/storyEvent.ts`, `src/domain/questCondition.ts`, `src/domain/questState.ts`, `src/domain/questReward.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 110/110 통과; `npm run build` 통과 | 전투·이벤트·퀘스트 플래그 ID를 등록하고 새 기록 시 알 수 없는 ID 거절과 중복 방지 적용. 저장된 기존 플래그 읽기 정책은 유지. 브라우저 전체 진행은 미검증 | 기존 저장의 임의 플래그는 호환을 위해 보존. Vite 청크 경고 |
 | 077 | 완료(역할 분기) | `src/data/dialogues.ts`, `src/domain/dialogue.ts`, `src/domain/dialogue.test.ts`, `src/domain/partnerBranch.test.ts`, `docs/PROGRESS.md` | `npm run test` 112/112 통과; `npm run build` 통과 | 공통 우정 대화 ID에서 플레이어 역할 포함/제외 조건으로 문장 선택. 8파트너 경로에서 인사 분기 하나만 선택, 우정 역할 대체 시 플레이어 화자와 NPC 제거 확인. 실제 프로필 UI 분기 체험은 미검증 | 프로필 선택은 후속 Day, 자체 작성 샘플 대화만 존재. Vite 청크 경고 |
 | 078 | 완료 | `src/data/checkpoints.ts`, `src/domain/checkpoint.ts`, `src/domain/checkpoint.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/game/createGame.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 114/114 통과; `npm run build` 통과 | 필드·숲 맵 진입 시 체크포인트 ID 저장, 새 게임 시작 시 해당 맵·좌표 복원, 출구 전환 좌표 우선 적용. 저장 v5와 v4 이하 이행, 알 수 없는 ID 거절 자동 확인. 브라우저 새로고침 검증은 미실시 | 샘플 맵당 체크포인트 한 곳. Vite 청크 경고 |
+| 079 | 완료(샘플 일지) | `src/data/journalEntries.ts`, `src/domain/storyJournal.ts`, `src/domain/storyJournal.test.ts`, `src/components/StoryJournal.tsx`, `src/components/StoryJournal.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/PROGRESS.md` | `npm run test` 117/117 통과; `npm run build` 통과 | 스토리 플래그 조건을 만족한 자체 작성 요약만 일지에 표시. ID 중복·알 수 없는 플래그 거절, 빈 일지와 잠긴 항목 비표시 렌더 확인. 브라우저 시각 검증은 미실시 | 일지 내용은 시제품 4항목. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

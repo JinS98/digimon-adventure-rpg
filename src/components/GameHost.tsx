@@ -25,6 +25,7 @@ import { claimQuestReward } from '../domain/questReward';
 import { QuestTracker } from './QuestTracker';
 import { checkpointByMap } from '../data/checkpoints';
 import { setCheckpoint } from '../domain/checkpoint';
+import { StoryJournal } from './StoryJournal';
 import { addStoryFlag } from '../domain/storyFlag';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
@@ -273,6 +274,7 @@ export function GameHost() {
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
       <QuestTracker progress={progressView} />
+      <StoryJournal progress={progressView} />
       {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
         onNext={() => {
           if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
