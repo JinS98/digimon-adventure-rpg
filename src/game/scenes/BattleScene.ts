@@ -29,6 +29,7 @@ import { enemyAiPatterns } from '../../domain/enemyAiPattern';
 import { companionTeams, type CompanionRoleId, type CompanionStyle } from '../../data/companionTeams';
 import { selectCompanionTarget } from '../../domain/companionTarget';
 import { advanceMeleeCompanion } from '../systems/meleeCompanionAi';
+import { advanceRangedCompanion } from '../systems/rangedCompanionAi';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -75,6 +76,7 @@ export class BattleScene extends Phaser.Scene {
   private attackWasDown = false;
   private secondaryWasDown = false;
   private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private companionProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
   private enemyProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
   private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
@@ -131,6 +133,7 @@ export class BattleScene extends Phaser.Scene {
     this.attackWasDown = false;
     this.secondaryWasDown = false;
     this.projectiles = [];
+    this.companionProjectiles = [];
     this.input.mouse?.disableContextMenu();
     this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
     this.healthText = this.add.text(16, 56, `ENEMY HP ${maxHp}/${maxHp}`, { fontSize: '12px', color: '#ffffff' });
@@ -311,15 +314,32 @@ export class BattleScene extends Phaser.Scene {
       this.formWasDown[action] = down;
     }
     for (const companion of this.companions) {
-      if (companion.style !== 'melee' || !this.enemy || !companion.targetId) continue;
+      if (!this.enemy || !companion.targetId || companion.style === 'support') continue;
       const state = { x: companion.sprite.x, y: companion.sprite.y, cooldownMs: companion.cooldownMs };
-      const attack = advanceMeleeCompanion(state, this.enemy, delta, isArenaPositionWalkable);
+      const attack = companion.style === 'melee'
+        ? advanceMeleeCompanion(state, this.enemy, delta, isArenaPositionWalkable)
+        : advanceRangedCompanion(state, this.enemy, delta, isArenaPositionWalkable);
       companion.sprite.x = state.x;
       companion.sprite.y = state.y;
       companion.cooldownMs = state.cooldownMs;
-      if (attack && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(7, 'companion');
+      if (companion.style === 'melee' && attack && acceptHit(this.enemyHitWindow)) {
+        this.applyEnemyDamage(7, 'companion');
+      } else if (companion.style === 'ranged' && attack && typeof attack !== 'boolean') {
+        const projectile: ProjectileState = { x: state.x, y: state.y, direction: attack, age: 0 };
+        this.companionProjectiles.push({ state: projectile,
+          sprite: this.add.rectangle(state.x, state.y, 5, 5, 0x9bd2ff) });
+      }
       if (this.outcome) break;
     }
+    this.companionProjectiles = this.companionProjectiles.filter((projectile) => {
+      const expired = advanceProjectile(projectile.state, delta);
+      projectile.sprite.x = projectile.state.x;
+      projectile.sprite.y = projectile.state.y;
+      const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
+      if (hit && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(6, 'companion');
+      if (hit || expired) projectile.sprite.destroy();
+      return !hit && !expired;
+    });
   }
 
   private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {
@@ -403,6 +423,7 @@ export class BattleScene extends Phaser.Scene {
     this.healthText = null;
     this.playerHealthText = null;
     this.projectiles = [];
+    this.companionProjectiles = [];
     this.enemyProjectiles = [];
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);

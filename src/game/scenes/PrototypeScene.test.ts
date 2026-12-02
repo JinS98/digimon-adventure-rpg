@@ -701,3 +701,22 @@ it('lets a nearby melee companion damage the enemy once per cooldown', () => {
   expect(state.enemyHealth.current).toBe(25);
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
+
+it('fires a ranged companion projectile at its selected enemy', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['love'])));
+  scene.create();
+  const state = scene as unknown as { companions: Array<{ sprite: { x: number; y: number } }>;
+    companionProjectiles: Array<{ state: { x: number; y: number } }>;
+    enemyHealth: { current: number } };
+  state.companions[0].sprite.x = 350;
+  state.companions[0].sprite.y = 180;
+  scene.update(0, 16);
+  expect(state.companionProjectiles).toHaveLength(1);
+  state.companionProjectiles[0].state.x = 445;
+  scene.update(0, 16);
+  expect(state.enemyHealth.current).toBe(26);
+  expect(state.companionProjectiles).toHaveLength(0);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});
