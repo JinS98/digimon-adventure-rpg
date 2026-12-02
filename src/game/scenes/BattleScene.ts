@@ -33,6 +33,7 @@ import { advanceRangedCompanion } from '../systems/rangedCompanionAi';
 import { advanceSupportCompanion } from '../systems/supportCompanionAi';
 import { advanceCompanionDodge } from '../systems/companionDodge';
 import { canCompanionEngage, type CompanionOrder } from '../../domain/companionOrder';
+import { isCompanionCombatReady } from '../../domain/companionStatus';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -226,6 +227,7 @@ export class BattleScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (!this.player || !this.movementInput || this.outcome) return;
     for (const companion of this.companions) {
+      if (!isCompanionCombatReady(companion.health)) { companion.targetId = null; continue; }
       companion.targetId = companion.style === 'support' ? 'player'
         : selectCompanionTarget(companion.sprite,
           canCompanionEngage(this.companionOrder,
@@ -269,6 +271,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     for (const companion of this.companions) {
+      if (!isCompanionCombatReady(companion.health)) continue;
       const state = { x: companion.sprite.x, y: companion.sprite.y,
         cooldownMs: companion.dodgeCooldownMs };
       advanceCompanionDodge(state, this.enemyProjectiles.map((projectile) => projectile.state), delta,
@@ -292,11 +295,16 @@ export class BattleScene extends Phaser.Scene {
         this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
         this.finishIfNeeded();
       }
-      const companionHit = !hit && this.companions.find((companion) => projectileHits(projectile.state, companion.sprite));
+      const companionHit = !hit && this.companions.find((companion) =>
+        isCompanionCombatReady(companion.health) && projectileHits(projectile.state, companion.sprite));
       if (companionHit && acceptHit(companionHit.hitWindow)) {
         const damage = calculateDamage(this.enemyAttack, 2,
           difficultyProfiles[this.context!.difficulty].enemyAttack);
         companionHit.health = applyDamage(companionHit.health, damage);
+        if (!isCompanionCombatReady(companionHit.health)) {
+          companionHit.targetId = null;
+          companionHit.sprite.setFillStyle(0x626b73);
+        }
         this.emitCompanionHealth();
       }
       if (hit || companionHit || expired) projectile.sprite.destroy();
@@ -364,6 +372,7 @@ export class BattleScene extends Phaser.Scene {
       this.formWasDown[action] = down;
     }
     for (const companion of this.companions) {
+      if (!isCompanionCombatReady(companion.health)) continue;
       if (companion.style === 'support') {
         const state = { x: companion.sprite.x, y: companion.sprite.y, cooldownMs: companion.cooldownMs };
         const healing = advanceSupportCompanion(state, { x: this.player.x, y: this.player.y,

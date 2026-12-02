@@ -788,3 +788,29 @@ it('reports companion HP when an undodged enemy projectile hits', () => {
     members: [{ roleId: 'friendship', current: 54, max: 60 }] });
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
+
+it('stops an incapacitated companion from targeting and attacking', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['friendship'])));
+  scene.create();
+  const state = scene as unknown as { companions: Array<{ dodgeCooldownMs: number;
+    targetId: string | null; health: { current: number; max: number };
+    sprite: { x: number; y: number; setFillStyle: ReturnType<typeof vi.fn> } }>;
+    enemyProjectiles: Array<{ state: { x: number; y: number; direction: { x: number; y: number }; age: number };
+      sprite: { x: number; y: number; destroy: ReturnType<typeof vi.fn> } }> };
+  const member = state.companions[0];
+  member.health.current = 6;
+  member.dodgeCooldownMs = 900;
+  state.enemyProjectiles.push({ state: { x: member.sprite.x, y: member.sprite.y,
+    direction: { x: 1, y: 0 }, age: 0 },
+  sprite: { x: member.sprite.x, y: member.sprite.y, destroy: vi.fn() } });
+  scene.update(0, 16);
+  expect(member.health.current).toBe(0);
+  expect(member.targetId).toBeNull();
+  expect(member.sprite.setFillStyle).toHaveBeenCalledWith(0x626b73);
+  const position = { x: member.sprite.x, y: member.sprite.y };
+  scene.update(0, 50);
+  expect(member.sprite).toMatchObject(position);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});

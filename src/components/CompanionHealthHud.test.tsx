@@ -9,5 +9,6 @@ it('renders each companion HP and an accessible meter', () => {
   ]} />);
   expect(html).toContain('friendship 52/60');
   expect(html).toContain('love 0/50');
+  expect(html).toContain('전투불능');
   expect(html).toContain('aria-label="friendship 체력"');
 });

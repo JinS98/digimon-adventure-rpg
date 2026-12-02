@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 093 동료 체력 UI 완료. 다음 작업은 Day 094. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 094 동료 전투불능 완료. 다음 작업은 Day 095. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -116,6 +116,7 @@
 | 091 | 완료(시제품 명령) | `src/domain/companionTarget.ts`, `src/domain/companionTarget.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 145/145 통과; `npm run build` 통과 | 전투의 집중 공격 버튼→Scene 대상 ID 지정 이벤트, 다중 적 중 지정 대상 우선·사망 시 근접 대상 복귀를 자동 확인. 브라우저 클릭은 미검증 | 샘플 전투 적은 1명이라 타겟 변경의 실화면 차이는 없음. 임시 UI, Vite 청크 경고 |
 | 092 | 완료(시제품 명령) | `src/domain/companionOrder.ts`, `src/domain/companionOrder.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 146/146 통과; `npm run build` 통과 | 방어 100 거리 경계·집결 공격 중단, Scene 대상 해제와 명령 이벤트를 자동 확인. 실제 브라우저 버튼 조작은 미검증 | 적 1명인 임시 전투에서 방어 행동의 체감 효과는 제한적. Vite 청크 경고 |
 | 093 | 완료(임시 체력 HUD) | `src/data/companionTeams.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 148/148 통과; `npm run build` 통과 | 동료별 시작 HP·투사체 피격 감소·HUD meter와 접근성 라벨, 회피 선처리 경로를 자동 확인. 브라우저 시각 검수는 미실시 | HP 0 동료 행동 중단은 Day 094. 임시 그래픽·Vite 청크 경고 |
+| 094 | 완료 | `src/domain/companionStatus.ts`, `src/domain/companionStatus.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `docs/PROGRESS.md` | `npm run test` 150/150 통과; `npm run build` 통과 | HP 0에서 동료 타겟·이동·공격·회피 중단, 회색 임시 표시와 HUD 전투불능 문구를 자동 확인. 브라우저 장시간 피격은 미검증 | 전투 후 부활 정책은 후속 콘텐츠에서 결정. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
