@@ -16,6 +16,8 @@ export const storyFlags = {
   'quest-reward:first-contact': true,
   'quest-reward:field-research': true,
   'quest-reward:grove-survey': true,
+  'friendship-patrol-complete': true,
+  'quest-reward:friendship-patrol': true,
 } as const;
 
 export type StoryFlagId = keyof typeof storyFlags;

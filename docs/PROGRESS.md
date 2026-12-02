@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 098 친밀도 보상 완료. 다음 작업은 Day 099. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 099 공동 퀘스트 샘플 완료. 다음 작업은 Day 100. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -121,6 +121,7 @@
 | 096 | 완료(우정 샘플) | `src/data/evolutions.ts`, `src/domain/companionEvolution.ts`, `src/domain/companionEvolution.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 153/153 통과; `npm run build` 통과 | 첫 만남 완료·합류 동료·역할/문장 조건에서 gabumon→garurumon 해금, 저장 분리·중복 차단·전투 형태 표시를 자동 확인. 브라우저 반복 상호작용은 미검증 | 실제 NPC 진화 연출은 임시 색 변화와 HUD 표시. 프로필 선택은 Day 103 범위, Vite 청크 경고 |
 | 097 | 완료(저장 v7) | `src/domain/companionAffinity.ts`, `src/domain/companionAffinity.test.ts`, `src/domain/companionMembership.ts`, `src/domain/companionMembership.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `docs/PROGRESS.md` | `npm run test` 154/154 통과; `npm run build` 통과 | 동료별 0~100 친밀도, 첫 합류 +10·재합류 중복 차단, 플레이어 팀 제외, v6→v7 이행 및 손상 저장 거부를 자동 확인. 브라우저 저장 복원은 미검증 | 친밀도 보상·표시는 Day 098. Vite 청크 경고 |
 | 098 | 완료(선택 보너스) | `src/domain/companionAffinity.ts`, `src/domain/companionAffinity.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/CompanionHealthHud.tsx`, `src/components/CompanionHealthHud.test.tsx`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 155/155 통과; `npm run build` 통과 | 첫 승리 때 참여 동료 친밀도 +10, 20/50/80 경계의 공격·회복 보너스와 Scene 명중 수치를 자동 확인. 브라우저 반복 승리 검수는 미실시 | 동일 조우 ID의 재승리는 친밀도도 재지급하지 않음. 시제품 수치·Vite 청크 경고 |
+| 099 | 완료(우정 공동 퀘스트 샘플) | `src/data/quests.ts`, `src/data/storyFlags.ts`, `src/domain/companionQuest.ts`, `src/domain/companionQuest.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 156/156 통과; `npm run build` 통과 | 우정 동료 합류→순찰 몬스터 처치 순서, 기본 보상 기수령 뒤 목표 달성, 퀘스트 XP/에너지·친밀도 1회 지급과 역순/중복 거부를 자동 확인. 브라우저 전체 동선은 미검증 | 샘플 공동 퀘스트 1개만 작성. 파피몬 플레이어 경로에서는 동료 퀘스트로 생성하지 않음. Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

@@ -22,6 +22,15 @@ export const quests = {
     completionFlag: 'grove-survey-complete',
     reward: { experience: 10, energy: 0 },
   },
+  'friendship-patrol': {
+    id: 'friendship-patrol', title: '우정 동료와 순찰', chapterId: 'prototype',
+    steps: [
+      { id: 'meet-friendship-for-patrol', kind: 'meet-role' as const, targetId: 'friendship', label: '우정 동료와 합류' },
+      { id: 'defeat-roamer-together', kind: 'defeat' as const, targetId: 'roamer-001', count: 1, label: '함께 순찰 몬스터 처치' },
+    ],
+    completionFlag: 'friendship-patrol-complete',
+    reward: { experience: 10, energy: 10 },
+  },
 } as const;
 
 export type QuestId = keyof typeof quests;

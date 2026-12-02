@@ -31,6 +31,7 @@ import { meetCompanion } from '../domain/companionMembership';
 import type { CompanionRoleId } from '../data/companionTeams';
 import { applyCompanionEvolutionEvent } from '../domain/companionEvolution';
 import { awardCompanionAffinity } from '../domain/companionAffinity';
+import { claimFriendshipPatrolReward } from '../domain/companionQuest';
 import { CompanionHealthHud, type CompanionHealthView } from './CompanionHealthHud';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
@@ -143,6 +144,23 @@ export function GameHost() {
             alreadyClaimed = true;
             setNpcMessage('승리 · 이미 받은 보상');
           }
+          if (event.encounterId === 'roamer-001') {
+            const next = claimFriendshipPatrolReward(applyQuestStep(progress,
+              'friendship-patrol', { kind: 'defeat', targetId: 'roamer-001' },
+              new Set(progress.joinedRoleIds)));
+            if (next !== progress) {
+              const questExperience = next.experience - progress.experience;
+              progress = next;
+              rewards = { ...rewards, experience: progress.experience };
+              experienceGained += questExperience;
+              if (questExperience > 0) {
+                alreadyClaimed = false;
+                setNpcMessage('우정 동료 공동 퀘스트 완료 · 경험치 +10 · 친밀도 +20');
+              }
+              saveProgress(window.localStorage, progress);
+              setProgressView(progress);
+            }
+          }
         } else setNpcMessage('패배');
         setBattleResult({ outcome: event.outcome, experienceGained,
           level: levelForExperience(rewards.experience), unlockedForm, alreadyClaimed });
@@ -224,6 +242,8 @@ export function GameHost() {
           nextProgress = claimQuestReward(applyQuestStep(nextProgress, 'first-contact',
             { kind: 'meet-role', targetId: 'friendship' }), 'first-contact');
           nextProgress = applyCompanionEvolutionEvent(nextProgress, 'gabumon-garurumon');
+          nextProgress = applyQuestStep(nextProgress, 'friendship-patrol',
+            { kind: 'meet-role', targetId: 'friendship' }, new Set(nextProgress.joinedRoleIds));
         }
         if (nextProgress !== progress) {
           progress = nextProgress;
