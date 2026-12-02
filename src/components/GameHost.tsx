@@ -21,6 +21,7 @@ import { executeStoryEvent } from '../domain/storyEvent';
 import { applyQuestStep } from '../domain/questState';
 import { collectItem } from '../domain/itemCollection';
 import { items } from '../data/items';
+import { claimQuestReward } from '../domain/questReward';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -102,6 +103,8 @@ export function GameHost() {
             if (event.encounterId === 'roamer-001') {
               progress = applyQuestStep(progress, 'first-contact',
                 { kind: 'defeat', targetId: 'roamer-001' });
+              progress = claimQuestReward(progress, 'first-contact');
+              rewards = { ...rewards, experience: progress.experience };
             }
             saveProgress(window.localStorage, progress);
             setProgressView(progress);
@@ -145,7 +148,8 @@ export function GameHost() {
         const next = applyQuestStep(progress, 'grove-survey',
           { kind: 'explore', targetId: event.mapId });
         if (next !== progress) {
-          progress = next;
+          progress = claimQuestReward(next, 'grove-survey');
+          rewards = { ...rewards, experience: progress.experience };
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
           setNpcMessage('숲 탐험 목표 완료');
@@ -155,8 +159,9 @@ export function GameHost() {
       if (event.type === 'item-collected') {
         const collected = collectItem(progress, event.itemId);
         if (collected === progress) return;
-        progress = applyQuestStep(collected, 'field-research',
-          { kind: 'collect', targetId: event.itemId });
+        progress = claimQuestReward(applyQuestStep(collected, 'field-research',
+          { kind: 'collect', targetId: event.itemId }), 'field-research');
+        rewards = { ...rewards, experience: progress.experience };
         saveProgress(window.localStorage, progress);
         setProgressView(progress);
         setNpcMessage(`${items[event.itemId].label} 획득`);
@@ -175,11 +180,12 @@ export function GameHost() {
         let nextProgress = result.flags.size !== progress.flags.length
           ? { ...progress, flags: [...result.flags] } : progress;
         if (event.roleId === 'friendship') {
-          nextProgress = applyQuestStep(nextProgress, 'first-contact',
-            { kind: 'meet-role', targetId: 'friendship' });
+          nextProgress = claimQuestReward(applyQuestStep(nextProgress, 'first-contact',
+            { kind: 'meet-role', targetId: 'friendship' }), 'first-contact');
         }
         if (nextProgress !== progress) {
           progress = nextProgress;
+          rewards = { ...rewards, experience: progress.experience };
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
         }

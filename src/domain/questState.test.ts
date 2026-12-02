@@ -24,7 +24,8 @@ it('advances stable quest step IDs once and grants the completion flag', () => {
 it('rejects malformed saved states and empty quest definitions', () => {
   expect(isQuestState('first-contact', { status: 'active', stepIndex: 2 })).toBe(false);
   expect(isQuestState('unknown', { status: 'active', stepIndex: 0 })).toBe(false);
-  expect(() => startQuest({ id: '', chapterId: 'prototype', steps: [], completionFlag: '' },
+  expect(() => startQuest({ id: '', chapterId: 'prototype', steps: [], completionFlag: '',
+    reward: { experience: 0, energy: 0 } },
     { status: 'available', stepIndex: 0 })).toThrow();
 });
 
