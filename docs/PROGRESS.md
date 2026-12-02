@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 088 원거리 동료 AI 완료. 다음 작업은 Day 089. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 089 지원 동료 AI 완료. 다음 작업은 Day 090. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -111,6 +111,7 @@
 | 086 | 완료(타겟 규칙) | `src/domain/companionTarget.ts`, `src/domain/companionTarget.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 132/132 통과; `npm run build` 통과 | 동료 좌표 기준 가장 가까운 생존 적을 ID 동점 순서로 선택하고 전투 Scene의 파티 타겟에 반영. 사망·잘못된 적 좌표/HP·잘못된 동료 좌표는 거절. 브라우저 전투 확인은 미실시 | 현재 샘플 전투의 적은 한 개. 동료 공격 행동은 후속 Day, Vite 청크 경고 |
 | 087 | 완료(임시 근접 AI) | `src/game/systems/meleeCompanionAi.ts`, `src/game/systems/meleeCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 테스트에서 쿨타임 반복 횟수 기대값 오류로 1개 실패, 수정 후 `npm run test` 135/135·`npm run build` 통과 | 근접형 동료가 타겟에 접근하고 사거리 36·900ms 재사용 시간에 따라 공격. 동료 피해에서 플레이어 성장 보너스를 분리, 막힌 위치·잘못된 타겟·중복 공격을 자동 확인. 실제 브라우저 전투는 미검증 | 공격 수치는 시제품. 충돌 경로 탐색·개별 애니메이션 없음, Vite 청크 경고 |
 | 088 | 완료(임시 원거리 AI) | `src/game/systems/rangedCompanionAi.ts`, `src/game/systems/rangedCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 138/138 통과; `npm run build` 통과 | 원거리형 동료가 170 이내로 접근해 1100ms 간격으로 조준 투사체를 발사하고 적 명중 시 동료 피해를 적용. 막힌 경로·없는/잘못된 타겟·쿨타임을 자동 확인. 브라우저 전투 조작은 미검증 | 투사체는 임시 사각형, 사거리·피해 수치는 시제품. Vite 청크 경고 |
+| 089 | 완료(임시 지원 AI) | `src/domain/combatStats.ts`, `src/game/systems/supportCompanionAi.ts`, `src/game/systems/supportCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 141/141 통과; `npm run build` 통과 | 지원형 동료가 플레이어를 따라가며 110 거리에서 체력 8을 회복하고 1500ms 쿨타임 적용. 최대 HP 상한, 패배 상태 부활 금지, 가득 찬 체력·무효 대상·연속 회복 차단 자동 확인. 브라우저 전투는 미검증 | 회복량·거리 수치는 시제품. 지원 효과 그래픽 없음, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

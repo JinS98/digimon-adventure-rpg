@@ -720,3 +720,17 @@ it('fires a ranged companion projectile at its selected enemy', () => {
   expect(state.companionProjectiles).toHaveLength(0);
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
+
+it('heals a wounded player once when a support companion is nearby', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['purity'])));
+  scene.create();
+  const state = scene as unknown as { playerHealth: { current: number; max: number } };
+  state.playerHealth = { current: 80, max: 100 };
+  scene.update(0, 16);
+  expect(state.playerHealth.current).toBe(88);
+  scene.update(0, 16);
+  expect(state.playerHealth.current).toBe(88);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});

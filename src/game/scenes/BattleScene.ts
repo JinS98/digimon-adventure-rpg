@@ -10,7 +10,7 @@ import { calculateAimDirection, type AimDirection } from '../systems/battleAim';
 import { isMeleeHit } from '../systems/meleeAttack';
 import { advanceProjectile, projectileHits, type ProjectileState } from '../systems/projectile';
 import { acceptHit, advanceHitWindow, type HitWindow } from '../systems/hitWindow';
-import { applyDamage, calculateDamage, type Health } from '../../domain/combatStats';
+import { applyDamage, applyHealing, calculateDamage, type Health } from '../../domain/combatStats';
 import { difficultyProfiles } from '../../domain/difficulty';
 import { attributeMultiplier } from '../../domain/attributes';
 import { combatants } from '../../data/combatants';
@@ -30,6 +30,7 @@ import { companionTeams, type CompanionRoleId, type CompanionStyle } from '../..
 import { selectCompanionTarget } from '../../domain/companionTarget';
 import { advanceMeleeCompanion } from '../systems/meleeCompanionAi';
 import { advanceRangedCompanion } from '../systems/rangedCompanionAi';
+import { advanceSupportCompanion } from '../systems/supportCompanionAi';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -200,7 +201,8 @@ export class BattleScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (!this.player || !this.movementInput || this.outcome) return;
     for (const companion of this.companions) {
-      companion.targetId = selectCompanionTarget(companion.sprite, this.enemy && this.context
+      companion.targetId = companion.style === 'support' ? 'player'
+        : selectCompanionTarget(companion.sprite, this.enemy && this.context
         ? [{ id: this.context.enemyIds[0], x: this.enemy.x, y: this.enemy.y, hp: this.enemyHealth.current }]
         : [])?.id ?? null;
     }
@@ -314,7 +316,20 @@ export class BattleScene extends Phaser.Scene {
       this.formWasDown[action] = down;
     }
     for (const companion of this.companions) {
-      if (!this.enemy || !companion.targetId || companion.style === 'support') continue;
+      if (companion.style === 'support') {
+        const state = { x: companion.sprite.x, y: companion.sprite.y, cooldownMs: companion.cooldownMs };
+        const healing = advanceSupportCompanion(state, { x: this.player.x, y: this.player.y,
+          currentHp: this.playerHealth.current, maxHp: this.playerHealth.max }, delta, isArenaPositionWalkable);
+        companion.sprite.x = state.x;
+        companion.sprite.y = state.y;
+        companion.cooldownMs = state.cooldownMs;
+        if (healing) {
+          this.playerHealth = applyHealing(this.playerHealth, healing);
+          this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
+        }
+        continue;
+      }
+      if (!this.enemy || !companion.targetId) continue;
       const state = { x: companion.sprite.x, y: companion.sprite.y, cooldownMs: companion.cooldownMs };
       const attack = companion.style === 'melee'
         ? advanceMeleeCompanion(state, this.enemy, delta, isArenaPositionWalkable)
