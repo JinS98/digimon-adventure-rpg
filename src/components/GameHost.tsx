@@ -29,6 +29,7 @@ import { StoryJournal } from './StoryJournal';
 import { addStoryFlag } from '../domain/storyFlag';
 import { meetCompanion } from '../domain/companionMembership';
 import type { CompanionRoleId } from '../data/companionTeams';
+import { CompanionHealthHud, type CompanionHealthView } from './CompanionHealthHud';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -54,6 +55,7 @@ export function GameHost() {
   const [battleResult, setBattleResult] = useState<BattleSummary | null>(null);
   const [dialogue, setDialogue] = useState<{ lines: ResolvedLine[]; index: number } | null>(null);
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
+  const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -89,6 +91,10 @@ export function GameHost() {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'companion-order') {
         setNpcMessage(event.mode === 'focus' ? `동료 집중 공격: ${event.targetId}`
           : event.mode === 'defend' ? '동료 방어 명령' : '동료 집결 명령');
+        return;
+      }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'companion-health') {
+        setCompanionHealth(event.members);
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-phase') {
@@ -153,6 +159,7 @@ export function GameHost() {
         setProgressView(progress);
         setStatus('ready');
         setBattleResult(null);
+        setCompanionHealth([]);
         setNpcMessage(event.reason === 'fled' ? '도주하여 필드로 돌아왔습니다.' : '필드로 돌아왔습니다.');
         return;
       }
@@ -290,6 +297,7 @@ export function GameHost() {
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
+      {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
       <QuestTracker progress={progressView} />
       <StoryJournal progress={progressView} />
       {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}

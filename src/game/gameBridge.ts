@@ -24,7 +24,9 @@ export type GameEvent =
   | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }
   | { type: 'form-request'; sceneId: typeof BATTLE_SCENE_ID; action: 'evolve' | 'devolve' }
   | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' }
-  | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: Exclude<CompanionOrder, 'auto'>; targetId: string | null };
+  | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: Exclude<CompanionOrder, 'auto'>; targetId: string | null }
+  | { type: 'companion-health'; sceneId: typeof BATTLE_SCENE_ID;
+      members: Array<{ roleId: CompanionRoleId; current: number; max: number }> };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }

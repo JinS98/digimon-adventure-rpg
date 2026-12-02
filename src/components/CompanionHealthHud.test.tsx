@@ -1,0 +1,13 @@
+import { expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CompanionHealthHud } from './CompanionHealthHud';
+
+it('renders each companion HP and an accessible meter', () => {
+  const html = renderToStaticMarkup(<CompanionHealthHud members={[
+    { roleId: 'friendship', current: 52, max: 60 },
+    { roleId: 'love', current: 0, max: 50 },
+  ]} />);
+  expect(html).toContain('friendship 52/60');
+  expect(html).toContain('love 0/50');
+  expect(html).toContain('aria-label="friendship 체력"');
+});

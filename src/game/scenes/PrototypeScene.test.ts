@@ -764,3 +764,27 @@ it('moves a companion away from a nearby enemy projectile', () => {
   expect(follower.x).toBeLessThan(previousX);
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
+
+it('reports companion HP when an undodged enemy projectile hits', () => {
+  const bridge = new GameBridge();
+  const onEvent = vi.fn();
+  bridge.onEvent(onEvent);
+  const scene = new BattleScene(bridge, createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['friendship'])));
+  scene.create();
+  const state = scene as unknown as { companions: Array<{ dodgeCooldownMs: number;
+    health: { current: number }; sprite: { x: number; y: number } }>;
+    enemyProjectiles: Array<{ state: { x: number; y: number; direction: { x: number; y: number }; age: number };
+      sprite: { x: number; y: number; destroy: ReturnType<typeof vi.fn> } }> };
+  const member = state.companions[0];
+  member.dodgeCooldownMs = 900;
+  state.enemyProjectiles.push({ state: { x: member.sprite.x, y: member.sprite.y,
+    direction: { x: 1, y: 0 }, age: 0 },
+  sprite: { x: member.sprite.x, y: member.sprite.y, destroy: vi.fn() } });
+  scene.update(0, 16);
+  expect(member.health.current).toBe(54);
+  expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
+    members: [{ roleId: 'friendship', current: 54, max: 60 }] });
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});

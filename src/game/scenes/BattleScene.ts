@@ -49,7 +49,7 @@ export class BattleScene extends Phaser.Scene {
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
     sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
-    dodgeCooldownMs: number }> = [];
+    dodgeCooldownMs: number; health: Health; hitWindow: HitWindow }> = [];
   private focusTargetId: string | null = null;
   private companionOrder: CompanionOrder = 'auto';
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
@@ -147,6 +147,7 @@ export class BattleScene extends Phaser.Scene {
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
       return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
+        health: { current: team.maxHp, max: team.maxHp }, hitWindow: { invulnerableMs: 0 },
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
     this.focusTargetId = null;
@@ -218,6 +219,7 @@ export class BattleScene extends Phaser.Scene {
     });
     this.bridge.emitEvent({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID,
       encounterId: this.context.encounterId, difficulty: this.context.difficulty });
+    this.emitCompanionHealth();
     if (this.bossPhase) this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: this.bossPhase });
   }
 
@@ -233,6 +235,7 @@ export class BattleScene extends Phaser.Scene {
         : [], this.focusTargetId)?.id ?? null;
     }
     advanceHitWindow(this.playerHitWindow, delta);
+    for (const companion of this.companions) advanceHitWindow(companion.hitWindow, delta);
     this.dodgeCooldownMs = Math.max(0, this.dodgeCooldownMs - Math.max(delta, 0));
     advanceHitWindow(this.enemyHitWindow, delta);
     if (this.enemyHitWindow.invulnerableMs === 0) this.enemy?.setFillStyle(0xc17864);
@@ -265,6 +268,18 @@ export class BattleScene extends Phaser.Scene {
         }
       }
     }
+    for (const companion of this.companions) {
+      const state = { x: companion.sprite.x, y: companion.sprite.y,
+        cooldownMs: companion.dodgeCooldownMs };
+      advanceCompanionDodge(state, this.enemyProjectiles.map((projectile) => projectile.state), delta,
+        (x, y) => isArenaPositionWalkable(x, y)
+          && Math.hypot(x - this.player!.x, y - this.player!.y) >= 18
+          && this.companions.every((other) => other === companion
+            || Math.hypot(x - other.sprite.x, y - other.sprite.y) >= 18));
+      companion.sprite.x = state.x;
+      companion.sprite.y = state.y;
+      companion.dodgeCooldownMs = state.cooldownMs;
+    }
     this.enemyProjectiles = this.enemyProjectiles.filter((projectile) => {
       const expired = advanceProjectile(projectile.state, delta);
       projectile.sprite.x = projectile.state.x;
@@ -277,8 +292,15 @@ export class BattleScene extends Phaser.Scene {
         this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
         this.finishIfNeeded();
       }
-      if (hit || expired) projectile.sprite.destroy();
-      return !hit && !expired;
+      const companionHit = !hit && this.companions.find((companion) => projectileHits(projectile.state, companion.sprite));
+      if (companionHit && acceptHit(companionHit.hitWindow)) {
+        const damage = calculateDamage(this.enemyAttack, 2,
+          difficultyProfiles[this.context!.difficulty].enemyAttack);
+        companionHit.health = applyDamage(companionHit.health, damage);
+        this.emitCompanionHealth();
+      }
+      if (hit || companionHit || expired) projectile.sprite.destroy();
+      return !hit && !companionHit && !expired;
     });
     if (this.outcome) return;
     const pointer = this.input.activePointer;
@@ -385,18 +407,12 @@ export class BattleScene extends Phaser.Scene {
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
     });
-    if (!this.outcome) for (const companion of this.companions) {
-      const state = { x: companion.sprite.x, y: companion.sprite.y,
-        cooldownMs: companion.dodgeCooldownMs };
-      advanceCompanionDodge(state, this.enemyProjectiles.map((projectile) => projectile.state), delta,
-        (x, y) => isArenaPositionWalkable(x, y)
-          && Math.hypot(x - this.player!.x, y - this.player!.y) >= 18
-          && this.companions.every((other) => other === companion
-            || Math.hypot(x - other.sprite.x, y - other.sprite.y) >= 18));
-      companion.sprite.x = state.x;
-      companion.sprite.y = state.y;
-      companion.dodgeCooldownMs = state.cooldownMs;
-    }
+  }
+
+  private emitCompanionHealth(): void {
+    this.bridge.emitEvent({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
+      members: this.companions.map(({ roleId, health }) => ({ roleId,
+        current: health.current, max: health.max })) });
   }
 
   private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {
