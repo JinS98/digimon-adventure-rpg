@@ -34,6 +34,7 @@ import { advanceSupportCompanion } from '../systems/supportCompanionAi';
 import { advanceCompanionDodge } from '../systems/companionDodge';
 import { canCompanionEngage, type CompanionOrder } from '../../domain/companionOrder';
 import { isCompanionCombatReady } from '../../domain/companionStatus';
+import { companionStatsForStory } from '../../domain/companionGrowth';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -50,7 +51,8 @@ export class BattleScene extends Phaser.Scene {
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
     sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
-    dodgeCooldownMs: number; health: Health; hitWindow: HitWindow }> = [];
+    dodgeCooldownMs: number; health: Health; hitWindow: HitWindow;
+    level: number; attackBonus: number }> = [];
   private focusTargetId: string | null = null;
   private companionOrder: CompanionOrder = 'auto';
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
@@ -83,7 +85,8 @@ export class BattleScene extends Phaser.Scene {
   private attackWasDown = false;
   private secondaryWasDown = false;
   private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
-  private companionProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private companionProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle;
+    attack: number }> = [];
   private enemyProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
   private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
@@ -149,6 +152,7 @@ export class BattleScene extends Phaser.Scene {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
       return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
         health: { current: team.maxHp, max: team.maxHp }, hitWindow: { invulnerableMs: 0 },
+        level: 1, attackBonus: 0,
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
     this.focusTargetId = null;
@@ -156,6 +160,18 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type === 'set-companion-growth' && command.sceneId === BATTLE_SCENE_ID) {
+        if (this.outcome) return;
+        const flags = new Set(command.flags);
+        for (const companion of this.companions) {
+          const stats = companionStatsForStory(companion.roleId, flags);
+          companion.level = stats.level;
+          companion.attackBonus = stats.attackBonus;
+          companion.health = { current: stats.maxHp, max: stats.maxHp };
+        }
+        this.emitCompanionHealth();
+        return;
+      }
       if (command.type === 'focus-companions' && command.sceneId === BATTLE_SCENE_ID) {
         if (this.outcome || !this.context || !this.companions.length || this.enemyHealth.current <= 0) return;
         this.focusTargetId = this.context.enemyIds[0];
@@ -399,10 +415,11 @@ export class BattleScene extends Phaser.Scene {
       companion.sprite.y = state.y;
       companion.cooldownMs = state.cooldownMs;
       if (companion.style === 'melee' && attack && acceptHit(this.enemyHitWindow)) {
-        this.applyEnemyDamage(7, 'companion');
+        this.applyEnemyDamage(7 + companion.attackBonus, 'companion');
       } else if (companion.style === 'ranged' && attack && typeof attack !== 'boolean') {
         const projectile: ProjectileState = { x: state.x, y: state.y, direction: attack, age: 0 };
         this.companionProjectiles.push({ state: projectile,
+          attack: 6 + companion.attackBonus,
           sprite: this.add.rectangle(state.x, state.y, 5, 5, 0x9bd2ff) });
       }
       if (this.outcome) break;
@@ -412,7 +429,7 @@ export class BattleScene extends Phaser.Scene {
       projectile.sprite.x = projectile.state.x;
       projectile.sprite.y = projectile.state.y;
       const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
-      if (hit && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(6, 'companion');
+      if (hit && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(projectile.attack, 'companion');
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
     });
@@ -420,8 +437,8 @@ export class BattleScene extends Phaser.Scene {
 
   private emitCompanionHealth(): void {
     this.bridge.emitEvent({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-      members: this.companions.map(({ roleId, health }) => ({ roleId,
-        current: health.current, max: health.max })) });
+      members: this.companions.map(({ roleId, health, level }) => ({ roleId,
+        current: health.current, max: health.max, level })) });
   }
 
   private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {

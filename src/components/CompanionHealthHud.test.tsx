@@ -4,11 +4,11 @@ import { CompanionHealthHud } from './CompanionHealthHud';
 
 it('renders each companion HP and an accessible meter', () => {
   const html = renderToStaticMarkup(<CompanionHealthHud members={[
-    { roleId: 'friendship', current: 52, max: 60 },
-    { roleId: 'love', current: 0, max: 50 },
+    { roleId: 'friendship', current: 52, max: 60, level: 1 },
+    { roleId: 'love', current: 0, max: 50, level: 1 },
   ]} />);
-  expect(html).toContain('friendship 52/60');
-  expect(html).toContain('love 0/50');
+  expect(html).toContain('friendship Lv1 52/60');
+  expect(html).toContain('love Lv1 0/50');
   expect(html).toContain('전투불능');
   expect(html).toContain('aria-label="friendship 체력"');
 });

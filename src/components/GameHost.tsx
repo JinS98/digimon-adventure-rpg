@@ -79,6 +79,7 @@ export function GameHost() {
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
         bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
           formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
+        bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID, flags: [...progress.flags] });
         setStatus('battle');
         setBattleResult(null);
         setNpcMessage(`${event.encounterId} 전투 시작`);

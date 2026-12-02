@@ -683,6 +683,11 @@ it('creates battle party sprites from the validated two-companion context', () =
   const view = scene as unknown as TestSceneView;
   expect(view.rectangles.filter((sprite) => sprite.x === 150 && [230, 262].includes(sprite.y)))
     .toHaveLength(2);
+  bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
+    flags: ['first-contact-complete'] });
+  expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
+    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2 },
+      { roleId: 'love', current: 50, max: 50, level: 1 }] });
   scene.update(0, 16);
   expect((scene as unknown as { companions: Array<{ targetId: string | null }> }).companions
     .map((companion) => companion.targetId)).toEqual(['roamer', 'roamer']);
@@ -711,6 +716,23 @@ it('lets a nearby melee companion damage the enemy once per cooldown', () => {
   expect(state.enemyHealth.current).toBe(25);
   scene.update(0, 16);
   expect(state.enemyHealth.current).toBe(25);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});
+
+it('applies story growth to companion attack in battle', () => {
+  const bridge = new GameBridge();
+  const scene = new BattleScene(bridge, createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['friendship'])));
+  scene.create();
+  bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
+    flags: ['first-contact-complete'] });
+  const state = scene as unknown as { companions: Array<{ sprite: { x: number; y: number } }>;
+    enemyHealth: { current: number } };
+  state.companions[0].sprite.x = 430;
+  state.companions[0].sprite.y = 180;
+  scene.update(0, 16);
+  expect(state.enemyHealth.current).toBe(23);
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
 
@@ -785,7 +807,7 @@ it('reports companion HP when an undodged enemy projectile hits', () => {
   scene.update(0, 16);
   expect(member.health.current).toBe(54);
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-    members: [{ roleId: 'friendship', current: 54, max: 60 }] });
+    members: [{ roleId: 'friendship', current: 54, max: 60, level: 1 }] });
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
 
