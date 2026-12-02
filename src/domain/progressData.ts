@@ -3,7 +3,7 @@ import { levelForExperience } from './experience';
 import { evaluateEvolution } from './evolutionCondition';
 import { evolutions } from '../data/evolutions';
 import { isQuestState, type QuestState } from './questState';
-import { items } from '../data/items';
+import { isValidInventory } from './inventoryData';
 import { checkpoints, type CheckpointId } from '../data/checkpoints';
 import { companionTeams, type CompanionRoleId } from '../data/companionTeams';
 
@@ -79,9 +79,8 @@ export function decodeProgress(value: unknown): ProgressData | null {
   if ((input.schemaVersion === 3 || input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && (!input.questStates || typeof input.questStates !== 'object'
     || Array.isArray(input.questStates)
     || Object.entries(input.questStates).some(([id, state]) => !isQuestState(id, state)))) return null;
-  if ((input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && (!input.inventory || typeof input.inventory !== 'object'
-    || Array.isArray(input.inventory) || Object.entries(input.inventory).some(([id, count]) =>
-      !Object.hasOwn(items, id) || !Number.isSafeInteger(count) || (count as number) < 0 || (count as number) > 1))) return null;
+  if ((input.schemaVersion === 4 || input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7)
+    && !isValidInventory(input.inventory)) return null;
   if ((input.schemaVersion === 5 || input.schemaVersion === 6 || input.schemaVersion === 7) && input.checkpointId !== null
     && (typeof input.checkpointId !== 'string' || !Object.hasOwn(checkpoints, input.checkpointId))) return null;
   const migratedFriendship = input.schemaVersion !== 6 && input.schemaVersion !== 7 && player.partnerId !== 'gabumon'
