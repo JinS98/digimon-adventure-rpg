@@ -27,4 +27,8 @@ StoryEvent: id, participantRoleIds, conditions(역할·플래그·합류 시점)
 
 ## Day 110 인벤토리 구현 계약
 
-`inventoryItems`는 아이템 ID별 이름·종류·최대 수량을 정의한다. `field-signal`은 최대 1개의 열쇠 아이템이며 소비할 수 없다. `recovery-byte`는 최대 5개의 소비 아이템 데이터로, 획득·사용 UI는 아직 없다. 진행 저장의 `inventory`는 ID→수량 기록이고 미지 ID·음수·상한 초과 수량은 로드 시 거부한다.
+`inventoryItems`는 아이템 ID별 이름·종류·최대 수량을 정의한다. `field-signal`은 최대 1개의 열쇠 아이템이며 소비할 수 없다. `recovery-byte`는 최대 5개의 소비 아이템이고 Day 111~112에 필드 획득·사용 UI를 연결했다. 진행 저장의 `inventory`는 ID→수량 기록이고 미지 ID·음수·상한 초과 수량은 로드 시 거부한다.
+
+## Day 113 도감 데이터
+
+`codexEntries`는 시작 파트너 8종, 진화 2종, 현재 전투 적 2종의 ID·표시명·분류를 정의한다. 진행 저장 버전 8의 `discoveredDigimonIds`는 발견 ID를 중복 없이 기록한다. 이전 버전에서는 파트너·해금 형태·동료 형태·보상을 받은 전투 ID로 확정할 수 있는 발견만 이전한다.

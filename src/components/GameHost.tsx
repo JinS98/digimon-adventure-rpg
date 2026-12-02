@@ -40,6 +40,8 @@ import { starterPartners } from '../data/starterPartners';
 import { useItem } from '../domain/itemUse';
 import { InventoryPanel } from './InventoryPanel';
 import { inventoryItems, type InventoryItemId } from '../data/inventoryItems';
+import { discoverDigimon, migrateCodexDiscoveries } from '../domain/codexData';
+import { encounters } from '../data/encounters';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -83,6 +85,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
     let progress = loadProgress(window.localStorage);
     let saveQueue = Promise.resolve();
     const persistProgress = () => {
+      for (const id of migrateCodexDiscoveries(progress)) progress = discoverDigimon(progress, id);
       const snapshot = structuredClone(progress);
       saveProgress(window.localStorage, snapshot);
       saveSnapshot(window.localStorage, { schemaVersion: 1, playerProfile: profileRef.current, progress: snapshot });
@@ -108,6 +111,11 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
+        if (Object.hasOwn(encounters, event.encounterId)) {
+          const discovered = discoverDigimon(progress,
+            encounters[event.encounterId as keyof typeof encounters].enemyId);
+          if (discovered !== progress) { progress = discovered; persistProgress(); setProgressView(progress); }
+        }
         setDialogue(null);
         useSettings.getState().setBattleActive(true);
         activeBattleDifficulty = event.difficulty;

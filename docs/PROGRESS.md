@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 112 인벤토리 UI 완료. 다음 작업은 Day 113 도감 데이터. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 113 도감 데이터 완료. 다음 작업은 Day 114 도감 UI. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -135,6 +135,7 @@
 | 110 | 완료(회복 바이트 데이터 계약) | `src/data/inventoryItems.ts`, `src/data/items.ts`, `src/domain/inventoryData.ts`, `src/domain/inventoryData.test.ts`, `src/domain/itemCollection.ts`, `src/domain/progressData.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 169/169 통과; 첫 `npm run build`는 `Object.entries` 타입 좁히기 오류로 실패, 수정 후 재실행 통과 | Chrome에서 파피몬 슬롯에 회복 바이트 4개를 데이터 API로 넣고 IndexedDB 저장→새로고침→슬롯 불러오기 후 수량 4 복원, 예외 0건. 5개 상한·미지 ID·열쇠 아이템 제거 금지 자동 검증 | 회복 바이트 획득·사용 UI는 아직 없음. 사용자가 실제 화면에서 확인할 항목은 체크리스트에 기록. Vite 청크 경고 |
 | 111 | 완료 | `src/data/items.ts`, `src/domain/itemUse.ts`, `src/domain/itemUse.test.ts`, `src/components/GameHost.tsx`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 171/171 통과; `npm run build` 통과 | Chrome에서 파피몬 슬롯에 회복 바이트 1개·에너지 40을 넣고 불러온 뒤 사용 버튼 클릭→에너지 70·수량 0·메시지 확인, 예외 0건. 가득 찬 에너지·재고 없음·열쇠 아이템 거부 자동 검증 | 필드 수집물 위치까지의 실제 키보드 이동과 전투 후 에너지 감소 경로는 미검증. 인벤토리 목록 UI는 Day 112, Vite 청크 경고 |
 | 112 | 완료 | `src/components/InventoryPanel.tsx`, `src/components/InventoryPanel.test.tsx`, `src/components/GameHost.tsx`, `src/styles/main.scss`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | `npm run test` 172/172 통과; `npm run build` 통과 | Chrome에서 슬롯 불러오기→인벤토리 열기→회복 바이트 수량 1 확인→사용→에너지 70·수량 0, 예외 0건. 빈 패널·열쇠 아이템·키보드 I 동작은 실제 브라우저 조작 미검증 | 인벤토리 목록은 현재 소지 아이템만 표시하며 정식 아이콘 없음. Vite 청크 경고 |
+| 113 | 완료 | `src/data/codexEntries.ts`, `src/domain/codexData.ts`, `src/domain/codexData.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/domain/legacySaveMigration.ts`, `src/domain/legacySaveMigration.test.ts`, `src/components/GameHost.tsx`, `docs/04-data.md`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/PROGRESS.md` | 첫 `npm run test` 3개 회귀 실패(버전 8 역직렬화가 발견 목록을 자동 확장해 객체 동등성 변화); v8 목록 보존·구형만 파생하도록 수정 후 174/174 통과; `npm run build` 통과 | Chrome에서 파피몬 새 게임의 진행 버전 8·발견 ID `gabumon` 저장·불러오기, 예외 0건. v7 전투 보상에서 적 발견 이전 및 미지 ID 거부 자동 검증 | 실제 브라우저 전투 접촉 후 적 발견 기록은 미검증. 도감 화면은 Day 114, Vite 청크 경고 |
 
 ## 저장 동기화 오류 수정 (Day 110 후)
 

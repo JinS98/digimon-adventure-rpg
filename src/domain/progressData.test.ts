@@ -3,7 +3,7 @@ import { decodeProgress, defaultProgress, unlockEligibleForm } from './progressD
 
 it('migrates v0 and keeps player and companion unlocks separate', () => {
   expect(decodeProgress({ schemaVersion: 0, experience: 25, claimedBattleIds: ['roamer-001'] }))
-    .toMatchObject({ schemaVersion: 7, experience: 25, energy: 100, joinedRoleIds: [], affinity: {}, questStates: {}, inventory: {}, checkpointId: null, player: { partnerId: 'agumon' } });
+    .toMatchObject({ schemaVersion: 8, experience: 25, energy: 100, joinedRoleIds: [], affinity: {}, questStates: {}, inventory: {}, checkpointId: null, player: { partnerId: 'agumon' } });
   const player = defaultProgress();
   player.experience = 25;
   player.flags = ['roamer-defeated'];
@@ -34,11 +34,11 @@ it('migrates v0 and keeps player and companion unlocks separate', () => {
   expect(decodeProgress({ ...unlocked, joinedRoleIds: ['courage'] })).toBeNull();
   expect(decodeProgress({ ...unlocked, joinedRoleIds: ['friendship'] })).toBeNull();
   expect(decodeProgress({ ...unlocked, schemaVersion: 5, joinedRoleIds: undefined,
-    flags: ['friendship-met'] })).toMatchObject({ schemaVersion: 7,
+    flags: ['friendship-met'] })).toMatchObject({ schemaVersion: 8,
     joinedRoleIds: ['friendship'], flags: ['friendship-met', 'companion-met:friendship'] });
   expect(decodeProgress({ ...unlocked, schemaVersion: 6, affinity: undefined,
     joinedRoleIds: ['friendship'], flags: ['companion-met:friendship'] }))
-    .toMatchObject({ schemaVersion: 7, affinity: { friendship: 10 } });
+    .toMatchObject({ schemaVersion: 8, affinity: { friendship: 10 } });
   expect(decodeProgress({ ...unlocked, affinity: { courage: 10 } })).toBeNull();
   expect(decodeProgress({ ...unlocked, affinity: { friendship: 101 },
     flags: ['companion-met:friendship'] })).toBeNull();
