@@ -82,8 +82,8 @@ export function GameHost() {
         activeBattleParty = event.companionRoleIds;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
-        bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
-          formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
+        if (progress.player.partnerId === 'agumon') bridge.sendCommand({ type: 'set-battle-form',
+          sceneId: BATTLE_SCENE_ID, formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
         bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID, flags: [...progress.flags] });
         bridge.sendCommand({ type: 'set-companion-forms', sceneId: BATTLE_SCENE_ID, unlocked: progress.companions });
         bridge.sendCommand({ type: 'set-companion-affinity', sceneId: BATTLE_SCENE_ID, affinity: progress.affinity });

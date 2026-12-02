@@ -20,7 +20,7 @@ export default function App() {
   if (mode === 'new-game') return <main><NewGameFlow initialDifficulty={difficulty}
     onCancel={() => setMode('title')}
     onConfirm={(draft) => {
-      saveProgress(window.localStorage, defaultProgress());
+      saveProgress(window.localStorage, defaultProgress(draft.partnerId));
       setDifficulty(draft.difficulty);
       setNewGame(draft);
       setMode('game');

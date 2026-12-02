@@ -131,7 +131,8 @@ export class BattleScene extends Phaser.Scene {
     const enemyData = combatants[enemyId as 'roamer' | 'guardian'];
     const maxHp = Math.round(enemyData.baseHp * difficultyProfiles[this.context.difficulty].enemyHp);
     this.enemyHealth = { current: maxHp, max: maxHp };
-    this.playerHealth = { current: combatants.agumon.baseHp, max: combatants.agumon.baseHp };
+    const playerData = combatants[this.context.playerPartnerId];
+    this.playerHealth = { current: playerData.baseHp, max: playerData.baseHp };
     this.enemyProjectiles = [];
     this.enemySpeed = enemyData.chaseSpeed;
     this.enemyAttack = enemyData.attack;
@@ -139,7 +140,7 @@ export class BattleScene extends Phaser.Scene {
     this.outcome = null;
     this.playerAttackBonus = 0;
     this.playerDefense = 2;
-    this.damageMultiplier = attributeMultiplier(combatants.agumon.attribute,
+    this.damageMultiplier = attributeMultiplier(playerData.attribute,
       combatants[enemyId as keyof typeof combatants].attribute);
     this.enemyHitWindow = { invulnerableMs: 0 };
     this.attackWasDown = false;

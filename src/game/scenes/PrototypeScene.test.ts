@@ -708,6 +708,20 @@ it('creates battle party sprites from the validated two-companion context', () =
   view.events.emit('shutdown');
 });
 
+it('uses the selected starter in combat and excludes its own NPC team', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'gabumon',
+    new Set(['friendship', 'love'])));
+  scene.create();
+  const state = scene as unknown as { companions: Array<{ roleId: string }>;
+    enemyHealth: { current: number }; applyEnemyDamage: (attack: number) => void };
+  expect(state.companions.map((companion) => companion.roleId)).toEqual(['love']);
+  state.applyEnemyDamage(10);
+  expect(state.enemyHealth.current).toBe(22);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});
+
 it('lets a nearby melee companion damage the enemy once per cooldown', () => {
   const scene = new BattleScene(new GameBridge(), createDefaultBindings());
   const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());

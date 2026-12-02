@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { DifficultySelect } from './DifficultySelect';
 import type { Difficulty } from '../domain/difficulty';
 import { normalizePlayerName, MAX_PLAYER_NAME_LENGTH } from '../domain/playerName';
+import { starterPartners } from '../data/starterPartners';
+import type { PartnerId } from '../domain/characterResolver';
 
-export type NewGameDraft = { playerId: string; name: string; difficulty: Difficulty };
+export type NewGameDraft = { playerId: string; name: string; difficulty: Difficulty; partnerId: PartnerId };
 type Step = 'difficulty' | 'name' | 'partner' | 'confirm';
 
 export function NewGameFlow({ initialDifficulty, onCancel, onConfirm }: {
@@ -14,6 +16,7 @@ export function NewGameFlow({ initialDifficulty, onCancel, onConfirm }: {
   const [step, setStep] = useState<Step>('difficulty');
   const [difficulty, setDifficulty] = useState(initialDifficulty);
   const [rawName, setRawName] = useState('');
+  const [partnerId, setPartnerId] = useState<PartnerId>('agumon');
   const name = normalizePlayerName(rawName);
   const steps: Step[] = ['difficulty', 'name', 'partner', 'confirm'];
   const back = () => {
@@ -30,9 +33,17 @@ export function NewGameFlow({ initialDifficulty, onCancel, onConfirm }: {
         onChange={(event) => setRawName(event.currentTarget.value)} aria-invalid={rawName.length > 0 && !name} />
       <small>한글·영문과 공백, 최대 {MAX_PLAYER_NAME_LENGTH}자</small>
     </label>}
-    {step === 'partner' && <p>파트너: 아구몬 (임시 선택 · Day 103에서 선택지 연결)</p>}
+    {step === 'partner' && <fieldset><legend>파트너 선택</legend>
+      {starterPartners.map((choice) => <label key={choice.partnerId}>
+        <input type="radio" name="partner" value={choice.partnerId}
+          checked={partnerId === choice.partnerId}
+          onChange={() => setPartnerId(choice.partnerId)} />
+        {choice.partner} · {choice.character} · {choice.crest}
+      </label>)}
+    </fieldset>}
     {step === 'confirm' && <div>
-      <p>이름: {name}</p><p>난이도: {difficulty}</p><p>파트너: 아구몬</p>
+      <p>이름: {name}</p><p>난이도: {difficulty}</p>
+      <p>파트너: {starterPartners.find((choice) => choice.partnerId === partnerId)?.partner}</p>
       <p>확정하면 기존 시제품 진행 데이터가 새 게임 상태로 바뀝니다.</p>
     </div>}
     <div>
@@ -40,7 +51,7 @@ export function NewGameFlow({ initialDifficulty, onCancel, onConfirm }: {
       {step === 'confirm'
         ? <button type="button" onClick={() => {
           if (!name) return;
-          onConfirm({ playerId: crypto.randomUUID(), name, difficulty });
+          onConfirm({ playerId: crypto.randomUUID(), name, difficulty, partnerId });
         }}>확정하고 시작</button>
         : <button type="button" disabled={step === 'name' && !name}
           onClick={() => setStep(steps[steps.indexOf(step) + 1])}>다음</button>}
