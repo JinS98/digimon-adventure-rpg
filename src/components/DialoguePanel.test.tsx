@@ -11,11 +11,12 @@ it('shows current line, progress, and a completion label on the final line', () 
   expect(first).toContain('동료 · friendship');
   expect(first).toContain('data-portrait-role="friendship"');
   expect(first).toContain('1/2');
-  expect(first).toContain('다음');
+  expect(first).toContain('타이핑 건너뛰기');
+  expect(first).toContain('aria-label="첫 문장"');
   const last = renderToStaticMarkup(<DialoguePanel lines={lines} index={1} onNext={() => {}} onClose={() => {}} />);
   expect(last).toContain('플레이어');
   expect(last).toContain('data-portrait-role="player"');
   expect(last).not.toContain('data-portrait-role="friendship"');
-  expect(last).toContain('대화 종료');
+  expect(last).toContain('타이핑 건너뛰기');
   expect(renderToStaticMarkup(<DialoguePanel lines={lines} index={2} onNext={() => {}} onClose={() => {}} />)).toBe('');
 });
