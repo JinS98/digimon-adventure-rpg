@@ -680,5 +680,8 @@ it('creates battle party sprites from the validated two-companion context', () =
   const view = scene as unknown as TestSceneView;
   expect(view.rectangles.filter((sprite) => sprite.x === 150 && [230, 262].includes(sprite.y)))
     .toHaveLength(2);
+  scene.update(0, 16);
+  expect((scene as unknown as { companions: Array<{ targetId: string | null }> }).companions
+    .map((companion) => companion.targetId)).toEqual(['roamer', 'roamer']);
   view.events.emit('shutdown');
 });

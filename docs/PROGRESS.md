@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 085 전투 파티 구성 완료. 다음 작업은 Day 086. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 086 동료 타겟 선정 완료. 다음 작업은 Day 087. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -108,6 +108,7 @@
 | 083 | 완료(임시 필드 동료) | `src/game/systems/fieldCompanionFollow.ts`, `src/game/systems/fieldCompanionFollow.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 126/126 통과; `npm run build` 통과 | 합류 역할을 Scene 준비·NPC 상호작용 경계에서 전달해 파트너 동료 임시 사각형 생성·이탈 시 제거. 플레이어 팀 제외, 선두와 거리 유지, 긴/음수 delta·막힌 위치, Scene 종료를 자동 확인. 실제 브라우저 추종 조작은 미검증 | 임시 Phaser 사각형으로 표현하며 캐릭터 아트 없음. 복잡한 경로 탐색·동료 간 회피는 미구현, Vite 청크 경고 |
 | 084 | 완료(기본 충돌 회피) | `src/game/systems/fieldCompanionFollow.ts`, `src/game/systems/fieldCompanionFollow.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 127/127 통과; `npm run build` 통과 | 동료 후보 위치에 대해 타일·플레이어·NPC·다른 동료 간격을 검사하고 직선이 막히면 축별 이동을 시도. 겹침·막힘·비정상 좌표 경계를 자동 확인. 실제 브라우저 좁은 통로 조작은 미검증 | 축별 회피는 복잡한 장애물의 경로 탐색을 대체하지 못함. 임시 그래픽, Vite 청크 경고 |
 | 085 | 완료(임시 전투 파티) | `src/domain/battleParty.ts`, `src/domain/battleParty.test.ts`, `src/domain/battleContext.ts`, `src/domain/battleContext.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | 첫 빌드에서 v1 파서 타입 비교 오류로 실패, 입력 타입 수정 후 `npm run test` 130/130·`npm run build` 통과 | 합류 7팀 중 역할 순서대로 최대 2팀을 전투 컨텍스트 v2에 담고 플레이어 팀·중복·초과·알 수 없는 역할 거절. v1 컨텍스트 이행, 전투 Scene 임시 파티 사각형 2개 생성 자동 확인. 브라우저 전투는 미검증 | 동료 공격 AI는 Day 086~090 범위. 임시 그래픽, Vite 청크 경고 |
+| 086 | 완료(타겟 규칙) | `src/domain/companionTarget.ts`, `src/domain/companionTarget.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 132/132 통과; `npm run build` 통과 | 동료 좌표 기준 가장 가까운 생존 적을 ID 동점 순서로 선택하고 전투 Scene의 파티 타겟에 반영. 사망·잘못된 적 좌표/HP·잘못된 동료 좌표는 거절. 브라우저 전투 확인은 미실시 | 현재 샘플 전투의 적은 한 개. 동료 공격 행동은 후속 Day, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 
