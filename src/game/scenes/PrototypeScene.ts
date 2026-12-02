@@ -14,6 +14,8 @@ import { advanceWaterAnimation, type WaterAnimationState } from '../systems/wate
 import { updateAmbientParticles, type AmbientParticle } from '../systems/ambientParticles';
 import { advanceStoryActorMovement } from '../systems/storyActorMovement';
 import { items, type ItemId } from '../../data/items';
+import type { CheckpointId } from '../../data/checkpoints';
+import { resolveCheckpoint } from '../../domain/checkpoint';
 
 export class PrototypeScene extends Phaser.Scene {
   private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
@@ -45,15 +47,18 @@ export class PrototypeScene extends Phaser.Scene {
   constructor(private readonly bridge: GameBridge, private bindings: BindingMap,
     private readonly getDifficulty: () => Difficulty = () => 'normal',
     private readonly getPartnerId: () => PartnerId = () => 'agumon',
-    private readonly hasItem: (itemId: ItemId) => boolean = () => false) {
+    private readonly hasItem: (itemId: ItemId) => boolean = () => false,
+    private readonly getCheckpointId: () => CheckpointId | null = () => null) {
     super(PROTOTYPE_SCENE_ID);
   }
 
   init(data?: { mapId?: string; spawnX?: number; spawnY?: number }): void {
-    this.mapId = data?.mapId === 'sample-grove' ? 'sample-grove' : 'sample-field';
+    const checkpoint = data ? null : resolveCheckpoint(this.getCheckpointId());
+    this.mapId = data?.mapId === 'sample-grove' || checkpoint?.mapId === 'sample-grove'
+      ? 'sample-grove' : 'sample-field';
     this.spawn = {
-      x: typeof data?.spawnX === 'number' && Number.isFinite(data.spawnX) ? data.spawnX : 320,
-      y: typeof data?.spawnY === 'number' && Number.isFinite(data.spawnY) ? data.spawnY : 180,
+      x: typeof data?.spawnX === 'number' && Number.isFinite(data.spawnX) ? data.spawnX : checkpoint?.x ?? 320,
+      y: typeof data?.spawnY === 'number' && Number.isFinite(data.spawnY) ? data.spawnY : checkpoint?.y ?? 180,
     };
   }
 

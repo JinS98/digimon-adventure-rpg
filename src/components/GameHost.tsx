@@ -23,6 +23,8 @@ import { collectItem } from '../domain/itemCollection';
 import { items } from '../data/items';
 import { claimQuestReward } from '../domain/questReward';
 import { QuestTracker } from './QuestTracker';
+import { checkpointByMap } from '../data/checkpoints';
+import { setCheckpoint } from '../domain/checkpoint';
 import { addStoryFlag } from '../domain/storyFlag';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
@@ -148,14 +150,18 @@ export function GameHost() {
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
       if (event.type === 'map-entered') {
-        const next = applyQuestStep(progress, 'grove-survey',
-          { kind: 'explore', targetId: event.mapId });
+        const wasCompleted = progress.questStates['grove-survey']?.status === 'completed';
+        const next = applyQuestStep(setCheckpoint(progress, checkpointByMap[event.mapId]),
+          'grove-survey', { kind: 'explore', targetId: event.mapId });
         if (next !== progress) {
           progress = claimQuestReward(next, 'grove-survey');
           rewards = { ...rewards, experience: progress.experience };
           saveProgress(window.localStorage, progress);
           setProgressView(progress);
-          setNpcMessage('숲 탐험 목표 완료');
+          if (next.questStates['grove-survey']?.status === 'completed'
+            && !wasCompleted) {
+            setNpcMessage('숲 탐험 목표 완료');
+          }
         }
         return;
       }
@@ -231,7 +237,8 @@ export function GameHost() {
       if (cancelled) return;
       try {
         game = createGame(parent, bridge, bindingsRef.current, () => difficultyRef.current,
-          () => progress.player.partnerId, (itemId) => (progress.inventory[itemId] ?? 0) > 0);
+          () => progress.player.partnerId, (itemId) => (progress.inventory[itemId] ?? 0) > 0,
+          () => progress.checkpointId);
         stopObservingScale = observePixelScale(game, parent);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);

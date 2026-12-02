@@ -278,6 +278,17 @@ describe('PrototypeScene lifecycle', () => {
     scene.create();
     expect(view.actors.at(-1)?.x).toBe(160);
   });
+  it('restores a saved checkpoint on fresh init and lets an exit spawn override it', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings(),
+      () => 'normal', () => 'agumon', () => false, () => 'grove-entry');
+    const view = scene as unknown as TestSceneView;
+    scene.init();
+    scene.create();
+    expect(view.actors.at(-1)).toMatchObject({ x: 160, y: 180 });
+    scene.init({ mapId: 'sample-field', spawnX: 320, spawnY: 180 });
+    scene.create();
+    expect(view.actors.at(-1)).toMatchObject({ x: 320, y: 180 });
+  });
   it('interacts once per press with a nearby active NPC', () => {
     const bridge = new GameBridge();
     const onEvent = vi.fn();
