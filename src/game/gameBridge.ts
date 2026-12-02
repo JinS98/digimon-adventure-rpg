@@ -22,7 +22,8 @@ export type GameEvent =
   | { type: 'battle-ended'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; outcome: BattleOutcome }
   | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }
   | { type: 'form-request'; sceneId: typeof BATTLE_SCENE_ID; action: 'evolve' | 'devolve' }
-  | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' };
+  | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' }
+  | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: 'focus'; targetId: string };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
@@ -37,6 +38,7 @@ export type GameCommand =
   | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }
+  | { type: 'focus-companions'; sceneId: typeof BATTLE_SCENE_ID }
   | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID; bindings: BindingMap };
 
 type EventListener = (event: GameEvent) => void;

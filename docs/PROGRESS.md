@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 090 동료 투사체 회피 완료. 다음 작업은 Day 091. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 091 집중 공격 명령 완료. 다음 작업은 Day 092. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -113,6 +113,7 @@
 | 088 | 완료(임시 원거리 AI) | `src/game/systems/rangedCompanionAi.ts`, `src/game/systems/rangedCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 138/138 통과; `npm run build` 통과 | 원거리형 동료가 170 이내로 접근해 1100ms 간격으로 조준 투사체를 발사하고 적 명중 시 동료 피해를 적용. 막힌 경로·없는/잘못된 타겟·쿨타임을 자동 확인. 브라우저 전투 조작은 미검증 | 투사체는 임시 사각형, 사거리·피해 수치는 시제품. Vite 청크 경고 |
 | 089 | 완료(임시 지원 AI) | `src/domain/combatStats.ts`, `src/game/systems/supportCompanionAi.ts`, `src/game/systems/supportCompanionAi.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 141/141 통과; `npm run build` 통과 | 지원형 동료가 플레이어를 따라가며 110 거리에서 체력 8을 회복하고 1500ms 쿨타임 적용. 최대 HP 상한, 패배 상태 부활 금지, 가득 찬 체력·무효 대상·연속 회복 차단 자동 확인. 브라우저 전투는 미검증 | 회복량·거리 수치는 시제품. 지원 효과 그래픽 없음, Vite 청크 경고 |
 | 090 | 완료(이동 회피 시제품) | `src/game/systems/companionDodge.ts`, `src/game/systems/companionDodge.test.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/MANUAL-TEST-CHECKLIST.md`, `docs/10-companion-system-review.md`, `docs/PROGRESS.md` | `npm run test` 144/144 통과; `npm run build` 통과 | 적 투사체가 48 이내일 때 24 거리 회피, 900ms 재사용 시간·막힌 방향의 측면 후보·플레이어/동료 간격을 자동 확인. 개발 서버 루트·호스트·전투 Scene·맵 HTTP 200. 실제 브라우저 연속 플레이는 미검증 | 동료 HP·피격 판정이 없어 시각적 회피 이동만 구현. 임시 그래픽, Vite 청크 경고 |
+| 091 | 완료(시제품 명령) | `src/domain/companionTarget.ts`, `src/domain/companionTarget.test.ts`, `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 145/145 통과; `npm run build` 통과 | 전투의 집중 공격 버튼→Scene 대상 ID 지정 이벤트, 다중 적 중 지정 대상 우선·사망 시 근접 대상 복귀를 자동 확인. 브라우저 클릭은 미검증 | 샘플 전투 적은 1명이라 타겟 변경의 실화면 차이는 없음. 임시 UI, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

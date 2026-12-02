@@ -86,6 +86,10 @@ export function GameHost() {
         setNpcMessage(`${event.skillId} ${event.phase === 'casting' ? '시전 중' : '시전 완료'}`);
         return;
       }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'companion-order') {
+        setNpcMessage(`동료 집중 공격: ${event.targetId}`);
+        return;
+      }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-phase') {
         setNpcMessage(`보스 ${event.phase}페이즈`);
         return;
@@ -306,6 +310,9 @@ export function GameHost() {
         : <button type="button" onClick={() => bridgeRef.current?.sendCommand({
           type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'flee',
         })}>도주</button>)}
+      {status === 'battle' && !battleResult && <button type="button" onClick={() =>
+        bridgeRef.current?.sendCommand({ type: 'focus-companions', sceneId: BATTLE_SCENE_ID })
+      }>집중 공격</button>}
       <button
         type="button"
         disabled={status !== 'ready'}

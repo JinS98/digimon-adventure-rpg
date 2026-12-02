@@ -49,6 +49,7 @@ export class BattleScene extends Phaser.Scene {
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
     sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
     dodgeCooldownMs: number }> = [];
+  private focusTargetId: string | null = null;
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private hitText: Phaser.GameObjects.Text | null = null;
@@ -146,9 +147,17 @@ export class BattleScene extends Phaser.Scene {
       return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
+    this.focusTargetId = null;
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type === 'focus-companions' && command.sceneId === BATTLE_SCENE_ID) {
+        if (this.outcome || !this.context || !this.companions.length || this.enemyHealth.current <= 0) return;
+        this.focusTargetId = this.context.enemyIds[0];
+        this.bridge.emitEvent({ type: 'companion-order', sceneId: BATTLE_SCENE_ID,
+          mode: 'focus', targetId: this.focusTargetId });
+        return;
+      }
       if (command.type === 'set-battle-form' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
         const [one, two, three] = skillsForForm(command.formId);
         this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
@@ -206,7 +215,7 @@ export class BattleScene extends Phaser.Scene {
       companion.targetId = companion.style === 'support' ? 'player'
         : selectCompanionTarget(companion.sprite, this.enemy && this.context
         ? [{ id: this.context.enemyIds[0], x: this.enemy.x, y: this.enemy.y, hp: this.enemyHealth.current }]
-        : [])?.id ?? null;
+        : [], this.focusTargetId)?.id ?? null;
     }
     advanceHitWindow(this.playerHitWindow, delta);
     this.dodgeCooldownMs = Math.max(0, this.dodgeCooldownMs - Math.max(delta, 0));
@@ -447,6 +456,7 @@ export class BattleScene extends Phaser.Scene {
     this.aimMarker = null;
     this.enemy = null;
     this.companions = [];
+    this.focusTargetId = null;
     this.warningVisual = null;
     this.hitText = null;
     this.healthText = null;

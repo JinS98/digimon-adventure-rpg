@@ -672,7 +672,10 @@ it('creates one field follower for a joined NPC team and removes it on leave', (
 });
 
 it('creates battle party sprites from the validated two-companion context', () => {
-  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const bridge = new GameBridge();
+  const onEvent = vi.fn();
+  bridge.onEvent(onEvent);
+  const scene = new BattleScene(bridge, createDefaultBindings());
   const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
   scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon',
     new Set(['friendship', 'love', 'knowledge'])));
@@ -683,6 +686,9 @@ it('creates battle party sprites from the validated two-companion context', () =
   scene.update(0, 16);
   expect((scene as unknown as { companions: Array<{ targetId: string | null }> }).companions
     .map((companion) => companion.targetId)).toEqual(['roamer', 'roamer']);
+  bridge.sendCommand({ type: 'focus-companions', sceneId: BATTLE_SCENE_ID });
+  expect(onEvent).toHaveBeenCalledWith({ type: 'companion-order', sceneId: BATTLE_SCENE_ID,
+    mode: 'focus', targetId: 'roamer' });
   view.events.emit('shutdown');
 });
 
