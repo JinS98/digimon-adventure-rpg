@@ -1,5 +1,6 @@
 import { createDefaultBindings } from '../domain/keyBindings';
-import { decodeSettings, encodeSettings, defaultAudioSettings, type SettingsData } from '../domain/settingsData';
+import { decodeSettings, encodeSettings, defaultAudioSettings, defaultAccessibilitySettings,
+  type SettingsData } from '../domain/settingsData';
 
 export const SETTINGS_STORAGE_KEY = 'digimon-adventure-rpg.settings';
 
@@ -8,7 +9,8 @@ export type SettingsStorageStatus = 'defaults' | 'loaded' | 'migrated' | 'invali
 export type SettingsLoadResult = { readonly settings: SettingsData; readonly status: SettingsStorageStatus };
 
 function defaultSettings(): SettingsData {
-  return { difficulty: 'normal', bindings: createDefaultBindings(), audio: defaultAudioSettings };
+  return { difficulty: 'normal', bindings: createDefaultBindings(), audio: defaultAudioSettings,
+    accessibility: defaultAccessibilitySettings };
 }
 
 export function getBrowserSettingsStorage(): SettingsStorage | null {

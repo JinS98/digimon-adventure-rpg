@@ -37,7 +37,7 @@ describe('settings persistence', () => {
     expect(second.getState().storageStatus).toBe('loaded');
     expect(second.getState().difficulty).toBe('hard');
     expect(second.getState().bindings.moveRight[0]).toEqual({ device: 'keyboard', key: 'H' });
-    expect(JSON.parse(storage.read()!).schemaVersion).toBe(2);
+    expect(JSON.parse(storage.read()!).schemaVersion).toBe(3);
   });
 
   it('rewrites version zero settings to the current schema', () => {
@@ -45,7 +45,7 @@ describe('settings persistence', () => {
     const result = loadSettings(storage);
     expect(result.status).toBe('migrated');
     expect(result.settings.difficulty).toBe('easy');
-    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: 2, difficulty: 'easy' });
+    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: 3, difficulty: 'easy' });
   });
 
   it('migrates version one and restores audio settings after reload', () => {
@@ -59,6 +59,18 @@ describe('settings persistence', () => {
     expect(second.getState().audio).toEqual({ volume: 0.35, muted: true });
     first.getState().setAudioVolume(2);
     expect(first.getState().audio.volume).toBe(0.35);
+  });
+
+  it('persists accessible display options and resets key bindings', () => {
+    const storage = memoryStorage();
+    const store = createStore(createSettingsState(storage));
+    store.getState().setAccessibility({ largeText: true, highContrast: true });
+    expect(store.getState().setKeyboardBinding('inventory', 0, 'J').ok).toBe(true);
+    expect(store.getState().bindings.inventory[0]).toEqual({ device: 'keyboard', key: 'J' });
+    store.getState().resetKeyboardBindings();
+    const loaded = createStore(createSettingsState(storage));
+    expect(loaded.getState().accessibility).toEqual({ largeText: true, highContrast: true });
+    expect(loaded.getState().bindings.inventory[0]).toEqual({ device: 'keyboard', key: 'I' });
   });
 
   it('keeps migrated settings in memory when the rewrite fails', () => {

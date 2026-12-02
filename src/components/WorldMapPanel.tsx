@@ -1,13 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProgressData } from '../domain/progressData';
 import { worldMapView } from '../domain/worldMapView';
+import type { KeyboardKey } from '../domain/inputActions';
+import { matchesKeyboardKey } from '../domain/keyboardCode';
 
-export function WorldMapPanel({ progress }: { progress: ProgressData }) {
+export function WorldMapPanel({ progress, shortcutEnabled = true, shortcutKey = 'M' }: {
+  progress: ProgressData; shortcutEnabled?: boolean; shortcutKey?: KeyboardKey;
+}) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!shortcutEnabled || !matchesKeyboardKey(event.code, shortcutKey) || event.repeat
+        || event.altKey || event.ctrlKey || event.metaKey
+        || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+      event.preventDefault();
+      setOpen((current) => !current);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcutEnabled, shortcutKey]);
   const map = worldMapView(progress);
   return <section className="world-map-panel" aria-label="월드맵">
     <button type="button" aria-expanded={open} aria-controls="world-map-contents"
-      onClick={() => setOpen((current) => !current)}>{open ? '월드맵 닫기' : '월드맵 열기'}</button>
+      onClick={() => setOpen((current) => !current)}>{open ? '월드맵 닫기' : '월드맵 열기'} ({shortcutKey})</button>
     {open && <div id="world-map-contents"><h2>월드맵</h2>
       <p>현재: {map.regions.find((region) => region.current)?.label}</p>
       <ol>{map.regions.map((region) => <li key={region.id}>

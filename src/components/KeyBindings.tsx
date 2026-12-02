@@ -12,6 +12,7 @@ const actionLabels: Partial<Record<InputAction, string>> = {
 export function KeyBindings() {
   const bindings = useSettings((state) => state.bindings);
   const setKeyboardBinding = useSettings((state) => state.setKeyboardBinding);
+  const resetKeyboardBindings = useSettings((state) => state.resetKeyboardBindings);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -19,6 +20,7 @@ export function KeyBindings() {
       <h2 id="key-bindings-heading">키 설정</h2>
       <p>같은 장면에서 사용하는 다른 액션과 키가 겹치면 변경되지 않습니다.</p>
       {error && <p role="alert">{error}</p>}
+      <button type="button" onClick={() => { resetKeyboardBindings(); setError(null); }}>기본 키로 되돌리기</button>
       <div className="key-bindings-list">
         {Object.keys(inputActions).map((actionId) => {
           const action = actionId as InputAction;

@@ -1,23 +1,13 @@
 import { useEffect } from 'react';
 import type { KeyboardKey } from '../domain/inputActions';
-
-export function matchesPauseKey(code: string, key: KeyboardKey): boolean {
-  const digitNames = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
-  if (key === 'ESC') return code === 'Escape';
-  if (key === 'SPACE') return code === 'Space';
-  if (key === 'SHIFT') return code === 'ShiftLeft' || code === 'ShiftRight';
-  if (['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(key)) return code === `Arrow${key[0]}${key.slice(1).toLowerCase()}`;
-  if (key.length === 1) return code === `Key${key}`;
-  const digit = digitNames.indexOf(key);
-  return digit >= 0 && code === `Digit${digit}`;
-}
+import { matchesKeyboardKey } from '../domain/keyboardCode';
 
 export function PausePanel({ paused, disabled, pauseKey, onToggle }: {
   paused: boolean; disabled: boolean; pauseKey: KeyboardKey; onToggle: () => void;
 }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || !matchesPauseKey(event.code, pauseKey) || disabled
+      if (event.repeat || !matchesKeyboardKey(event.code, pauseKey) || disabled
         || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
       event.preventDefault();
       onToggle();

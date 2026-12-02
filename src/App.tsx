@@ -19,6 +19,7 @@ import type { SaveData } from './domain/saveData';
 import { decodeProgress } from './domain/progressData';
 import type { Difficulty } from './domain/difficulty';
 import { AudioSettingsPanel } from './components/AudioSettingsPanel';
+import { AccessibilitySettingsPanel } from './components/AccessibilitySettingsPanel';
 
 export default function App() {
   const difficulty = useSettings((state) => state.difficulty);
@@ -118,6 +119,7 @@ export default function App() {
       {saveError && <p role="alert">난이도를 슬롯에 저장하지 못했습니다.</p>}
       <KeyBindings />
       <AudioSettingsPanel />
+      <AccessibilitySettingsPanel />
       <SettingsPersistenceStatus />
       <p>이동 WASD/방향키 · 공격 마우스 좌/우 · 스킬 Q/E/R · 회피 Space · 진화 F · 퇴화 G</p>
     </main>

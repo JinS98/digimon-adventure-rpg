@@ -1,10 +1,17 @@
 import { isDifficulty, type Difficulty } from './difficulty';
 import { createDefaultBindings, isBindingMap, type BindingMap } from './keyBindings';
 
-export const SETTINGS_SCHEMA_VERSION = 2;
+export const SETTINGS_SCHEMA_VERSION = 3;
 
 export type AudioSettings = { readonly volume: number; readonly muted: boolean };
 export const defaultAudioSettings: AudioSettings = { volume: 0.5, muted: false };
+export type AccessibilitySettings = { readonly largeText: boolean; readonly highContrast: boolean };
+export const defaultAccessibilitySettings: AccessibilitySettings = { largeText: false, highContrast: false };
+export function isAccessibilitySettings(value: unknown): value is AccessibilitySettings {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const settings = value as Record<string, unknown>;
+  return typeof settings.largeText === 'boolean' && typeof settings.highContrast === 'boolean';
+}
 export function isAudioSettings(value: unknown): value is AudioSettings {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const audio = value as Record<string, unknown>;
@@ -16,6 +23,7 @@ export type SettingsData = {
   readonly difficulty: Difficulty;
   readonly bindings: BindingMap;
   readonly audio: AudioSettings;
+  readonly accessibility: AccessibilitySettings;
 };
 
 type DecodeResult =
@@ -31,21 +39,27 @@ export function decodeSettings(value: unknown): DecodeResult {
     }
     return {
       ok: true,
-      settings: { difficulty: record.difficulty, bindings: createDefaultBindings(), audio: defaultAudioSettings },
+      settings: { difficulty: record.difficulty, bindings: createDefaultBindings(), audio: defaultAudioSettings,
+        accessibility: defaultAccessibilitySettings },
       migrated: true,
     };
   }
-  if (record.schemaVersion !== 1 && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
+  if (record.schemaVersion !== 1 && record.schemaVersion !== 2 && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
     return { ok: false, reason: 'unsupported-version' };
   }
   if (typeof record.difficulty !== 'string' || !isDifficulty(record.difficulty) || !isBindingMap(record.bindings)) {
     return { ok: false, reason: 'invalid' };
   }
   if (record.schemaVersion === 1) return { ok: true,
-    settings: { difficulty: record.difficulty, bindings: record.bindings, audio: defaultAudioSettings }, migrated: true };
+    settings: { difficulty: record.difficulty, bindings: record.bindings, audio: defaultAudioSettings,
+      accessibility: defaultAccessibilitySettings }, migrated: true };
   if (!isAudioSettings(record.audio)) return { ok: false, reason: 'invalid' };
+  if (record.schemaVersion === 2) return { ok: true,
+    settings: { difficulty: record.difficulty, bindings: record.bindings, audio: record.audio,
+      accessibility: defaultAccessibilitySettings }, migrated: true };
+  if (!isAccessibilitySettings(record.accessibility)) return { ok: false, reason: 'invalid' };
   return { ok: true, settings: { difficulty: record.difficulty, bindings: record.bindings,
-    audio: record.audio }, migrated: false };
+    audio: record.audio, accessibility: record.accessibility }, migrated: false };
 }
 
 export function encodeSettings(settings: SettingsData): string {

@@ -78,8 +78,9 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
   const [storageError, setStorageError] = useState(false);
   const [paused, setPaused] = useState(false);
-  const pauseKey = (bindings.pause.find((binding) => binding.device === 'keyboard') as
-    { device: 'keyboard'; key: KeyboardKey } | undefined)?.key ?? 'ESC';
+  const shortcut = (action: 'pause' | 'inventory' | 'map', fallback: KeyboardKey) =>
+    (bindings[action].find((binding) => binding.device === 'keyboard') as
+      { device: 'keyboard'; key: KeyboardKey } | undefined)?.key ?? fallback;
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -395,15 +396,18 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
     <section aria-label="게임 시제품">
       <div className="game" ref={parentRef} />
       <PausePanel paused={paused} disabled={status !== 'ready' && status !== 'battle'}
-        pauseKey={pauseKey} onToggle={() => togglePauseRef.current()} />
+        pauseKey={shortcut('pause', 'ESC')} onToggle={() => togglePauseRef.current()} />
       <p role="status">{statusLabels[status]}</p>
       {storageError && <p role="alert">진행 내용을 슬롯에 저장하지 못했습니다.</p>}
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
       <InventoryPanel progress={progressView} canUse={status === 'ready'}
+        shortcutEnabled={status === 'ready'}
+        shortcutKey={shortcut('inventory', 'I')}
         onUse={(id) => useItemRef.current(id)} />
       <CodexPanel progress={progressView} />
-      <WorldMapPanel progress={progressView} />
+      <WorldMapPanel progress={progressView} shortcutEnabled={status === 'ready'}
+        shortcutKey={shortcut('map', 'M')} />
       {progressView.companions.gabumon?.includes('garurumon')
         && <p>우정 동료 진화 해금: garurumon</p>}
       {status === 'battle' && <CompanionHealthHud members={companionHealth} />}

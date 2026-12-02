@@ -32,6 +32,13 @@
 .pause-overlay { position: absolute; z-index: 10; top: -250px; left: 50%; transform: translateX(-50%);
   width: min(90%, 360px); padding: 20px; border: 2px solid #f3d481; border-radius: 8px;
   background: #203830; text-align: center; box-shadow: 0 8px 30px #0009; }
+.accessibility-settings { max-width: 500px; margin: 16px 0; padding: 12px; border: 1px solid #60746d; border-radius: 6px; }
+.accessibility-settings label { display: block; margin: 8px 0; }
+html.large-text { font-size: 1.2rem; }
+html.high-contrast body { background: #000; color: #fff; }
+html.high-contrast fieldset, html.high-contrast section { border-color: #fff; }
+html.high-contrast button:focus-visible, html.high-contrast select:focus-visible,
+html.high-contrast input:focus-visible { outline: 3px solid #ffdf00; outline-offset: 2px; }
 
 .battle-result { margin: 12px 0; padding: 16px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
 .battle-result h2 { margin: 0 0 8px; }
