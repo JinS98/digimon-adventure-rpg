@@ -552,7 +552,7 @@ it('starts a battle scene from a validated context', () => {
     } });
   scene.create();
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID,
-    encounterId: 'roamer-001', difficulty: 'hard' });
+    encounterId: 'roamer-001', difficulty: 'hard', companionRoleIds: [] });
   const view = scene as unknown as TestSceneView;
   const player = view.rectangles[3];
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
@@ -686,13 +686,13 @@ it('creates battle party sprites from the validated two-companion context', () =
   bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
     flags: ['first-contact-complete'] });
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2, formId: 'gabumon' },
-      { roleId: 'love', current: 50, max: 50, level: 1, formId: 'piyomon' }] });
+    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2, formId: 'gabumon', affinity: 0 },
+      { roleId: 'love', current: 50, max: 50, level: 1, formId: 'piyomon', affinity: 0 }] });
   bridge.sendCommand({ type: 'set-companion-forms', sceneId: BATTLE_SCENE_ID,
     unlocked: { gabumon: ['gabumon', 'garurumon'] } });
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2, formId: 'garurumon' },
-      { roleId: 'love', current: 50, max: 50, level: 1, formId: 'piyomon' }] });
+    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2, formId: 'garurumon', affinity: 0 },
+      { roleId: 'love', current: 50, max: 50, level: 1, formId: 'piyomon', affinity: 0 }] });
   scene.update(0, 16);
   expect((scene as unknown as { companions: Array<{ targetId: string | null }> }).companions
     .map((companion) => companion.targetId)).toEqual(['roamer', 'roamer']);
@@ -732,12 +732,14 @@ it('applies story growth to companion attack in battle', () => {
   scene.create();
   bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
     flags: ['first-contact-complete'] });
+  bridge.sendCommand({ type: 'set-companion-affinity', sceneId: BATTLE_SCENE_ID,
+    affinity: { friendship: 20 } });
   const state = scene as unknown as { companions: Array<{ sprite: { x: number; y: number } }>;
     enemyHealth: { current: number } };
   state.companions[0].sprite.x = 430;
   state.companions[0].sprite.y = 180;
   scene.update(0, 16);
-  expect(state.enemyHealth.current).toBe(23);
+  expect(state.enemyHealth.current).toBe(22);
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
 
@@ -812,7 +814,7 @@ it('reports companion HP when an undodged enemy projectile hits', () => {
   scene.update(0, 16);
   expect(member.health.current).toBe(54);
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-    members: [{ roleId: 'friendship', current: 54, max: 60, level: 1, formId: 'gabumon' }] });
+    members: [{ roleId: 'friendship', current: 54, max: 60, level: 1, formId: 'gabumon', affinity: 0 }] });
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
 

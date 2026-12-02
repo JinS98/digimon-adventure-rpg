@@ -30,6 +30,7 @@ import { addStoryFlag } from '../domain/storyFlag';
 import { meetCompanion } from '../domain/companionMembership';
 import type { CompanionRoleId } from '../data/companionTeams';
 import { applyCompanionEvolutionEvent } from '../domain/companionEvolution';
+import { awardCompanionAffinity } from '../domain/companionAffinity';
 import { CompanionHealthHud, type CompanionHealthView } from './CompanionHealthHud';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
@@ -70,18 +71,21 @@ export function GameHost() {
     let progress = loadProgress(window.localStorage);
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
     let activeBattleDifficulty: Difficulty = 'normal';
+    let activeBattleParty: CompanionRoleId[] = [];
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
         setDialogue(null);
         useSettings.getState().setBattleActive(true);
         activeBattleDifficulty = event.difficulty;
+        activeBattleParty = event.companionRoleIds;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
         bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
           formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
         bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID, flags: [...progress.flags] });
         bridge.sendCommand({ type: 'set-companion-forms', sceneId: BATTLE_SCENE_ID, unlocked: progress.companions });
+        bridge.sendCommand({ type: 'set-companion-affinity', sceneId: BATTLE_SCENE_ID, affinity: progress.affinity });
         setStatus('battle');
         setBattleResult(null);
         setNpcMessage(`${event.encounterId} 전투 시작`);
@@ -128,6 +132,9 @@ export function GameHost() {
               progress = claimQuestReward(progress, 'first-contact');
               rewards = { ...rewards, experience: progress.experience };
             }
+            for (const roleId of activeBattleParty) {
+              progress = awardCompanionAffinity(progress, roleId, 10);
+            }
             saveProgress(window.localStorage, progress);
             setProgressView(progress);
             setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
@@ -158,6 +165,7 @@ export function GameHost() {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-left') {
         useSettings.getState().setBattleActive(false);
         progress = recoverBattleEnergy(progress);
+        activeBattleParty = [];
         saveProgress(window.localStorage, progress);
         setProgressView(progress);
         setStatus('ready');

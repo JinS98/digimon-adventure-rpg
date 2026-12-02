@@ -11,3 +11,11 @@ export function awardCompanionAffinity(progress: ProgressData,
   if (next === current) return progress;
   return { ...progress, affinity: { ...progress.affinity, [roleId]: next } };
 }
+
+export function companionAffinityBonus(score: number): { attack: number; healing: number } {
+  if (!Number.isSafeInteger(score) || score < 0 || score > 100) throw new Error('Invalid affinity score');
+  if (score >= 80) return { attack: 3, healing: 6 };
+  if (score >= 50) return { attack: 2, healing: 4 };
+  if (score >= 20) return { attack: 1, healing: 2 };
+  return { attack: 0, healing: 0 };
+}
