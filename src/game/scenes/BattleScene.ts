@@ -26,6 +26,7 @@ import { decideBattleOutcome, type BattleOutcome } from '../../domain/battleOutc
 import { statsForLevel } from '../../domain/levelStats';
 import { skillsForForm } from '../../domain/formSwitch';
 import { enemyAiPatterns } from '../../domain/enemyAiPattern';
+import { companionTeams, type CompanionRoleId, type CompanionStyle } from '../../data/companionTeams';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -40,6 +41,8 @@ export class BattleScene extends Phaser.Scene {
   private visibleForm: 'agumon' | 'greymon' = 'agumon';
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
+  private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
+    sprite: Phaser.GameObjects.Rectangle }> = [];
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private hitText: Phaser.GameObjects.Text | null = null;
@@ -130,6 +133,11 @@ export class BattleScene extends Phaser.Scene {
     this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
     this.healthText = this.add.text(16, 56, `ENEMY HP ${maxHp}/${maxHp}`, { fontSize: '12px', color: '#ffffff' });
     this.playerHealthText = this.add.text(16, 74, 'PLAYER HP 100/100', { fontSize: '12px', color: '#ffffff' });
+    this.companions = this.context.companionRoleIds.map((roleId, index) => {
+      const team = companionTeams.find((entry) => entry.roleId === roleId)!;
+      return { roleId, style: team.style,
+        sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
+    });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
@@ -371,6 +379,7 @@ export class BattleScene extends Phaser.Scene {
     this.player = null;
     this.aimMarker = null;
     this.enemy = null;
+    this.companions = [];
     this.warningVisual = null;
     this.hitText = null;
     this.healthText = null;

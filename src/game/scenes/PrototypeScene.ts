@@ -238,7 +238,8 @@ export class PrototypeScene extends Phaser.Scene {
         new Map(this.monsters.map((monster) => [monster.id, monster.patrol.x])), this.encounterCooldowns);
       this.bridge.emitEvent({ type: 'encounter', sceneId: PROTOTYPE_SCENE_ID, monsterId: encounterId, snapshot });
       this.scene.pause();
-      this.scene.launch(BATTLE_SCENE_ID, createBattleContext(encounterId, this.getDifficulty(), snapshot));
+      this.scene.launch(BATTLE_SCENE_ID, createBattleContext(encounterId, this.getDifficulty(), snapshot,
+        this.getPartnerId(), new Set(this.followers.map((follower) => follower.roleId))));
       return;
     }
     const interactionDown = this.interactKey?.isDown ?? false;

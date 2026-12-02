@@ -145,6 +145,8 @@ import { PrototypeScene } from './PrototypeScene';
 import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID } from '../gameBridge';
 import { BattleScene } from './BattleScene';
 import { createDefaultBindings, rebindKeyboard } from '../../domain/keyBindings';
+import { createBattleContext } from '../../domain/battleContext';
+import { createFieldSnapshot } from '../../domain/fieldSnapshot';
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
@@ -666,5 +668,17 @@ it('creates one field follower for a joined NPC team and removes it on leave', (
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: [] });
   expect(follower.destroy).toHaveBeenCalledOnce();
+  view.events.emit('shutdown');
+});
+
+it('creates battle party sprites from the validated two-companion context', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon',
+    new Set(['friendship', 'love', 'knowledge'])));
+  scene.create();
+  const view = scene as unknown as TestSceneView;
+  expect(view.rectangles.filter((sprite) => sprite.x === 150 && [230, 262].includes(sprite.y)))
+    .toHaveLength(2);
   view.events.emit('shutdown');
 });
