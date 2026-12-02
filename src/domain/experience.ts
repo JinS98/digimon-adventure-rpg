@@ -11,3 +11,14 @@ export function levelForExperience(experience: number): number {
   while (level < MAX_LEVEL && experience >= experienceForLevel(level + 1)) level += 1;
   return level;
 }
+
+export function experienceProgress(experience: number): {
+  level: number; nextLevel: number | null; remaining: number; percent: number;
+} {
+  const level = levelForExperience(experience);
+  if (level === MAX_LEVEL) return { level, nextLevel: null, remaining: 0, percent: 100 };
+  const start = experienceForLevel(level);
+  const next = experienceForLevel(level + 1);
+  return { level, nextLevel: level + 1, remaining: next - experience,
+    percent: Math.min(100, Math.floor((experience - start) / (next - start) * 100)) };
+}

@@ -11,6 +11,7 @@ import { loadProgress, saveProgress } from '../storage/progressStorage';
 import { unlockEligibleForm } from '../domain/progressData';
 import { switchForm, skillsForForm, recoverBattleEnergy } from '../domain/formSwitch';
 import { experienceForDifficulty, type Difficulty } from '../domain/difficulty';
+import { GrowthHud } from './GrowthHud';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -168,7 +169,7 @@ export function GameHost() {
       <div className="game" ref={parentRef} />
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
-      <p>성장: Lv{levelForExperience(progressView.experience)} · XP {progressView.experience} · 형태 {progressView.player.currentForm} · 에너지 {progressView.energy}/100</p>
+      <GrowthHud progress={progressView} />
       {status === 'battle' && <button type="button" onClick={() => bridgeRef.current?.sendCommand({
         type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: battleResult ? 'return' : 'flee',
       })}>{battleResult ? '필드 복귀' : '도주'}</button>}

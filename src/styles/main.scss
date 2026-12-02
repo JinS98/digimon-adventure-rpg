@@ -11,3 +11,6 @@
 .difficulty-option:has(input:checked) { background: #314a43; border-color: #c0d9a4; }
 .difficulty-option:has(input:focus-visible) { outline: 2px solid #f3d481; outline-offset: 2px; }
 .difficulty-option small { display: block; margin-top: 4px; color: #c2d1ca; }
+
+.growth-hud { display: grid; gap: 5px; max-width: 360px; padding: 12px; margin: 12px 0; border: 1px solid #60746d; border-radius: 6px; }
+.growth-hud progress { width: 100%; accent-color: #c0d9a4; }
