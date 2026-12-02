@@ -37,6 +37,7 @@ import type { PlayerProfile } from '../domain/saveData';
 import { saveSnapshot } from '../storage/saveDataStorage';
 import { openSaveDatabase, putSaveSlot } from '../storage/indexedDbSaveStorage';
 import { starterPartners } from '../data/starterPartners';
+import { useItem } from '../domain/itemUse';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -51,6 +52,7 @@ const statusLabels: Record<HostStatus, string> = {
 export function GameHost({ slotId, playerProfile }: { slotId: number; playerProfile: PlayerProfile }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<GameBridge | null>(null);
+  const useRecoveryByteRef = useRef<() => void>(() => {});
   const bindings = useSettings((state) => state.bindings);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
@@ -88,6 +90,15 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
           playerProfile: profileRef.current, progress: snapshot }); }
         finally { database.close(); }
       }).catch(() => { if (!cancelled) setStorageError(true); });
+    };
+    useRecoveryByteRef.current = () => {
+      if (useSettings.getState().battleActive) return;
+      const result = useItem(progress, 'recovery-byte');
+      if (!result.ok) return;
+      progress = result.progress;
+      persistProgress();
+      setProgressView(progress);
+      setNpcMessage(`회복 바이트 사용 · 에너지 +${result.restoredEnergy}`);
     };
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
     let activeBattleDifficulty: Difficulty = 'normal';
@@ -330,6 +341,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
 
     return () => {
       cancelled = true;
+      useRecoveryByteRef.current = () => {};
       useSettings.getState().setBattleActive(false);
       unsubscribe();
       bridge.dispose();
@@ -351,6 +363,9 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
       {storageError && <p role="alert">진행 내용을 슬롯에 저장하지 못했습니다.</p>}
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
+      <button type="button" disabled={status !== 'ready' || progressView.energy >= 100
+        || (progressView.inventory['recovery-byte'] ?? 0) < 1}
+        onClick={() => useRecoveryByteRef.current()}>회복 바이트 사용</button>
       {progressView.companions.gabumon?.includes('garurumon')
         && <p>우정 동료 진화 해금: garurumon</p>}
       {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
