@@ -734,3 +734,21 @@ it('heals a wounded player once when a support companion is nearby', () => {
   expect(state.playerHealth.current).toBe(88);
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
+
+it('moves a companion away from a nearby enemy projectile', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'down', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field, 'agumon', new Set(['purity'])));
+  scene.create();
+  const state = scene as unknown as { companions: Array<{ sprite: { x: number; y: number } }>;
+    enemyProjectiles: Array<{ state: { x: number; y: number; direction: { x: number; y: number }; age: number };
+      sprite: { x: number; y: number; destroy: ReturnType<typeof vi.fn> } }> };
+  const follower = state.companions[0].sprite;
+  const previousX = follower.x;
+  state.enemyProjectiles.push({ state: { x: follower.x + 8, y: follower.y,
+    direction: { x: 1, y: 0 }, age: 0 },
+  sprite: { x: follower.x + 8, y: follower.y, destroy: vi.fn() } });
+  scene.update(0, 16);
+  expect(follower.x).toBeLessThan(previousX);
+  (scene as unknown as TestSceneView).events.emit('shutdown');
+});

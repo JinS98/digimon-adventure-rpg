@@ -31,6 +31,7 @@ import { selectCompanionTarget } from '../../domain/companionTarget';
 import { advanceMeleeCompanion } from '../systems/meleeCompanionAi';
 import { advanceRangedCompanion } from '../systems/rangedCompanionAi';
 import { advanceSupportCompanion } from '../systems/supportCompanionAi';
+import { advanceCompanionDodge } from '../systems/companionDodge';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -46,7 +47,8 @@ export class BattleScene extends Phaser.Scene {
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
-    sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number }> = [];
+    sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
+    dodgeCooldownMs: number }> = [];
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private hitText: Phaser.GameObjects.Text | null = null;
@@ -141,7 +143,7 @@ export class BattleScene extends Phaser.Scene {
     this.playerHealthText = this.add.text(16, 74, 'PLAYER HP 100/100', { fontSize: '12px', color: '#ffffff' });
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
-      return { roleId, style: team.style, targetId: null, cooldownMs: 0,
+      return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -355,6 +357,18 @@ export class BattleScene extends Phaser.Scene {
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
     });
+    if (!this.outcome) for (const companion of this.companions) {
+      const state = { x: companion.sprite.x, y: companion.sprite.y,
+        cooldownMs: companion.dodgeCooldownMs };
+      advanceCompanionDodge(state, this.enemyProjectiles.map((projectile) => projectile.state), delta,
+        (x, y) => isArenaPositionWalkable(x, y)
+          && Math.hypot(x - this.player!.x, y - this.player!.y) >= 18
+          && this.companions.every((other) => other === companion
+            || Math.hypot(x - other.sprite.x, y - other.sprite.y) >= 18));
+      companion.sprite.x = state.x;
+      companion.sprite.y = state.y;
+      companion.dodgeCooldownMs = state.cooldownMs;
+    }
   }
 
   private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {
