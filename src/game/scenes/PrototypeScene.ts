@@ -17,7 +17,7 @@ import { items, type ItemId } from '../../data/items';
 import type { CheckpointId } from '../../data/checkpoints';
 import { resolveCheckpoint } from '../../domain/checkpoint';
 import { resolveCompanionCandidates } from '../../domain/companionTeams';
-import { advanceFieldCompanion } from '../systems/fieldCompanionFollow';
+import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCompanionFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 
 export class PrototypeScene extends Phaser.Scene {
@@ -218,7 +218,9 @@ export class PrototypeScene extends Phaser.Scene {
     }
     let leader: { x: number; y: number } = actor;
     for (const follower of this.followers) {
-      advanceFieldCompanion(follower, leader, delta, (x, y) => this.canOccupy(x, y));
+      advanceFieldCompanion(follower, leader, delta, (x, y) => this.canOccupy(x, y)
+        && hasCompanionClearance(x, y, [actor, ...this.npcs,
+          ...this.followers.filter((other) => other !== follower)]));
       follower.sprite.x = follower.x;
       follower.sprite.y = follower.y;
       follower.sprite.setDepth(follower.y + 8);
@@ -295,7 +297,7 @@ export class PrototypeScene extends Phaser.Scene {
       this.followers = this.followers.filter((entry) => active.has(entry.roleId));
       for (const team of teams) {
         if (this.followers.some((entry) => entry.roleId === team.roleId) || !this.actor) continue;
-        const x = this.actor.x - 30 - this.followers.length * 18;
+        const x = this.actor.x - 32 - this.followers.length * 30;
         const y = this.actor.y;
         const sprite = this.add.rectangle(x, y, 12, 12, 0x8bd5e1).setDepth(y + 8);
         this.followers.push({ roleId: team.roleId, x, y, sprite });

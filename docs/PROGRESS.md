@@ -1,5 +1,5 @@
 # 진행 기록
-현재: Day 083 필드 동료 추종 완료. 다음 작업은 Day 084. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 084 동료 충돌 회피 완료. 다음 작업은 Day 085. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
@@ -106,6 +106,7 @@
 | 081 | 완료(동료 데이터 계약) | `src/data/companionTeams.ts`, `src/domain/companionTeams.ts`, `src/domain/companionTeams.test.ts`, `docs/PROGRESS.md` | `npm run test` 121/121 통과; `npm run build` 통과 | 기존 고정 역할·인물·파트너 조합에 전투 행동 스타일을 역할 ID로 연결. 8경로에서 플레이어 팀 제외·7팀 후보, 합류 역할 필터, 잘못된 파트너 거절을 자동 확인. 동료 UI는 없어 수동 조작 미검증 | 동료 상태와 실제 필드 생성은 후속 Day. 임시 행동 스타일 수치 미정, Vite 청크 경고 |
 | 082 | 완료(합류·이탈 규칙) | `src/data/companionTeams.ts`, `src/data/storyFlags.ts`, `src/domain/companionMembership.ts`, `src/domain/companionMembership.test.ts`, `src/domain/progressData.ts`, `src/domain/progressData.test.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 123/123 통과; `npm run build` 통과 | NPC 상호작용 시 역할별 접촉 플래그와 합류 ID를 저장하고, 순수 규칙으로 이탈·재합류 및 중복 방지 확인. 플레이어 대체 팀·미접촉 합류 거절, 저장 v6 검증과 v5 우정 접촉 이행 자동 확인. 브라우저 상호작용은 미검증 | 이탈을 일으키는 스토리 이벤트는 미작성. 필드 동료 표현은 Day 083, Vite 청크 경고 |
 | 083 | 완료(임시 필드 동료) | `src/game/systems/fieldCompanionFollow.ts`, `src/game/systems/fieldCompanionFollow.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `src/game/gameBridge.ts`, `src/components/GameHost.tsx`, `docs/PROGRESS.md` | `npm run test` 126/126 통과; `npm run build` 통과 | 합류 역할을 Scene 준비·NPC 상호작용 경계에서 전달해 파트너 동료 임시 사각형 생성·이탈 시 제거. 플레이어 팀 제외, 선두와 거리 유지, 긴/음수 delta·막힌 위치, Scene 종료를 자동 확인. 실제 브라우저 추종 조작은 미검증 | 임시 Phaser 사각형으로 표현하며 캐릭터 아트 없음. 복잡한 경로 탐색·동료 간 회피는 미구현, Vite 청크 경고 |
+| 084 | 완료(기본 충돌 회피) | `src/game/systems/fieldCompanionFollow.ts`, `src/game/systems/fieldCompanionFollow.test.ts`, `src/game/scenes/PrototypeScene.ts`, `src/game/scenes/PrototypeScene.test.ts`, `docs/PROGRESS.md` | `npm run test` 127/127 통과; `npm run build` 통과 | 동료 후보 위치에 대해 타일·플레이어·NPC·다른 동료 간격을 검사하고 직선이 막히면 축별 이동을 시도. 겹침·막힘·비정상 좌표 경계를 자동 확인. 실제 브라우저 좁은 통로 조작은 미검증 | 축별 회피는 복잡한 장애물의 경로 탐색을 대체하지 못함. 임시 그래픽, Vite 청크 경고 |
 
 ## Day 046~050 주차 검수 (2026-12-02)
 

@@ -656,13 +656,13 @@ it('creates one field follower for a joined NPC team and removes it on leave', (
   scene.create();
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: ['courage', 'friendship'] });
-  const follower = view.rectangles.find((sprite) => sprite.x === 290 && sprite.y === 180)!;
+  const follower = view.rectangles.find((sprite) => sprite.x === 288 && sprite.y === 180)!;
   expect(follower).toBeDefined();
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: ['friendship'] });
   expect(follower.destroy).not.toHaveBeenCalled();
   scene.update(0, 50);
-  expect(follower.x).toBeGreaterThan(290);
+  expect(follower.x).toBeGreaterThan(288);
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: [] });
   expect(follower.destroy).toHaveBeenCalledOnce();
