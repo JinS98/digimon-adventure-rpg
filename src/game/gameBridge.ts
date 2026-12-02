@@ -26,7 +26,7 @@ export type GameEvent =
   | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' }
   | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: Exclude<CompanionOrder, 'auto'>; targetId: string | null }
   | { type: 'companion-health'; sceneId: typeof BATTLE_SCENE_ID;
-      members: Array<{ roleId: CompanionRoleId; current: number; max: number; level: number }> };
+      members: Array<{ roleId: CompanionRoleId; current: number; max: number; level: number; formId: string }> };
 
 export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
@@ -42,6 +42,7 @@ export type GameCommand =
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }
   | { type: 'set-companion-growth'; sceneId: typeof BATTLE_SCENE_ID; flags: string[] }
+  | { type: 'set-companion-forms'; sceneId: typeof BATTLE_SCENE_ID; unlocked: Record<string, string[]> }
   | { type: 'focus-companions'; sceneId: typeof BATTLE_SCENE_ID }
   | { type: 'set-companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: 'defend' | 'rally' }
   | { type: 'set-bindings'; sceneId: typeof PROTOTYPE_SCENE_ID | typeof BATTLE_SCENE_ID; bindings: BindingMap };

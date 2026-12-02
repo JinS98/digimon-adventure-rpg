@@ -35,6 +35,7 @@ import { advanceCompanionDodge } from '../systems/companionDodge';
 import { canCompanionEngage, type CompanionOrder } from '../../domain/companionOrder';
 import { isCompanionCombatReady } from '../../domain/companionStatus';
 import { companionStatsForStory } from '../../domain/companionGrowth';
+import { companionFormId } from '../../domain/companionEvolution';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -52,7 +53,7 @@ export class BattleScene extends Phaser.Scene {
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
     sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
     dodgeCooldownMs: number; health: Health; hitWindow: HitWindow;
-    level: number; attackBonus: number }> = [];
+    level: number; attackBonus: number; formId: string }> = [];
   private focusTargetId: string | null = null;
   private companionOrder: CompanionOrder = 'auto';
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
@@ -153,6 +154,7 @@ export class BattleScene extends Phaser.Scene {
       return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
         health: { current: team.maxHp, max: team.maxHp }, hitWindow: { invulnerableMs: 0 },
         level: 1, attackBonus: 0,
+        formId: team.partnerId,
         sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
     });
     this.focusTargetId = null;
@@ -160,6 +162,15 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type === 'set-companion-forms' && command.sceneId === BATTLE_SCENE_ID) {
+        if (this.outcome) return;
+        for (const companion of this.companions) {
+          companion.formId = companionFormId(companion.roleId, command.unlocked);
+          companion.sprite.setFillStyle(companion.formId === 'garurumon' ? 0x6e9ded : 0x8bd5e1);
+        }
+        this.emitCompanionHealth();
+        return;
+      }
       if (command.type === 'set-companion-growth' && command.sceneId === BATTLE_SCENE_ID) {
         if (this.outcome) return;
         const flags = new Set(command.flags);
@@ -437,8 +448,8 @@ export class BattleScene extends Phaser.Scene {
 
   private emitCompanionHealth(): void {
     this.bridge.emitEvent({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-      members: this.companions.map(({ roleId, health, level }) => ({ roleId,
-        current: health.current, max: health.max, level })) });
+      members: this.companions.map(({ roleId, health, level, formId }) => ({ roleId,
+        current: health.current, max: health.max, level, formId })) });
   }
 
   private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {

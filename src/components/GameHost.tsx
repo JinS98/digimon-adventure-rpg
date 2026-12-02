@@ -29,6 +29,7 @@ import { StoryJournal } from './StoryJournal';
 import { addStoryFlag } from '../domain/storyFlag';
 import { meetCompanion } from '../domain/companionMembership';
 import type { CompanionRoleId } from '../data/companionTeams';
+import { applyCompanionEvolutionEvent } from '../domain/companionEvolution';
 import { CompanionHealthHud, type CompanionHealthView } from './CompanionHealthHud';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
@@ -80,6 +81,7 @@ export function GameHost() {
         bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
           formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
         bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID, flags: [...progress.flags] });
+        bridge.sendCommand({ type: 'set-companion-forms', sceneId: BATTLE_SCENE_ID, unlocked: progress.companions });
         setStatus('battle');
         setBattleResult(null);
         setNpcMessage(`${event.encounterId} 전투 시작`);
@@ -213,6 +215,7 @@ export function GameHost() {
         if (event.roleId === 'friendship') {
           nextProgress = claimQuestReward(applyQuestStep(nextProgress, 'first-contact',
             { kind: 'meet-role', targetId: 'friendship' }), 'first-contact');
+          nextProgress = applyCompanionEvolutionEvent(nextProgress, 'gabumon-garurumon');
         }
         if (nextProgress !== progress) {
           progress = nextProgress;
@@ -298,6 +301,8 @@ export function GameHost() {
       <p role="status">{statusLabels[status]}</p>
       {npcMessage && <p>{npcMessage}</p>}
       <GrowthHud progress={progressView} />
+      {progressView.companions.gabumon?.includes('garurumon')
+        && <p>우정 동료 진화 해금: garurumon</p>}
       {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
       <QuestTracker progress={progressView} />
       <StoryJournal progress={progressView} />

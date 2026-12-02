@@ -686,8 +686,13 @@ it('creates battle party sprites from the validated two-companion context', () =
   bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
     flags: ['first-contact-complete'] });
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2 },
-      { roleId: 'love', current: 50, max: 50, level: 1 }] });
+    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2, formId: 'gabumon' },
+      { roleId: 'love', current: 50, max: 50, level: 1, formId: 'piyomon' }] });
+  bridge.sendCommand({ type: 'set-companion-forms', sceneId: BATTLE_SCENE_ID,
+    unlocked: { gabumon: ['gabumon', 'garurumon'] } });
+  expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
+    members: [{ roleId: 'friendship', current: 70, max: 70, level: 2, formId: 'garurumon' },
+      { roleId: 'love', current: 50, max: 50, level: 1, formId: 'piyomon' }] });
   scene.update(0, 16);
   expect((scene as unknown as { companions: Array<{ targetId: string | null }> }).companions
     .map((companion) => companion.targetId)).toEqual(['roamer', 'roamer']);
@@ -807,7 +812,7 @@ it('reports companion HP when an undodged enemy projectile hits', () => {
   scene.update(0, 16);
   expect(member.health.current).toBe(54);
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
-    members: [{ roleId: 'friendship', current: 54, max: 60, level: 1 }] });
+    members: [{ roleId: 'friendship', current: 54, max: 60, level: 1, formId: 'gabumon' }] });
   (scene as unknown as TestSceneView).events.emit('shutdown');
 });
 
