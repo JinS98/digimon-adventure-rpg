@@ -30,7 +30,7 @@ describe('field map integration', () => {
       const roleIds = new Set(roleTeams.map((team) => team.roleId));
       expect(layers.get('actors')?.objects?.map((actor) => actor.properties?.find((property) => property.name === 'roleId')?.value))
         .toEqual([...roleIds]);
-      for (const exit of layers.get('triggers')?.objects ?? []) {
+      for (const exit of layers.get('triggers')?.objects?.filter((object) => object.type === 'exit') ?? []) {
         const destination = exit.properties?.find((property) => property.name === 'toMap')?.value;
         expect(Object.hasOwn(maps, String(destination))).toBe(true);
       }
@@ -41,5 +41,33 @@ describe('field map integration', () => {
     const broken = { ...maps['sample-field'], layers: maps['sample-field'].layers.filter((layer) => layer.name !== 'collision') };
     expect(broken.layers.some((layer) => layer.name === 'collision')).toBe(false);
     expect(Object.hasOwn(maps, 'unknown-map')).toBe(false);
+  });
+
+  it('keeps a walkable forest route from the save spawn to companions, encounter, return, and sealed pass', () => {
+    const map = maps['sample-grove'];
+    const layers = Object.fromEntries(map.layers.map((layer) => [layer.name, layer]));
+    expect([map.width, map.height]).toEqual([40, 26]);
+    const reachable = new Set();
+    const start = [5, 5]; // grove-entry and the field exit both spawn near this tile.
+    const queue = [start];
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      if (x < 0 || y < 0 || x >= map.width || y >= map.height) continue;
+      const index = y * map.width + x;
+      if (reachable.has(index) || layers.collision.data[index] === 2) continue;
+      reachable.add(index);
+      queue.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+    }
+    const reaches = (object) => reachable.has(Math.floor(object.y / 32) * map.width + Math.floor(object.x / 32));
+    expect(layers.triggers.objects.every(reaches)).toBe(true);
+    expect(layers.actors.objects.every(reaches)).toBe(true);
+    expect(layers.monsters.objects.every(reaches)).toBe(true);
+    const gate = layers.triggers.objects.find((object) => object.name === 'sealed-east-pass');
+    expect(gate?.type).toBe('landmark');
+    expect(gate?.properties.find((property) => property.name === 'landmarkId')?.value).toBe('forest-sealed-pass');
+    expect(gate?.properties.find((property) => property.name === 'unlockFlag')?.value).toBe('forest-pass-open');
+    expect(layers.collision.data[18 * map.width + 7]).toBe(2); // painted pond
+    expect(layers.collision.data[12 * map.width + 12]).toBe(0); // pond approach
+    expect(layers.collision.data.filter((gid) => gid === 2).length).toBeGreaterThan(600);
   });
 });

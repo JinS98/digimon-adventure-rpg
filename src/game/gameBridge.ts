@@ -5,6 +5,7 @@ import type { FormId } from '../data/forms';
 import type { Difficulty } from '../domain/difficulty';
 import type { RoleId } from '../domain/dialogue';
 import type { ItemId } from '../data/items';
+import type { FieldLandmarkId } from '../data/fieldLandmarks';
 import type { CompanionRoleId } from '../data/companionTeams';
 import type { CompanionOrder } from '../domain/companionOrder';
 
@@ -17,6 +18,7 @@ export type GameEvent =
   | { type: 'prologue-beat-completed'; sceneId: typeof PROTOTYPE_SCENE_ID; beatId: string }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
+  | { type: 'landmark-inspected'; sceneId: typeof PROTOTYPE_SCENE_ID; landmarkId: FieldLandmarkId }
   | { type: 'item-collected'; sceneId: typeof PROTOTYPE_SCENE_ID; itemId: ItemId }
   | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot }
   | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; difficulty: Difficulty;

@@ -21,6 +21,7 @@ import { executeStoryEvent } from '../domain/storyEvent';
 import { applyQuestStep } from '../domain/questState';
 import { collectItem } from '../domain/itemCollection';
 import { items } from '../data/items';
+import { fieldLandmarks } from '../data/fieldLandmarks';
 import { claimQuestReward } from '../domain/questReward';
 import { QuestTracker } from './QuestTracker';
 import { checkpointByMap } from '../data/checkpoints';
@@ -87,6 +88,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   profileRef.current = playerProfile;
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
+  const [fieldNotice, setFieldNotice] = useState<string | null>(null);
   const [battleResult, setBattleResult] = useState<BattleSummary | null>(null);
   const [dialogue, setDialogue] = useState<{ lines: ResolvedLine[]; index: number;
     prologueBeatId?: string } | null>(null);
@@ -97,6 +99,11 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   const [paused, setPaused] = useState(false);
   const [activePanel, setActivePanel] = useState<GameMenuTab | null>(null);
   const [debugOpen, setDebugOpen] = useState(false);
+  useEffect(() => {
+    if (!fieldNotice) return;
+    const timer = window.setTimeout(() => setFieldNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [fieldNotice]);
   const shortcut = (action: 'pause' | 'inventory' | 'map', fallback: KeyboardKey) =>
     (bindings[action].find((binding) => binding.device === 'keyboard') as
       { device: 'keyboard'; key: KeyboardKey } | undefined)?.key ?? fallback;
@@ -372,6 +379,10 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         setNpcMessage(`${items[event.itemId].label} 획득`);
         return;
       }
+      if (event.type === 'landmark-inspected') {
+        setFieldNotice(fieldLandmarks[event.landmarkId].message);
+        return;
+      }
       if (event.type === 'npc-interaction') {
         const storyEventId = eventByRole[event.roleId as RoleId];
         if (!storyEventId) {
@@ -515,6 +526,8 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       </div>}
       {status === 'starting' && <p className="game-loading" role="status">게임 불러오는 중…</p>}
       <div className="game-bottom-layer">
+        {status === 'ready' && !dialogue && fieldNotice && <p className="field-notice" role="status">
+          {fieldNotice}</p>}
         {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
           playerName={playerProfile.name}
           onNext={() => {

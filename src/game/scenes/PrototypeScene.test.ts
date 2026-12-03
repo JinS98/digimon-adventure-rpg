@@ -290,6 +290,27 @@ describe('PrototypeScene lifecycle', () => {
     scene.create();
     expect(view.actors.at(-1)?.x).toBe(160);
   });
+  it('inspects a sealed forest passage without restarting the scene', () => {
+    const bridge = new GameBridge();
+    const onEvent = vi.fn();
+    bridge.onEvent(onEvent);
+    const scene = new PrototypeScene(bridge, createDefaultBindings(), () => 'normal',
+      () => 'agumon', () => true);
+    const view = scene as unknown as TestSceneView;
+    const existing = view.make.tilemap;
+    view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects:
+      name === 'triggers' ? [{ x: 300, y: 170, width: 32, height: 32, type: 'landmark',
+        properties: [{ name: 'landmarkId', value: 'forest-sealed-pass' }] }] : [] }) });
+    scene.create();
+    const interact = view.addedKeys.find((key) => key.code === 84)!;
+    interact.isDown = true;
+    scene.update(0, 16);
+    scene.update(0, 16);
+    expect(onEvent.mock.calls.filter(([event]) => event.type === 'landmark-inspected')).toEqual([[{
+      type: 'landmark-inspected', sceneId: PROTOTYPE_SCENE_ID, landmarkId: 'forest-sealed-pass',
+    }]]);
+    expect(view.restartCount).toBe(0);
+  });
   it('restores a saved checkpoint on fresh init and lets an exit spawn override it', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings(),
       () => 'normal', () => 'agumon', () => false, () => 'grove-entry');

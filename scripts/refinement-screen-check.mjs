@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, mkdir, readFile } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -10,6 +10,10 @@ await mkdir(evidence, { recursive: true });
 const captureIfMissing = async (page, name) => {
   const path = resolve(evidence, name);
   try { await access(path); } catch { await page.screenshot({ path }); }
+};
+const saveIfMissing = async (name, bytes) => {
+  const path = resolve(evidence, name);
+  try { await access(path); } catch { await writeFile(path, bytes); }
 };
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, strictPort: false } });
@@ -87,7 +91,7 @@ try {
   await page.getByRole('region', { name: '게임 화면' }).waitFor();
   await page.locator('canvas').waitFor();
   await page.getByRole('region', { name: '대화' }).getByText('검수자').waitFor();
-  await page.screenshot({ path: resolve(evidence, 'day-04-camp-1280.png') });
+  await captureIfMissing(page, 'day-04-camp-1280.png');
   const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('digimon-adventure-save') ?? 'null')?.playerProfile);
   assert.equal(profile.name, '검수자');
   assert.equal(profile.partnerDigimonId, 'agumon');
@@ -155,11 +159,13 @@ try {
   await page.waitForTimeout(3800);
   await page.keyboard.up('ArrowUp');
   await page.getByText('검수자 · 디지털 월드').waitFor({ timeout: 4000 });
-  await page.screenshot({ path: resolve(evidence, 'day-04-field-1280.png') });
+  const fieldBefore = await page.screenshot();
+  await saveIfMissing('day-04-field-1280.png', fieldBefore);
   await page.waitForTimeout(350);
-  await page.screenshot({ path: resolve(evidence, 'day-04-field-water-next-1280.png') });
-  const beforeWater = PNG.sync.read(await readFile(resolve(evidence, 'day-04-field-1280.png')));
-  const afterWater = PNG.sync.read(await readFile(resolve(evidence, 'day-04-field-water-next-1280.png')));
+  const fieldAfter = await page.screenshot();
+  await saveIfMissing('day-04-field-water-next-1280.png', fieldAfter);
+  const beforeWater = PNG.sync.read(fieldBefore);
+  const afterWater = PNG.sync.read(fieldAfter);
   let changedWaterPixels = 0;
   for (let y = 200; y < 320; y += 1) for (let x = 100; x < 400; x += 1) {
     const offset = (y * beforeWater.width + x) * 4;
@@ -170,9 +176,35 @@ try {
   assert(changedWaterPixels > 500, 'water visual frames should change in the field');
   console.log(`field water animation: ${changedWaterPixels} changed screenshot pixels`);
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.screenshot({ path: resolve(evidence, 'day-04-field-1920.png') });
+  await captureIfMissing(page, 'day-04-field-1920.png');
   await page.setViewportSize({ width: 1280, height: 720 });
   console.log('camp exit → sample field passed');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(550);
+  await page.keyboard.up('ArrowRight');
+  await page.getByText('검수자 · 숲').waitFor({ timeout: 4000 });
+  await assertViewport('forest entry 1280');
+  await page.screenshot({ path: resolve(evidence, 'day-05-forest-entry-1280.png') });
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(1800);
+  await page.keyboard.up('ArrowRight');
+  await page.screenshot({ path: resolve(evidence, 'day-05-forest-trail-1280.png') });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await assertViewport('forest trail 1920');
+  await page.screenshot({ path: resolve(evidence, 'day-05-forest-trail-1920.png') });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(2000);
+  await page.keyboard.up('ArrowDown');
+  await page.screenshot({ path: resolve(evidence, 'day-05-forest-water-bank-1280.png') });
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(2000);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(2600);
+  await page.keyboard.up('ArrowLeft');
+  await page.getByText('검수자 · 디지털 월드').waitFor({ timeout: 4000 });
+  console.log('field → forest pond/trail → field return passed');
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(350);
   await page.keyboard.up('ArrowDown');

@@ -4,7 +4,7 @@ samples/explorer-48x64.svg,created-for-project,all-rights-reserved,temporary art
 tiles/field-tiles.svg,created-for-project,all-rights-reserved,temporary exploration tiles for this project
 sprites/explorer-temp.png,created-for-project,all-rights-reserved,temporary four-direction exploration sprite for this project
 maps/sample-field.json,created-for-project,all-rights-reserved,temporary Tiled exploration map for this project
-maps/sample-grove.json,created-for-project,all-rights-reserved,temporary Tiled exploration map for this project
+maps/sample-grove.json,created-for-project from scripts/generate-demo-forest.mjs,all-rights-reserved,demo forest route and triggers aligned to original generated painting for this project
 maps/summer-camp.json,created-for-project,all-rights-reserved,temporary summer camp Tiled map for this project
 sprites/camp-tent-temp.svg,created-for-project,all-rights-reserved,temporary camp tent pixel art for this project
 portraits/placeholder-neutral.svg,created-for-project,all-rights-reserved,temporary dialogue portrait for this project
@@ -13,3 +13,4 @@ portraits/placeholder-cheerful.svg,created-for-project,all-rights-reserved,tempo
 tiles/environment-ground-32.png,created-for-project from scripts/generate-environment-tiles.mjs,all-rights-reserved,original forest meadow beach pixel terrain atlas for this project
 tiles/environment-objects-32.png,created-for-project from scripts/generate-environment-tiles.mjs,all-rights-reserved,original pixel environment object atlas for this project
 tiles/environment-atlas.json,created-for-project,all-rights-reserved,environment atlas grid and frame metadata for this project
+backgrounds/file-island-forest-v1.png,created-for-project with OpenAI imagegen; game screenshots used only as style reference,all-rights-reserved,original painted pixel forest map for this project; no copied characters or game UI

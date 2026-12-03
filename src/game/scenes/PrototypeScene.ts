@@ -20,6 +20,7 @@ import { resolveCompanionCandidates } from '../../domain/companionTeams';
 import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCompanionFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
+import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
 
 const environmentObjectFrames = { tree: 0, bush: 4, rock: 8, grass: 12,
   flower: 16, reeds: 20, stump: 24, shells: 28 } as const;
@@ -34,6 +35,7 @@ export class PrototypeScene extends Phaser.Scene {
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
   private ambientParticles: Array<{ state: AmbientParticle; sprite: Phaser.GameObjects.Rectangle }> = [];
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
+  private landmarks: Array<{ id: FieldLandmarkId; x: number; y: number }> = [];
   private npcs: Array<{ roleId: string; x: number; y: number;
     sprite: Phaser.GameObjects.Rectangle; halfHeight: number;
     target: { x: number; y: number } | null }> = [];
@@ -81,6 +83,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.load.tilemapTiledJSON('sample-grove', 'assets/maps/sample-grove.json');
     this.load.tilemapTiledJSON('summer-camp', 'assets/maps/summer-camp.json');
     this.load.image('field-tiles', 'assets/tiles/environment-ground-32.png');
+    this.load.image('forest-background', 'assets/backgrounds/file-island-forest-v1.png');
     this.load.spritesheet('environment-objects', 'assets/tiles/environment-objects-32.png',
       { frameWidth: 32, frameHeight: 32 });
     this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
@@ -96,11 +99,17 @@ export class PrototypeScene extends Phaser.Scene {
 
     const map = this.make.tilemap({ key: this.mapId });
     const tiles = map.addTilesetImage('field-tiles', 'field-tiles');
-    if (!tiles || !map.createLayer('ground', tiles)) {
+    const groundLayer = tiles && map.createLayer('ground', tiles);
+    if (!groundLayer) {
       throw new Error('Sample field map is missing the ground layer or tileset');
+    }
+    if (this.mapId === 'sample-grove') {
+      groundLayer.visible = false;
+      this.add.image(768, 412, 'forest-background').setDepth(-1);
     }
     this.waterLayer = map.createLayer('water', tiles);
     if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
+    if (this.mapId === 'sample-grove') this.waterLayer.visible = false;
     this.waterState = { elapsed: 0, frame: 2 };
     this.waterLayer.replaceByIndex(3, 2);
     this.ambientParticles = Array.from({ length: 6 }, (_, index) => {
@@ -111,11 +120,21 @@ export class PrototypeScene extends Phaser.Scene {
     });
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
+    this.collisionLayer.visible = false;
     const foreground = map.getObjectLayer('foreground');
     if (!foreground) throw new Error('Sample field map is missing the foreground layer');
     const triggers = map.getObjectLayer('triggers');
     if (!triggers) throw new Error('Sample field map is missing the triggers layer');
     this.exits = triggers.objects.filter((object) => object.type === 'exit');
+    this.landmarks = triggers.objects.flatMap((object) => {
+      if (object.type !== 'landmark') return [];
+      const id = object.properties?.find((property: { name: string; value: unknown }) =>
+        property.name === 'landmarkId')?.value;
+      if (typeof id !== 'string' || !Object.hasOwn(fieldLandmarks, id)) return [];
+      return [{ id: id as FieldLandmarkId,
+        x: (object.x ?? 0) + (object.width ?? 0) / 2,
+        y: (object.y ?? 0) + (object.height ?? 0) / 2 }];
+    });
     const actors = map.getObjectLayer('actors');
     if (!actors) throw new Error('Sample field map is missing the actors layer');
     const activeRoles: Set<string> = new Set(this.mapId === 'summer-camp'
@@ -172,8 +191,12 @@ export class PrototypeScene extends Phaser.Scene {
         entry.name === 'objectId')?.value;
       if (object.type === 'environment-object' && typeof environmentId === 'string'
         && Object.hasOwn(environmentObjectFrames, environmentId)) {
+        const variant = object.properties?.find((entry: { name: string; value: unknown }) =>
+          entry.name === 'variant')?.value;
+        const frameOffset = typeof variant === 'number' && Number.isInteger(variant)
+          && variant >= 0 && variant < 4 ? variant : 0;
         this.add.sprite(object.x! + width / 2, object.y! + height - 16, 'environment-objects',
-          environmentObjectFrames[environmentId as keyof typeof environmentObjectFrames])
+          environmentObjectFrames[environmentId as keyof typeof environmentObjectFrames] + frameOffset)
           .setDepth(object.y! + height);
         continue;
       }
@@ -204,10 +227,6 @@ export class PrototypeScene extends Phaser.Scene {
     this.bindInteractionKey();
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = this.bridge.onCommand((command) => this.handleCommand(command));
-    this.add.text(12, 12, `${this.mapId.toUpperCase()} / KEY CONFIG`, {
-      fontSize: '14px',
-      color: '#ffffff',
-    });
     this.bridge.emitEvent({ type: 'scene-ready', sceneId: PROTOTYPE_SCENE_ID });
     this.bridge.emitEvent({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID, mapId: this.mapId });
   }
@@ -291,6 +310,11 @@ export class PrototypeScene extends Phaser.Scene {
       }
       const nearby = this.npcs.find((npc) => Math.hypot(npc.x - actor.x, npc.y - actor.y) <= 48);
       if (nearby) this.bridge.emitEvent({ type: 'npc-interaction', sceneId: PROTOTYPE_SCENE_ID, roleId: nearby.roleId });
+      else {
+        const landmark = this.landmarks.find((entry) => Math.hypot(entry.x - actor.x, entry.y - actor.y) <= 48);
+        if (landmark) this.bridge.emitEvent({ type: 'landmark-inspected', sceneId: PROTOTYPE_SCENE_ID,
+          landmarkId: landmark.id });
+      }
     }
     this.interactionWasDown = interactionDown;
     for (const exit of this.exits) {
@@ -430,6 +454,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.waterLayer = null;
     this.ambientParticles = [];
     this.exits = [];
+    this.landmarks = [];
     this.movementInput = null;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
