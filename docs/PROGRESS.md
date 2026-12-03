@@ -1,5 +1,14 @@
 # 진행 기록
-현재: Day 123 여름 캠프 이벤트 연결 완료. 다음 작업은 Day 124 여름 캠프 플레이 검수. 직접 플레이 체크리스트는 `docs/MANUAL-TEST-CHECKLIST.md`.
+현재: Day 124 이후 중단. Refinement Day 01의 감사와 샘플 경로 화면 검증 완료. Refinement Day 02 화면 셸 구현·검증 중. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+
+## Refinement Day 01 — 감사 범위 완료 (2026-12-03)
+
+- 변경 파일: `AGENTS.md`, `docs/AUDIT.md`, `docs/PROGRESS.md`, `docs/refinement/README.md`, `docs/refinement/ART-REQUESTS.md`, `docs/refinement/day-01.md`~`day-18.md`.
+- 구현 내용: Day 001~123 문서·진행 기록과 현재 소스/에셋의 기능별 상태를 분류했다. 정식 그래픽 부재, UI/전투 디버그 표현, 쿠가몬/첫 진화 흐름 미구현, 기존 규칙/저장 재사용 후보를 기록했다. Day 15~18을 추가해 보스·저장·최종 플레이 검증을 분리했다.
+- 자동 검증: `npm run test` 96파일 191/191 통과, `npm run build` 성공(빌드 JS 청크의 500 kB 경고), `npm run art:check` 임시 샘플 2개 통과.
+- 화면 검증: 연결 브라우저와 Windows Chrome 직접 조작은 실패했으나, 독립 Playwright Chrome에서 사용자 입력을 재현했다. 타이틀→아구몬 새 게임→캠프 대화 3단계→출구→샘플 필드→일반 적 접촉→별도 전투 승리(XP +25, Lv2)→필드 복귀→새로고침·슬롯 불러오기까지 확인했다. 캡처: `docs/refinement/evidence/day-01-battle-1280.png`, `day-01-battle-result-1280.png`. 페이지 예외 0건.
+- 그래픽 생성 도구: `image_gen` 호출과 숲 그림 미리보기 생성 성공. 출력이 32×32 반복 타일·투명 아틀라스 규격을 만족하지 않아 게임에 도입하지 않았다. 정식 에셋 권리·프레임 검수는 미완료.
+- 남은 문제: 17단계 데모 전체, 나머지 7파트너 경로, 쿠가몬/진화, 정식 에셋은 미검증·미완료다. Day 01 완료는 감사와 위 샘플 플레이 검증 범위에 한정한다.
 
 | Day | 상태 | 변경 파일 | 테스트 결과 | 수동 검증 | 남은 문제 |
 |---|---|---|---|---|---|
