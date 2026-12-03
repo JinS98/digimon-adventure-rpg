@@ -10,6 +10,8 @@ export function worldMapView(progress: ProgressData): { currentId: WorldMapRegio
     || progress.questStates['grove-survey']?.status === 'completed';
   return { currentId, regions: Object.values(worldMapRegions).map((entry) => ({
     id: entry.id, label: entry.label, current: entry.id === currentId,
-    visited: entry.id === 'sample-field' || visitedGrove,
+    visited: entry.id === 'summer-camp' ? currentId === 'summer-camp'
+      || progress.flags.includes('camp-party-arrived')
+      : entry.id === 'sample-field' || visitedGrove,
   })) };
 }

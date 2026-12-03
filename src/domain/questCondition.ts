@@ -22,7 +22,7 @@ export function validateQuestDefinition(quest: QuestDefinition): void {
       || (step.kind === 'meet-role' || step.kind === 'explore') && step.count !== undefined
       || step.kind === 'defeat' && !Object.hasOwn(encounters, step.targetId)
       || step.kind === 'collect' && !Object.hasOwn(items, step.targetId)
-      || step.kind === 'explore' && !(['sample-field', 'sample-grove'] satisfies FieldSnapshot['mapId'][]).includes(step.targetId as FieldSnapshot['mapId'])
+      || step.kind === 'explore' && !(['sample-field', 'sample-grove', 'summer-camp'] satisfies FieldSnapshot['mapId'][]).includes(step.targetId as FieldSnapshot['mapId'])
       || step.kind === 'meet-role' && !roleTeams.some((team) => team.roleId === step.targetId)
       || step.kind !== 'defeat' && step.kind !== 'meet-role' && step.kind !== 'collect' && step.kind !== 'explore') {
       throw new Error('Unknown quest target');

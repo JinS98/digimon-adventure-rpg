@@ -31,6 +31,7 @@ vi.mock('phaser', () => {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
     rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }> = [];
+    images: Array<{ x: number; y: number; key: string }> = [];
     texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     tweenConfigs: Array<{ onComplete?: () => void }> = [];
@@ -89,6 +90,11 @@ vi.mock('phaser', () => {
         const rectangle = { x, y, setDepth: () => rectangle, setFillStyle: vi.fn(), destroy: vi.fn() };
         this.rectangles.push(rectangle);
         return rectangle;
+      },
+      image: (x: number, y: number, key: string) => {
+        const image = { x, y, key, setDepth: () => image };
+        this.images.push(image);
+        return image;
       },
       ellipse: (x: number, y: number) => {
         const ellipse = { x, y, depth: 0, visible: true,
@@ -806,6 +812,48 @@ it('moves a companion away from a nearby enemy projectile', () => {
   scene.update(0, 16);
   expect(follower.x).toBeLessThan(previousX);
   (scene as unknown as TestSceneView).events.emit('shutdown');
+});
+
+it('loads the camp without the replaced NPC and guards its exit until the story flag', () => {
+  const bridge = new GameBridge();
+  const events = vi.fn();
+  bridge.onEvent(events);
+  let unlocked = false;
+  const scene = new PrototypeScene(bridge, createDefaultBindings(), () => 'normal',
+    () => 'agumon', () => false, () => null, () => 'summer-camp', () => unlocked);
+  const view = scene as unknown as TestSceneView & { images: Array<{ key: string }>;
+    restartData: unknown };
+  scene.init();
+  scene.preload();
+  expect(view.load.tilemapTiledJSON).toHaveBeenCalledWith('summer-camp', 'assets/maps/summer-camp.json');
+  const originalMap = view.make.tilemap;
+  view.make.tilemap = () => ({ ...originalMap(), widthInPixels: 768, heightInPixels: 512,
+    getObjectLayer: (name?: string) => ({ objects: name === 'actors'
+      ? ['courage', 'friendship', 'love', 'knowledge', 'purity', 'sincerity', 'hope'].map((roleId) => ({
+        x: 300, y: 250, width: 20, height: 24, properties: [{ name: 'roleId', value: roleId }],
+      })) : name === 'triggers' ? [{ type: 'exit', x: 384, y: 64, width: 32, height: 32,
+        properties: [
+          { name: 'toMap', value: 'sample-field' }, { name: 'spawnX', value: 320 },
+          { name: 'spawnY', value: 180 }, { name: 'requiresFlag', value: 'camp-party-arrived' },
+        ] }] : name === 'foreground' ? [{ x: 128, y: 128, width: 96, height: 64,
+        properties: [{ name: 'spritePath', value: 'assets/sprites/camp-tent-temp.svg' }] }] : [] }),
+  });
+  scene.create();
+  expect(view.actors.at(-1)).toMatchObject({ x: 400, y: 368 });
+  expect(view.images[0]).toMatchObject({ key: 'camp-tent-temp', x: 176, y: 160 });
+  expect((scene as unknown as { npcs: Array<{ roleId: string }> }).npcs.map((npc) => npc.roleId))
+    .toEqual(['friendship', 'love', 'knowledge', 'purity', 'sincerity', 'hope']);
+  expect(events).toHaveBeenCalledWith({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID,
+    mapId: 'summer-camp' });
+  const actor = view.actors.at(-1)!;
+  actor.x = 400;
+  actor.y = 80;
+  scene.update(0, 16);
+  expect(view.restartCount).toBe(0);
+  unlocked = true;
+  scene.update(0, 16);
+  expect(view.restartData).toEqual({ mapId: 'sample-field', spawnX: 320, spawnY: 180 });
+  view.events.emit('shutdown');
 });
 
 it('reports companion HP when an undodged enemy projectile hits', () => {

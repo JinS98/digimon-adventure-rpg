@@ -6,7 +6,7 @@ import { createMovementInput, type MovementInput } from '../systems/movementInpu
 import { movePlayer } from '../systems/playerMovement';
 import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
 import { findEncounter } from '../systems/encounterContact';
-import { createFieldSnapshot } from '../../domain/fieldSnapshot';
+import { createFieldSnapshot, type FieldSnapshot } from '../../domain/fieldSnapshot';
 import { createBattleContext } from '../../domain/battleContext';
 import type { Difficulty } from '../../domain/difficulty';
 import { BATTLE_SCENE_ID } from '../gameBridge';
@@ -19,9 +19,10 @@ import { resolveCheckpoint } from '../../domain/checkpoint';
 import { resolveCompanionCandidates } from '../../domain/companionTeams';
 import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCompanionFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
+import { resolveSummerCampRoute } from '../../data/summerCamp';
 
 export class PrototypeScene extends Phaser.Scene {
-  private mapId: 'sample-field' | 'sample-grove' = 'sample-field';
+  private mapId: FieldSnapshot['mapId'] = 'sample-field';
   private spawn = { x: 320, y: 180 };
   private actor: Phaser.GameObjects.Sprite | null = null;
   private actorShadow: Phaser.GameObjects.Ellipse | null = null;
@@ -53,24 +54,31 @@ export class PrototypeScene extends Phaser.Scene {
     private readonly getDifficulty: () => Difficulty = () => 'normal',
     private readonly getPartnerId: () => PartnerId = () => 'agumon',
     private readonly hasItem: (itemId: ItemId) => boolean = () => false,
-    private readonly getCheckpointId: () => CheckpointId | null = () => null) {
+    private readonly getCheckpointId: () => CheckpointId | null = () => null,
+    private readonly getStartMap: () => FieldSnapshot['mapId'] = () => 'sample-field',
+    private readonly hasStoryFlag: (flag: string) => boolean = () => false) {
     super(PROTOTYPE_SCENE_ID);
   }
 
   init(data?: { mapId?: string; spawnX?: number; spawnY?: number }): void {
     const checkpoint = data ? null : resolveCheckpoint(this.getCheckpointId());
-    this.mapId = data?.mapId === 'sample-grove' || checkpoint?.mapId === 'sample-grove'
-      ? 'sample-grove' : 'sample-field';
+    const requested = data?.mapId;
+    this.mapId = requested === 'summer-camp' || requested === 'sample-field' || requested === 'sample-grove'
+      ? requested : checkpoint?.mapId ?? this.getStartMap();
     this.spawn = {
-      x: typeof data?.spawnX === 'number' && Number.isFinite(data.spawnX) ? data.spawnX : checkpoint?.x ?? 320,
-      y: typeof data?.spawnY === 'number' && Number.isFinite(data.spawnY) ? data.spawnY : checkpoint?.y ?? 180,
+      x: typeof data?.spawnX === 'number' && Number.isFinite(data.spawnX) ? data.spawnX
+        : checkpoint?.x ?? (this.mapId === 'summer-camp' ? 400 : 320),
+      y: typeof data?.spawnY === 'number' && Number.isFinite(data.spawnY) ? data.spawnY
+        : checkpoint?.y ?? (this.mapId === 'summer-camp' ? 368 : 180),
     };
   }
 
   preload(): void {
     this.load.tilemapTiledJSON('sample-field', 'assets/maps/sample-field.json');
     this.load.tilemapTiledJSON('sample-grove', 'assets/maps/sample-grove.json');
+    this.load.tilemapTiledJSON('summer-camp', 'assets/maps/summer-camp.json');
     this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 128, height: 32 });
+    this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
     this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
   }
 
@@ -104,8 +112,10 @@ export class PrototypeScene extends Phaser.Scene {
     this.exits = triggers.objects.filter((object) => object.type === 'exit');
     const actors = map.getObjectLayer('actors');
     if (!actors) throw new Error('Sample field map is missing the actors layer');
-    const activeRoles: Set<string> = new Set(resolveActiveTeams(this.getPartnerId(), new Set(roleTeams.map((team) => team.roleId)))
-      .npcTeams.map((team) => team.roleId));
+    const activeRoles: Set<string> = new Set(this.mapId === 'summer-camp'
+      ? resolveSummerCampRoute(this.getPartnerId()).npcRoleIds
+      : resolveActiveTeams(this.getPartnerId(), new Set(roleTeams.map((team) => team.roleId)))
+        .npcTeams.map((team) => team.roleId));
     this.npcs = actors.objects.flatMap((object) => {
       const roleId = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'roleId')?.value;
       if (typeof roleId !== 'string' || !activeRoles.has(roleId)) return [];
@@ -146,6 +156,12 @@ export class PrototypeScene extends Phaser.Scene {
       const width = object.width ?? 0;
       const height = object.height ?? 0;
       if (width <= 0 || height <= 0) continue;
+      const spritePath = object.properties?.find((entry: { name: string; value: unknown }) => entry.name === 'spritePath')?.value;
+      if (spritePath === 'assets/sprites/camp-tent-temp.svg') {
+        this.add.image(object.x! + width / 2, object.y! + height / 2, 'camp-tent-temp')
+          .setDepth(object.y! + height);
+        continue;
+      }
       this.add.rectangle(object.x! + width / 2, object.y! + height / 2, width, height, 0x77877a)
         .setDepth(object.y! + height);
     }
@@ -263,6 +279,8 @@ export class PrototypeScene extends Phaser.Scene {
       const target = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'toMap')?.value;
       const spawnX = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'spawnX')?.value;
       const spawnY = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'spawnY')?.value;
+      const requiredFlag = exit.properties?.find((property: { name: string; value: unknown }) => property.name === 'requiresFlag')?.value;
+      if (typeof requiredFlag === 'string' && !this.hasStoryFlag(requiredFlag)) continue;
       if ((target === 'sample-field' || target === 'sample-grove')
         && typeof spawnX === 'number' && typeof spawnY === 'number') {
         this.exits = [];

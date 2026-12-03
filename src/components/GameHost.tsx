@@ -46,6 +46,9 @@ import { CodexPanel } from './CodexPanel';
 import { WorldMapPanel } from './WorldMapPanel';
 import { PausePanel } from './PausePanel';
 import type { KeyboardKey } from '../domain/inputActions';
+import { completePrologueBeat, nextPrologueBeat } from '../domain/summerCampFlow';
+import type { FieldSnapshot } from '../domain/fieldSnapshot';
+import { PrologueTracker } from './PrologueTracker';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -62,6 +65,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const bridgeRef = useRef<GameBridge | null>(null);
   const useItemRef = useRef<(id: InventoryItemId) => void>(() => {});
   const togglePauseRef = useRef<() => void>(() => {});
+  const openPrologueRef = useRef<() => void>(() => {});
   const bindings = useSettings((state) => state.bindings);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
@@ -73,7 +77,9 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const [status, setStatus] = useState<HostStatus>('starting');
   const [npcMessage, setNpcMessage] = useState<string | null>(null);
   const [battleResult, setBattleResult] = useState<BattleSummary | null>(null);
-  const [dialogue, setDialogue] = useState<{ lines: ResolvedLine[]; index: number } | null>(null);
+  const [dialogue, setDialogue] = useState<{ lines: ResolvedLine[]; index: number;
+    prologueBeatId?: string } | null>(null);
+  const [currentMapId, setCurrentMapId] = useState<FieldSnapshot['mapId'] | null>(null);
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
   const [storageError, setStorageError] = useState(false);
@@ -133,6 +139,20 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
     let activeBattleDifficulty: Difficulty = 'normal';
     let activeBattleParty: CompanionRoleId[] = [];
+    const openPrologue = () => {
+      const beat = nextPrologueBeat(progress.player.partnerId, new Set(progress.flags));
+      if (!beat) return;
+      const lines = resolveDialogue(dialogues[beat.dialogueId], {
+        playerName: profileRef.current.name,
+        partnerName: starterPartners.find((choice) => choice.partnerId === progress.player.partnerId)?.partner
+          ?? progress.player.partnerId,
+        partnerId: progress.player.partnerId, flags: new Set(progress.flags),
+      });
+      if (!lines.length) return;
+      setDialogue({ lines, index: 0, prologueBeatId: beat.id });
+      bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: true });
+    };
+    openPrologueRef.current = openPrologue;
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
@@ -259,6 +279,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
       }
       if (event.sceneId !== PROTOTYPE_SCENE_ID) return;
       if (event.type === 'map-entered') {
+        setCurrentMapId(event.mapId);
         const wasCompleted = progress.questStates['grove-survey']?.status === 'completed';
         const next = applyQuestStep(setCheckpoint(progress, checkpointByMap[event.mapId]),
           'grove-survey', { kind: 'explore', targetId: event.mapId });
@@ -272,6 +293,20 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
             setNpcMessage('숲 탐험 목표 완료');
           }
         }
+        if (event.mapId === 'summer-camp'
+          || (progress.player.partnerId === 'gatomon' && event.mapId === 'sample-field'
+            && !progress.flags.includes('light-intro-complete'))) openPrologue();
+        return;
+      }
+      if (event.type === 'prologue-beat-completed') {
+        const flags = completePrologueBeat(progress.player.partnerId, progress.flags, event.beatId);
+        if (flags !== progress.flags) {
+          progress = { ...progress, flags };
+          persistProgress();
+          setProgressView(progress);
+        }
+        if (nextPrologueBeat(progress.player.partnerId, new Set(progress.flags))) openPrologue();
+        else bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
         return;
       }
       if (event.type === 'item-collected') {
@@ -362,7 +397,10 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
       try {
         game = createGame(parent, bridge, bindingsRef.current, () => difficultyRef.current,
           () => progress.player.partnerId, (itemId) => (progress.inventory[itemId] ?? 0) > 0,
-          () => progress.checkpointId);
+          () => progress.checkpointId,
+          () => progress.player.partnerId === 'gatomon' || progress.flags.includes('camp-party-arrived')
+            ? 'sample-field' : 'summer-camp',
+          (flag) => progress.flags.includes(flag));
         stopObservingScale = observePixelScale(game, parent);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);
@@ -377,6 +415,7 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
     return () => {
       cancelled = true;
       togglePauseRef.current = () => {};
+      openPrologueRef.current = () => {};
       useItemRef.current = () => {};
       useSettings.getState().setBattleActive(false);
       unsubscribe();
@@ -412,19 +451,30 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
         && <p>우정 동료 진화 해금: garurumon</p>}
       {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
       <QuestTracker progress={progressView} />
+      {(currentMapId === 'summer-camp' || (currentMapId === 'sample-field'
+        && progressView.player.partnerId === 'gatomon'
+        && !progressView.flags.includes('light-intro-complete')))
+        && <PrologueTracker progress={progressView} />}
       <StoryJournal progress={progressView} />
       {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
         onNext={() => {
           if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
           else {
             setDialogue(null);
-            bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+            if (dialogue.prologueBeatId) bridgeRef.current?.emitEvent({ type: 'prologue-beat-completed',
+              sceneId: PROTOTYPE_SCENE_ID, beatId: dialogue.prologueBeatId });
+            else bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
           }
         }}
         onClose={() => {
           setDialogue(null);
           bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
         }} />}
+      {!dialogue && (currentMapId === 'summer-camp'
+        || (currentMapId === 'sample-field' && progressView.player.partnerId === 'gatomon'
+          && !progressView.flags.includes('light-intro-complete')))
+        && nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))
+        && <button type="button" onClick={() => openPrologueRef.current()}>프롤로그 계속</button>}
       {status === 'battle' && (battleResult
         ? <BattleResult summary={battleResult} onReturn={() => bridgeRef.current?.sendCommand({
           type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return',

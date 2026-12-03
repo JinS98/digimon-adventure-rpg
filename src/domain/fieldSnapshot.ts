@@ -1,6 +1,6 @@
 export type FieldSnapshot = {
   schemaVersion: 1;
-  mapId: 'sample-field' | 'sample-grove';
+  mapId: 'sample-field' | 'sample-grove' | 'summer-camp';
   position: { x: number; y: number };
   facing: 'down' | 'up' | 'left' | 'right';
   monsterPositions: Record<string, number>;
@@ -31,7 +31,8 @@ export function parseFieldSnapshot(value: unknown): FieldSnapshot | null {
     typeof record === 'object' && record !== null && !Array.isArray(record)
     && Object.entries(record).every(([id, number]) => id.length > 0 && typeof number === 'number' && Number.isFinite(number) && number >= 0);
   if (candidate.schemaVersion !== 1
-    || (candidate.mapId !== 'sample-field' && candidate.mapId !== 'sample-grove')
+    || (candidate.mapId !== 'sample-field' && candidate.mapId !== 'sample-grove'
+      && candidate.mapId !== 'summer-camp')
     || !candidate.position || !Number.isFinite(candidate.position.x) || !Number.isFinite(candidate.position.y)
     || !['down', 'up', 'left', 'right'].includes(candidate.facing ?? '')
     || !numbers(candidate.monsterPositions) || !numbers(candidate.encounterCooldowns)) return null;
