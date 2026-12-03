@@ -87,7 +87,8 @@ vi.mock('phaser', () => {
     add = {
       graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
       rectangle: (x: number, y: number) => {
-        const rectangle = { x, y, setDepth: () => rectangle, setFillStyle: vi.fn(), destroy: vi.fn() };
+        const rectangle = { x, y, visible: true, setDepth: () => rectangle, setFillStyle: vi.fn(),
+          setVisible: (visible: boolean) => { rectangle.visible = visible; return rectangle; }, destroy: vi.fn() };
         this.rectangles.push(rectangle);
         return rectangle;
       },
@@ -101,15 +102,20 @@ vi.mock('phaser', () => {
           destroy: vi.fn(),
           setDepth: (depth: number) => { ellipse.depth = depth; return ellipse; },
           setVisible: (visible: boolean) => { ellipse.visible = visible; return ellipse; },
+          setPosition: (nextX: number, nextY: number) => { ellipse.x = nextX; ellipse.y = nextY; return ellipse; },
         };
         this.ellipses.push(ellipse);
         return ellipse;
       },
-      sprite: (x: number, y: number) => {
-        const actor = { x, y, depth: 0, frame: 0, played: [] as string[], stopped: 0,
+      sprite: (x: number, y: number, key: string) => {
+        const actor = { x, y, key, depth: 0, frame: 0, originX: 0.5, originY: 0.5,
+          played: [] as string[], stopped: 0,
           anims: { play: (key: string) => { actor.played.push(key); }, stop: () => { actor.stopped += 1; } },
           setFrame: (frame: number) => { actor.frame = frame; },
-          setDepth: (depth: number) => { actor.depth = depth; },
+          setDepth: (depth: number) => { actor.depth = depth; return actor; },
+          setOrigin: (nextX: number, nextY: number) => { actor.originX = nextX; actor.originY = nextY; return actor; },
+          setPosition: (nextX: number, nextY: number) => { actor.x = nextX; actor.y = nextY; return actor; },
+          setTexture: (nextKey: string, frame: number) => { actor.key = nextKey; actor.frame = frame; return actor; },
         };
         this.actors.push(actor);
         return actor;
@@ -223,7 +229,7 @@ describe('PrototypeScene lifecycle', () => {
     expect(() => scene.create()).toThrow('missing the collision layer');
   });
   it('plays directional frames while moving and keeps the last facing when idle', () => {
-    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings(), () => 'normal', () => 'gabumon');
     const view = scene as unknown as TestSceneView;
     scene.preload();
     expect(view.load.spritesheet).toHaveBeenCalledWith('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
@@ -236,6 +242,23 @@ describe('PrototypeScene lifecycle', () => {
     scene.update(0, 16);
     expect(actor.frame).toBe(6);
     expect(actor.stopped).toBeGreaterThan(0);
+  });
+  it('uses the four-direction prototype sheet for the agumon field route', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.preload();
+    expect(view.load.spritesheet).toHaveBeenCalledWith('partner-agumon-fan',
+      'assets/sprites/agumon-fan-views.png', { frameWidth: 64, frameHeight: 64 });
+    scene.create();
+    const actor = view.actors[0];
+    expect(actor).toMatchObject({ key: 'partner-agumon-fan', originX: 0.5,
+      originY: 59 / 64, frame: 0 });
+    view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+    scene.update(0, 16);
+    expect(actor.frame).toBe(3);
+    view.addedKeys.find((key) => key.code === 68)!.isDown = false;
+    scene.update(0, 16);
+    expect(actor.frame).toBe(3);
   });
   it('follows the actor inside map bounds and shuts down after camera teardown', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
@@ -644,13 +667,19 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
       schemaVersion: 1, mapId: 'sample-grove', position: { x: 700, y: 430 }, facing: 'right',
       monsterPositions: {}, encounterCooldowns: {},
     } });
+  scene.preload();
   scene.create();
   const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void };
+  expect(view.load.spritesheet).toHaveBeenCalledWith('partner-greymon-fan',
+    'assets/sprites/greymon-fan-views.png', { frameWidth: 96, frameHeight: 96 });
+  expect(view.rectangles[3]).toMatchObject({ visible: false });
+  expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-fan', originY: 59 / 64 });
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
   expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 108/108');
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
   expect(view.rectangles[3].setFillStyle).toHaveBeenCalledWith(0xe36e46);
+  expect(view.actors.at(-1)).toMatchObject({ key: 'partner-greymon-fan', originY: 91 / 96 });
   expect(view.tweenConfigs).toHaveLength(1);
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
   expect(view.tweenConfigs).toHaveLength(1);

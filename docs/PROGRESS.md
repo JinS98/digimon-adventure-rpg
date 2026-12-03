@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 중단. Refinement Day 01 감사, Day 02 화면 셸, Day 03 생성·저장 경로 검증 완료. Day 04는 범용 타일 품질 기준 미달로 부분 완료다. 사용자가 별도 지정한 Day 05의 숲 배경·탐험 경로는 적용·화면 검증했으나 캐릭터·전경·통로 연출이 부족해 **부분 완료**다. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03 검증 완료, Day 04·05는 그래픽·숲 화면 품질 문제로 부분 완료. Day 06은 사용자 피드백에 따라 추상 도형을 폐기하고 출처가 확인된 컬러 팬 픽셀로 교체해 실제 게임에서 검수했지만 위쪽 전용 그림·동작·원작 권리가 남아 **부분 완료**다. Day 07의 완성 애니메이션은 선행 자산 인수 대기. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`.
+
+## Refinement Day 06 — 부분 완료 / 팬 픽셀 적용·캐릭터 아트 인수 대기 (2026-12-03)
+
+- 변경 파일: `scripts/generate-partner-sprites.mjs`, `scripts/partner-art-check.mjs`, `scripts/refinement-day06-screen.mjs`, `src/data/partnerSprites.ts`, `src/game/scenes/PrototypeScene.ts`, `BattleScene.ts`, 관련 Scene 테스트, `public/assets/sprites/source/*.png` 4개와 `*-fan-views.png` 2개, `public/assets/licenses.csv`, `package.json`, `docs/refinement/day-06.md`와 화면 캡처.
+- 구현: 자체 생성한 알아보기 어려운 도형 시트를 사용자 지적 후 폐기했다. Digimon Pixels 갤러리가 프로젝트 사용을 허용한 Talia·Fenrir·Koji의 팬 픽셀을 출처와 함께 가져와 64×64 아구몬·96×96 그레이몬 시트로 정렬했다. 필드 아구몬과 전투 두 형태에 적용하고 판정 크기와 표시 그림을 분리했다. 위쪽 슬롯은 실제 뒷모습이 없어 측면으로 임시 표시한다.
+- 검증: `npm run test` 96파일 194/194, `npm run build` 통과, `npm run art:partner-check` 통과. 독립 Chrome 640×360 논리 화면/1280×720 창에서 캠프 방향 변경→필드→첫 전투→승리→재전투 그레이몬 전환을 조작·캡처했고 페이지 예외 0건이다. `docs/refinement/evidence/day-06-*.png` 다섯 장. 초기 의존성 누락·필드 방향 테스트 실패·화면 경로 오류는 수정 후 재검증했다.
+- 남은 문제: 위쪽 실제 뒷모습, 동작 프레임, 두 작가 화풍 정리, 흑/백 배경 시각 검수와 원작 캐릭터 사용 권한 확인이 필요하다. 다른 7파트너와 인간 조작 인물도 임시 그래픽이다. Day 04·05의 그래픽·숲 문제도 유지한다. **정식 Day 06 완료로 표시하지 않는다.**
 
 ## Refinement Day 05 — 부분 완료 / 숲 맵 화면 검수 (2026-12-03)
 

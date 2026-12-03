@@ -37,6 +37,7 @@ import { isCompanionCombatReady } from '../../domain/companionStatus';
 import { companionStatsForStory } from '../../domain/companionGrowth';
 import { companionFormId } from '../../domain/companionEvolution';
 import { companionAffinityBonus } from '../../domain/companionAffinity';
+import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -46,6 +47,8 @@ const baseSkillIds: Record<SkillAction, string> = {
 export class BattleScene extends Phaser.Scene {
   private context: BattleContext | null = null;
   private player: Phaser.GameObjects.Rectangle | null = null;
+  private playerVisual: Phaser.GameObjects.Sprite | null = null;
+  private playerShadow: Phaser.GameObjects.Ellipse | null = null;
   private formEffect: Phaser.GameObjects.Ellipse | null = null;
   private formTween: Phaser.Tweens.Tween | null = null;
   private visibleForm: 'agumon' | 'greymon' = 'agumon';
@@ -103,6 +106,13 @@ export class BattleScene extends Phaser.Scene {
     if (!this.context) throw new Error('Battle scene requires a valid BattleContext');
   }
 
+  preload(): void {
+    for (const sheet of Object.values(partnerSpriteSheets)) {
+      this.load.spritesheet(sheet.key, sheet.path,
+        { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
+    }
+  }
+
   create(): void {
     if (!this.context) throw new Error('Battle scene is missing its context');
     this.skillCatalog = loadSkillCatalog(sampleSkills);
@@ -120,6 +130,17 @@ export class BattleScene extends Phaser.Scene {
     }
     this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
     this.visibleForm = 'agumon';
+    if (this.context.playerPartnerId === 'agumon') {
+      this.player.setVisible(false);
+      const sheet = partnerSpriteSheets.agumon;
+      this.playerShadow = this.add.ellipse(180, 194, 30, 7, 0x101d1c, 0.5).setDepth(1);
+      this.playerVisual = this.add.sprite(180, 194, sheet.key, partnerSpriteFrame('right'))
+        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+        .setDepth(2);
+    } else {
+      this.playerVisual = null;
+      this.playerShadow = null;
+    }
     this.enemy = this.add.rectangle(460, 180, 24, 28, 0xc17864);
     this.warningVisual = this.add.ellipse(460, 180, 100, 100, 0xf06c53, 0.2).setVisible(false);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
@@ -217,6 +238,11 @@ export class BattleScene extends Phaser.Scene {
         this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
         this.skillTiming = { cooldowns: new Map(), casting: null };
         this.player?.setFillStyle(command.formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
+        if (this.playerVisual && (command.formId === 'agumon' || command.formId === 'greymon')) {
+          const sheet = partnerSpriteSheets[command.formId];
+          this.playerVisual.setTexture(sheet.key, partnerSpriteFrame('right'))
+            .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight);
+        }
         if (this.player && command.formId !== this.visibleForm) {
           this.formTween?.stop();
           this.formEffect?.destroy();
@@ -293,6 +319,10 @@ export class BattleScene extends Phaser.Scene {
       this.playerHitWindow.invulnerableMs = 250;
     }
     this.dodgeWasDown = dodgeDown;
+    if (this.playerVisual) {
+      this.playerVisual.setPosition(this.player.x, this.player.y + 14);
+      this.playerShadow?.setPosition(this.player.x, this.player.y + 14);
+    }
     const aiPattern = enemyAiPatterns[this.context!.difficulty];
     if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable,
       this.enemySpeed * aiPattern.chaseMultiplier * (this.bossPhase ?? 1));
@@ -358,6 +388,12 @@ export class BattleScene extends Phaser.Scene {
       this.aimDirection = direction;
       this.aimMarker.x = pointer.worldX;
       this.aimMarker.y = pointer.worldY;
+    }
+    if (this.playerVisual) {
+      const facing = Math.abs(this.aimDirection.x) >= Math.abs(this.aimDirection.y)
+        ? this.aimDirection.x < 0 ? 'left' : 'right'
+        : this.aimDirection.y < 0 ? 'up' : 'down';
+      this.playerVisual.setFrame(partnerSpriteFrame(facing));
     }
     const attackDown = pointer.leftButtonDown();
     if (attackDown && !this.attackWasDown && this.enemy
@@ -540,6 +576,8 @@ export class BattleScene extends Phaser.Scene {
     this.skillTiming = { cooldowns: new Map(), casting: null };
     this.movementInput = null;
     this.player = null;
+    this.playerVisual = null;
+    this.playerShadow = null;
     this.aimMarker = null;
     this.enemy = null;
     this.companions = [];

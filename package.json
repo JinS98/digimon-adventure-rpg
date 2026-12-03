@@ -11,6 +11,7 @@
     "test:screen": "node scripts/refinement-screen-check.mjs",
     "art:generate": "node scripts/generate-environment-tiles.mjs",
     "art:environment-check": "node scripts/environment-art-check.mjs",
+    "art:partner-check": "node scripts/partner-art-check.mjs",
     "art:check": "node scripts/art-sample-check.mjs",
     "verify": "npm run test && npm run build"
   },

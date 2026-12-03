@@ -7,6 +7,12 @@ maps/sample-field.json,created-for-project,all-rights-reserved,temporary Tiled e
 maps/sample-grove.json,created-for-project from scripts/generate-demo-forest.mjs,all-rights-reserved,demo forest route and triggers aligned to original generated painting for this project
 maps/summer-camp.json,created-for-project,all-rights-reserved,temporary summer camp Tiled map for this project
 sprites/camp-tent-temp.svg,created-for-project,all-rights-reserved,temporary camp tent pixel art for this project
+sprites/source/agumon-front-talia.png,Digimon Pixels Talia https://thejeneral.wixsite.com/dgmnpixels/adv-ms,fan-gallery-permits-project-use-character-IP-separate,first GIF frame converted to PNG for prototype; credit Talia and Digimon Pixels
+sprites/source/agumon-side-fenrir.png,Digimon Pixels Fenrir https://thejeneral.wixsite.com/dgmnpixels/adv-ms,fan-gallery-permits-project-use-character-IP-separate,first GIF frame converted to PNG for prototype; credit Fenrir and Digimon Pixels
+sprites/source/greymon-front-koji.png,Digimon Pixels Koji https://thejeneral.wixsite.com/dgmnpixels/adv-ms,fan-gallery-permits-project-use-character-IP-separate,first GIF frame converted to PNG for prototype; credit Koji and Digimon Pixels
+sprites/source/greymon-side-fenrir.png,Digimon Pixels Fenrir https://thejeneral.wixsite.com/dgmnpixels/adv-ms,fan-gallery-permits-project-use-character-IP-separate,first GIF frame converted to PNG for prototype; credit Fenrir and Digimon Pixels
+sprites/agumon-fan-views.png,composed-from-Digimon-Pixels-Talia-and-Fenrir,fan-gallery-permits-project-use-character-IP-separate,prototype game sprite; up view temporary side; artist credit in docs/refinement/day-06.md
+sprites/greymon-fan-views.png,composed-from-Digimon-Pixels-Koji-and-Fenrir,fan-gallery-permits-project-use-character-IP-separate,prototype game sprite; up view temporary side; artist credit in docs/refinement/day-06.md
 portraits/placeholder-neutral.svg,created-for-project,all-rights-reserved,temporary dialogue portrait for this project
 portraits/placeholder-curious.svg,created-for-project,all-rights-reserved,temporary dialogue portrait for this project
 portraits/placeholder-cheerful.svg,created-for-project,all-rights-reserved,temporary dialogue portrait for this project

@@ -20,6 +20,7 @@ import { resolveCompanionCandidates } from '../../domain/companionTeams';
 import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCompanionFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
+import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
 import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
 
 const environmentObjectFrames = { tree: 0, bush: 4, rock: 8, grass: 12,
@@ -88,6 +89,9 @@ export class PrototypeScene extends Phaser.Scene {
       { frameWidth: 32, frameHeight: 32 });
     this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
     this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
+    const agumon = partnerSpriteSheets.agumon;
+    this.load.spritesheet(agumon.key, agumon.path,
+      { frameWidth: agumon.frameWidth, frameHeight: agumon.frameHeight });
   }
 
   create(): void {
@@ -217,8 +221,13 @@ export class PrototypeScene extends Phaser.Scene {
       }
     });
     this.facing = 'down';
-    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, 'explorer-temp', 0);
-    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 12, 18, 5, 0x12291f, 0.55)
+    const isAgumon = this.getPartnerId() === 'agumon';
+    this.actor = this.add.sprite(this.spawn.x, this.spawn.y,
+      isAgumon ? partnerSpriteSheets.agumon.key : 'explorer-temp', 0);
+    if (isAgumon) this.actor.setOrigin(0.5,
+      partnerSpriteSheets.agumon.footPivot.y / partnerSpriteSheets.agumon.frameHeight);
+    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + (isAgumon ? 2 : 12),
+      isAgumon ? 26 : 18, 5, 0x12291f, 0.55)
       .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
@@ -254,7 +263,7 @@ export class PrototypeScene extends Phaser.Scene {
     actor.setDepth(actor.y + 14);
     if (this.actorShadow) {
       this.actorShadow.x = actor.x;
-      this.actorShadow.y = actor.y + 12;
+      this.actorShadow.y = actor.y + (this.getPartnerId() === 'agumon' ? 2 : 12);
       this.actorShadow.setDepth(actor.y + 13);
     }
     if (movement.x || movement.y) {
@@ -332,7 +341,10 @@ export class PrototypeScene extends Phaser.Scene {
         return;
       }
     }
-    if (movement.x || movement.y) {
+    if (this.getPartnerId() === 'agumon') {
+      actor.anims.stop();
+      actor.setFrame(partnerSpriteFrame(this.facing));
+    } else if (movement.x || movement.y) {
       actor.anims.play(`explorer-walk-${this.facing}`, true);
     } else {
       actor.anims.stop();
