@@ -3,3 +3,6 @@ dist/
 coverage/
 .env*
 .DS_Store
+.chrome-audit/
+.edge-audit/
+docs/refinement/evidence/day-01-battle-after-attacks.png

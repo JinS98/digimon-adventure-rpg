@@ -49,6 +49,13 @@ import type { KeyboardKey } from '../domain/inputActions';
 import { completePrologueBeat, nextPrologueBeat } from '../domain/summerCampFlow';
 import type { FieldSnapshot } from '../domain/fieldSnapshot';
 import { PrologueTracker } from './PrologueTracker';
+import { GameMenu, type GameMenuTab } from './GameMenu';
+import { DifficultySelect } from './DifficultySelect';
+import { KeyBindings } from './KeyBindings';
+import { AudioSettingsPanel } from './AudioSettingsPanel';
+import { AccessibilitySettingsPanel } from './AccessibilitySettingsPanel';
+import { SettingsPersistenceStatus } from './SettingsPersistenceStatus';
+import { matchesKeyboardKey } from '../domain/keyboardCode';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -60,11 +67,15 @@ const statusLabels: Record<HostStatus, string> = {
   error: '시제품을 시작할 수 없음',
 };
 
-export function GameHost({ slotId, playerProfile }: { slotId: number; playerProfile: PlayerProfile }) {
+export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError }: {
+  slotId: number; playerProfile: PlayerProfile;
+  onDifficultyChange: (difficulty: Difficulty) => void; saveError: boolean;
+}) {
   const parentRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<GameBridge | null>(null);
   const useItemRef = useRef<(id: InventoryItemId) => void>(() => {});
   const togglePauseRef = useRef<() => void>(() => {});
+  const menuPausedSceneRef = useRef(false);
   const openPrologueRef = useRef<() => void>(() => {});
   const bindings = useSettings((state) => state.bindings);
   const bindingsRef = useRef(bindings);
@@ -84,9 +95,50 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
   const [storageError, setStorageError] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [activePanel, setActivePanel] = useState<GameMenuTab | null>(null);
+  const [debugOpen, setDebugOpen] = useState(false);
   const shortcut = (action: 'pause' | 'inventory' | 'map', fallback: KeyboardKey) =>
     (bindings[action].find((binding) => binding.device === 'keyboard') as
       { device: 'keyboard'; key: KeyboardKey } | undefined)?.key ?? fallback;
+  const closeMenu = () => {
+    setActivePanel(null);
+    if (menuPausedSceneRef.current) {
+      menuPausedSceneRef.current = false;
+      togglePauseRef.current();
+    }
+  };
+  const openMenu = (panel: GameMenuTab) => {
+    if (activePanel === panel) { closeMenu(); return; }
+    if (!activePanel && !paused && (status === 'ready' || status === 'battle')) {
+      togglePauseRef.current();
+      menuPausedSceneRef.current = true;
+    }
+    setActivePanel(panel);
+  };
+
+  useEffect(() => {
+    const onMenuKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey
+        || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
+        || event.target instanceof HTMLSelectElement) return;
+      if (activePanel && event.code === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeMenu();
+        return;
+      }
+      if (status !== 'ready' || activePanel) return;
+      if (matchesKeyboardKey(event.code, shortcut('inventory', 'I'))) {
+        event.preventDefault();
+        openMenu('inventory');
+      } else if (matchesKeyboardKey(event.code, shortcut('map', 'M'))) {
+        event.preventDefault();
+        openMenu('map');
+      }
+    };
+    window.addEventListener('keydown', onMenuKey, true);
+    return () => window.removeEventListener('keydown', onMenuKey, true);
+  });
 
   useEffect(() => {
     const parent = parentRef.current;
@@ -432,75 +484,102 @@ export function GameHost({ slotId, playerProfile }: { slotId: number; playerProf
   }, [bindings]);
 
   return (
-    <section aria-label="게임 시제품">
+    <section className="game-screen" aria-label="게임 화면">
       <div className="game" ref={parentRef} />
-      <PausePanel paused={paused} disabled={status !== 'ready' && status !== 'battle'}
-        pauseKey={shortcut('pause', 'ESC')} onToggle={() => togglePauseRef.current()} />
-      <p role="status">{statusLabels[status]}</p>
-      {storageError && <p role="alert">진행 내용을 슬롯에 저장하지 못했습니다.</p>}
-      {npcMessage && <p>{npcMessage}</p>}
-      <GrowthHud progress={progressView} />
-      <InventoryPanel progress={progressView} canUse={status === 'ready'}
-        shortcutEnabled={status === 'ready'}
-        shortcutKey={shortcut('inventory', 'I')}
-        onUse={(id) => useItemRef.current(id)} />
-      <CodexPanel progress={progressView} />
-      <WorldMapPanel progress={progressView} shortcutEnabled={status === 'ready'}
-        shortcutKey={shortcut('map', 'M')} />
-      {progressView.companions.gabumon?.includes('garurumon')
-        && <p>우정 동료 진화 해금: garurumon</p>}
-      {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
-      <QuestTracker progress={progressView} />
-      {(currentMapId === 'summer-camp' || (currentMapId === 'sample-field'
-        && progressView.player.partnerId === 'gatomon'
-        && !progressView.flags.includes('light-intro-complete')))
-        && <PrologueTracker progress={progressView} />}
-      <StoryJournal progress={progressView} />
-      {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
-        onNext={() => {
-          if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
-          else {
-            setDialogue(null);
-            if (dialogue.prologueBeatId) bridgeRef.current?.emitEvent({ type: 'prologue-beat-completed',
-              sceneId: PROTOTYPE_SCENE_ID, beatId: dialogue.prologueBeatId });
-            else bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
-          }
-        }}
-        onClose={() => {
-          setDialogue(null);
-          bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
-        }} />}
-      {!dialogue && (currentMapId === 'summer-camp'
-        || (currentMapId === 'sample-field' && progressView.player.partnerId === 'gatomon'
+      <header className="game-topbar">
+        <div className="game-identity">
+          <strong>Digital Adventure RPG</strong>
+          <span>{playerProfile.name} · {currentMapId === 'summer-camp' ? '여름 캠프'
+            : currentMapId === 'sample-grove' ? '숲' : currentMapId === 'sample-field' ? '디지털 월드' : '이동 중'}</span>
+        </div>
+        <div className="game-topbar-actions">
+          <button type="button" onClick={() => openMenu('status')}>모험 메뉴</button>
+          <PausePanel paused={paused} disabled={(status !== 'ready' && status !== 'battle') || activePanel !== null}
+            pauseKey={shortcut('pause', 'ESC')} onToggle={() => togglePauseRef.current()} />
+          {import.meta.env.DEV && <button type="button" aria-expanded={debugOpen}
+            onClick={() => setDebugOpen((current) => !current)}>개발자 정보</button>}
+        </div>
+      </header>
+      <div className="game-hud">
+        <GrowthHud progress={progressView} />
+        {(currentMapId === 'summer-camp' || (currentMapId === 'sample-field'
+          && progressView.player.partnerId === 'gatomon'
           && !progressView.flags.includes('light-intro-complete')))
-        && nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))
-        && <button type="button" onClick={() => openPrologueRef.current()}>프롤로그 계속</button>}
-      {status === 'battle' && (battleResult
-        ? <BattleResult summary={battleResult} onReturn={() => bridgeRef.current?.sendCommand({
-          type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return',
-        })} />
-        : <button type="button" onClick={() => bridgeRef.current?.sendCommand({
-          type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'flee',
-        })}>도주</button>)}
-      {status === 'battle' && !battleResult && <button type="button" onClick={() =>
-        bridgeRef.current?.sendCommand({ type: 'focus-companions', sceneId: BATTLE_SCENE_ID })
-      }>집중 공격</button>}
-      {status === 'battle' && !battleResult && <button type="button" onClick={() =>
-        bridgeRef.current?.sendCommand({ type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'defend' })
-      }>방어</button>}
-      {status === 'battle' && !battleResult && <button type="button" onClick={() =>
-        bridgeRef.current?.sendCommand({ type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'rally' })
-      }>집결</button>}
-      <button
-        type="button"
-        disabled={status !== 'ready'}
-        onClick={() => bridgeRef.current?.sendCommand({
-          type: 'restart-scene',
-          sceneId: PROTOTYPE_SCENE_ID,
-        })}
-      >
-        시제품 다시 시작
-      </button>
+          && <PrologueTracker progress={progressView} />}
+        {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
+      </div>
+      {(storageError || saveError || status === 'error') && <div className="game-alerts" role="alert">
+        {storageError && <p>진행 내용을 슬롯에 저장하지 못했습니다.</p>}
+        {saveError && <p>난이도를 슬롯에 저장하지 못했습니다.</p>}
+        {status === 'error' && <p>게임 화면을 시작할 수 없습니다.</p>}
+      </div>}
+      {status === 'starting' && <p className="game-loading" role="status">게임 불러오는 중…</p>}
+      <div className="game-bottom-layer">
+        {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
+          onNext={() => {
+            if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
+            else {
+              setDialogue(null);
+              if (dialogue.prologueBeatId) bridgeRef.current?.emitEvent({ type: 'prologue-beat-completed',
+                sceneId: PROTOTYPE_SCENE_ID, beatId: dialogue.prologueBeatId });
+              else bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+            }
+          }}
+          onClose={() => {
+            setDialogue(null);
+            bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+          }} />}
+        {!dialogue && (currentMapId === 'summer-camp'
+          || (currentMapId === 'sample-field' && progressView.player.partnerId === 'gatomon'
+            && !progressView.flags.includes('light-intro-complete')))
+          && nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))
+          && <button type="button" onClick={() => openPrologueRef.current()}>프롤로그 계속</button>}
+        {status === 'battle' && (battleResult
+          ? <BattleResult summary={battleResult} onReturn={() => bridgeRef.current?.sendCommand({
+            type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return',
+          })} />
+          : <div className="battle-actions">
+            <button type="button" onClick={() => bridgeRef.current?.sendCommand({
+              type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'flee',
+            })}>도주</button>
+            <button type="button" onClick={() => bridgeRef.current?.sendCommand({
+              type: 'focus-companions', sceneId: BATTLE_SCENE_ID,
+            })}>집중 공격</button>
+            <button type="button" onClick={() => bridgeRef.current?.sendCommand({
+              type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'defend',
+            })}>방어</button>
+            <button type="button" onClick={() => bridgeRef.current?.sendCommand({
+              type: 'set-companion-order', sceneId: BATTLE_SCENE_ID, mode: 'rally',
+            })}>집결</button>
+          </div>)}
+      </div>
+      {activePanel && <GameMenu activeTab={activePanel} onSelect={setActivePanel} onClose={closeMenu}>
+        {activePanel === 'status' && <QuestTracker progress={progressView} />}
+        {activePanel === 'inventory' && <InventoryPanel embedded progress={progressView}
+          canUse={status === 'ready'} onUse={(id) => useItemRef.current(id)} />}
+        {activePanel === 'codex' && <CodexPanel embedded progress={progressView} />}
+        {activePanel === 'map' && <WorldMapPanel embedded progress={progressView} />}
+        {activePanel === 'journal' && <StoryJournal progress={progressView} />}
+        {activePanel === 'settings' && <div className="game-settings">
+          <DifficultySelect value={difficulty} onChange={onDifficultyChange} disabled={status === 'battle'} />
+          <KeyBindings />
+          <AudioSettingsPanel />
+          <AccessibilitySettingsPanel />
+          <SettingsPersistenceStatus />
+        </div>}
+      </GameMenu>}
+      {import.meta.env.DEV && debugOpen && <aside className="game-debug" aria-label="개발자 정보">
+        <strong>개발자 정보 · 임시 그래픽</strong>
+        <p role="status">{statusLabels[status]}</p>
+        {npcMessage && <p>{npcMessage}</p>}
+        <p>맵 ID: {currentMapId ?? 'loading'}</p>
+        <p>이동 WASD/방향키 · 공격 마우스 좌/우 · 스킬 Q/E/R · 회피 Space · 진화 F · 퇴화 G</p>
+        {progressView.companions.gabumon?.includes('garurumon')
+          && <p>우정 동료 진화 해금: garurumon</p>}
+        <button type="button" disabled={status !== 'ready'} onClick={() => bridgeRef.current?.sendCommand({
+          type: 'restart-scene', sceneId: PROTOTYPE_SCENE_ID,
+        })}>시제품 다시 시작</button>
+      </aside>}
     </section>
   );
 }

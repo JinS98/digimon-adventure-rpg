@@ -1,5 +1,13 @@
 # 진행 기록
-현재: Day 124 이후 중단. Refinement Day 01의 감사와 샘플 경로 화면 검증 완료. Refinement Day 02 화면 셸 구현·검증 중. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+현재: Day 124 이후 중단. Refinement Day 01 감사와 샘플 플레이 검증, Refinement Day 02 화면 셸 검증 완료. 다음 작업은 사용자 확인 후 Refinement Day 03이다. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+
+## Refinement Day 02 — 화면 셸 범위 완료 (2026-12-03)
+
+- 변경 파일: `src/App.tsx`, `src/components/GameHost.tsx`, `TitleScreen.tsx`, `ScreenFrame.tsx`, `GameMenu.tsx`, 인벤토리·도감·지도·접근성 패널, `src/styles/main.scss`, `src/vite-env.d.ts`, `scripts/refinement-screen-check.mjs`, `package.json`, `package-lock.json`, `docs/refinement/day-02.md` 및 화면 증거.
+- 구현 내용: 브라우저 전체 영역의 타이틀·슬롯·새 게임·필드 화면, 게임 안 모험 메뉴와 일시정지, 개발 빌드 전용 디버그 정보. 기존 Phaser 월드·전투와 순수 TS 규칙 및 저장 방식을 유지했다.
+- 자동 검증: `npm run test` 96파일 191/191, `npm run build` 성공(1,828.71 kB JS 청크 크기 경고), `npm run art:check` 임시 샘플 2개, `npm run test:screen` 성공.
+- 화면 검증: 독립 Chrome에서 1280×720·1920×1080 타이틀과 게임의 전체 영역·문서 스크롤 없음 확인. 타이틀↔슬롯, 새 게임, 캠프→필드→일반전 승리→복귀→불러오기, 모험 메뉴 설정/I/M·Escape, 일시정지·재개, 개발자 정보 열고 닫기를 조작했다. 화면 예외 0건. `docs/refinement/evidence/day-02-*.png` 5개 캡처.
+- 남은 문제: 정식 타이틀·필드·캐릭터·전투 그래픽이 없고 Phaser 전투 정보가 아직 디버그형 텍스트다. Fullscreen API·해상도 선택, 7파트너 경로·보스·첫 진화 연결은 미구현 또는 미검증. 정식 게임 그래픽 완료로 보고하지 않는다.
 
 ## Refinement Day 01 — 감사 범위 완료 (2026-12-03)
 
