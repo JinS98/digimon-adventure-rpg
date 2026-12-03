@@ -516,6 +516,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       {status === 'starting' && <p className="game-loading" role="status">게임 불러오는 중…</p>}
       <div className="game-bottom-layer">
         {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
+          playerName={playerProfile.name}
           onNext={() => {
             if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
             else {

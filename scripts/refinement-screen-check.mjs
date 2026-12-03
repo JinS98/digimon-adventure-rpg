@@ -37,37 +37,74 @@ try {
   };
 
   await page.goto(baseUrl);
-  await page.getByRole('button', { name: '게임 시작' }).waitFor();
+  await page.getByRole('button', { name: '새 게임' }).waitFor();
   await assertViewport('title 1280');
-  await page.screenshot({ path: resolve(evidence, 'day-02-title-1280.png') });
+  await page.screenshot({ path: resolve(evidence, 'day-03-title-1280.png') });
   await page.setViewportSize({ width: 1920, height: 1080 });
   await assertViewport('title 1920');
-  await page.screenshot({ path: resolve(evidence, 'day-02-title-1920.png') });
+  await page.screenshot({ path: resolve(evidence, 'day-03-title-1920.png') });
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  await page.getByRole('button', { name: '게임 시작' }).click();
+  await page.getByRole('button', { name: '이어하기' }).click();
   await page.getByRole('region', { name: '저장 슬롯 선택' }).waitFor();
+  await page.getByText('이어할 저장 슬롯이 없습니다.').waitFor();
   await page.getByRole('button', { name: '타이틀로' }).click();
   await page.getByRole('region', { name: '타이틀 화면' }).waitFor();
-  await page.getByRole('button', { name: '게임 시작' }).click();
-  await page.getByRole('button', { name: '새 게임', exact: true }).first().click();
+  await page.getByRole('button', { name: '새 게임' }).click();
+  await page.getByRole('button', { name: '선택' }).first().waitFor();
+  await page.screenshot({ path: resolve(evidence, 'day-03-slots-1280.png') });
+  await page.getByRole('button', { name: '선택' }).first().click();
   await page.getByRole('region', { name: '새 게임 설정' }).waitFor();
+  await page.getByRole('button', { name: '슬롯으로' }).click();
+  await page.getByRole('region', { name: '저장 슬롯 선택' }).waitFor();
+  await page.getByRole('button', { name: '선택' }).first().click();
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('textbox', { name: '플레이어 이름' }).fill('123');
+  assert(await page.getByRole('button', { name: '다음' }).isDisabled(), 'invalid name blocks next step');
+  await page.getByRole('button', { name: '뒤로' }).click();
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByRole('textbox').fill('검수자');
+  await page.screenshot({ path: resolve(evidence, 'day-03-name-1280.png') });
   await page.getByRole('button', { name: '다음' }).click();
+  assert.equal(await page.getByRole('radio', { name: /몬/ }).count(), 8, 'eight partner choices');
+  await page.screenshot({ path: resolve(evidence, 'day-03-partners-1280.png') });
+  for (const partnerName of ['파피몬', '피요몬', '텐타몬', '팔몬', '쉬라몬', '파닥몬', '가트몬']) {
+    const choice = page.getByRole('radio', { name: new RegExp(partnerName) });
+    await choice.check();
+    assert(await choice.isChecked(), `${partnerName} can be selected`);
+  }
+  await page.getByRole('radio', { name: /아구몬/ }).check();
   assert(await page.getByRole('radio', { name: /아구몬/ }).isChecked());
   await page.getByRole('button', { name: '다음' }).click();
+  await page.getByText('검수자 님이 태일의 용기 역할을 맡습니다.').waitFor();
+  await page.screenshot({ path: resolve(evidence, 'day-03-confirm-1280.png') });
   await page.getByRole('button', { name: '확정하고 시작' }).click();
   await page.getByRole('region', { name: '게임 화면' }).waitFor();
   await page.locator('canvas').waitFor();
+  await page.getByRole('region', { name: '대화' }).getByText('검수자').waitFor();
+  const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('digimon-adventure-save') ?? 'null')?.playerProfile);
+  assert.equal(profile.name, '검수자');
+  assert.equal(profile.partnerDigimonId, 'agumon');
+  assert.equal(profile.replacedCharacterId, 'taichi');
+  assert.equal(profile.storyRoleId, 'courage');
   await assertViewport('game 1280');
-  await page.screenshot({ path: resolve(evidence, 'day-02-game-1280.png') });
+  await page.screenshot({ path: resolve(evidence, 'day-03-game-1280.png') });
+
+  await page.reload();
+  await page.getByRole('button', { name: '새 게임' }).click();
+  await page.getByRole('button', { name: '덮어쓰기' }).first().click();
+  await page.getByRole('group', { name: '슬롯 1 덮어쓰기 확인' }).getByRole('button', { name: '취소' }).click();
+  await page.getByRole('button', { name: '타이틀로' }).click();
+  await page.getByRole('button', { name: '이어하기' }).click();
+  await page.getByText('검수자 · 아구몬').waitFor();
+  await page.getByRole('button', { name: '불러오기' }).first().click();
+  await page.getByRole('region', { name: '게임 화면' }).waitFor();
 
   await page.getByRole('button', { name: '모험 메뉴' }).click();
   await page.getByRole('dialog', { name: '모험 메뉴' }).waitFor();
   await page.getByRole('button', { name: '설정', exact: true }).click();
   await page.getByRole('group', { name: '오디오 설정' }).waitFor();
-  await page.screenshot({ path: resolve(evidence, 'day-02-menu-1280.png') });
+  await page.screenshot({ path: resolve(evidence, 'day-03-menu-1280.png') });
   await assertViewport('menu 1280');
   await page.keyboard.press('Escape');
   await page.getByRole('dialog', { name: '모험 메뉴' }).waitFor({ state: 'hidden' });
@@ -94,7 +131,7 @@ try {
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await assertViewport('game 1920');
-  await page.screenshot({ path: resolve(evidence, 'day-02-game-1920.png') });
+  await page.screenshot({ path: resolve(evidence, 'day-03-game-1920.png') });
 
   await page.setViewportSize({ width: 1280, height: 720 });
   const dialogue = page.getByRole('region', { name: '대화' });
@@ -120,7 +157,6 @@ try {
   await page.waitForTimeout(2600);
   await page.keyboard.up('ArrowRight');
   await page.getByRole('button', { name: '도주' }).waitFor({ timeout: 5000 });
-  await page.screenshot({ path: resolve(evidence, 'day-01-battle-1280.png') });
   console.log('field encounter → battle scene passed');
   const battleResult = page.getByRole('region', { name: '전투 결과' });
   for (let attack = 0; attack < 18 && !await battleResult.isVisible(); attack += 1) {
@@ -130,21 +166,51 @@ try {
     await page.mouse.up({ button: 'right' });
     await page.waitForTimeout(400);
   }
-  await page.screenshot({ path: resolve(evidence, 'day-01-battle-after-attacks.png') });
   await battleResult.waitFor({ timeout: 3000 });
   assert(await battleResult.getByRole('heading', { name: '승리' }).isVisible(), 'roamer victory');
-  await page.screenshot({ path: resolve(evidence, 'day-01-battle-result-1280.png') });
   await battleResult.getByRole('button', { name: '필드 복귀' }).click();
   await battleResult.waitFor({ state: 'hidden' });
   await page.reload();
-  await page.getByRole('button', { name: '게임 시작' }).click();
+  await page.getByRole('button', { name: '이어하기' }).click();
   await page.getByRole('button', { name: '불러오기' }).first().click();
   await page.getByRole('region', { name: '게임 화면' }).waitFor();
   await page.getByText('검수자 · 디지털 월드').waitFor();
   await page.getByText('Lv2', { exact: false }).first().waitFor();
   console.log('victory → field return → reload → save slot restore passed');
+
+  await page.reload();
+  await page.getByRole('button', { name: '새 게임' }).click();
+  await page.getByRole('button', { name: '덮어쓰기' }).first().click();
+  await page.getByRole('group', { name: '슬롯 1 덮어쓰기 확인' }).getByRole('button', { name: '계속' }).click();
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('textbox', { name: '플레이어 이름' }).fill('새검수자');
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('radio', { name: /파피몬/ }).check();
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.getByRole('button', { name: '확정하고 시작' }).click();
+  await page.getByRole('region', { name: '게임 화면' }).waitFor();
+  const replacedProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('digimon-adventure-save') ?? 'null')?.playerProfile);
+  assert.equal(replacedProfile.name, '새검수자');
+  assert.equal(replacedProfile.partnerDigimonId, 'gabumon');
+  assert.equal(replacedProfile.replacedCharacterId, 'yamato');
+  assert.equal(replacedProfile.storyRoleId, 'friendship');
+  await page.reload();
+  await page.getByRole('button', { name: '이어하기' }).click();
+  await page.getByText('새검수자 · 파피몬').waitFor();
+  await page.getByRole('button', { name: '불러오기' }).first().click();
+  await page.getByText('새검수자 · 여름 캠프').waitFor();
+  console.log('confirmed slot overwrite → new partner role → continue passed');
+
+  const blockedContext = await browser.newContext();
+  await blockedContext.addInitScript(() => Object.defineProperty(window, 'indexedDB', { value: undefined }));
+  const blockedPage = await blockedContext.newPage();
+  await blockedPage.goto(baseUrl);
+  await blockedPage.getByRole('button', { name: '새 게임' }).click();
+  await blockedPage.getByRole('alert').getByText('저장소를 열 수 없습니다.').waitFor();
+  await blockedContext.close();
+  console.log('unavailable save storage → visible error passed');
   assert.deepEqual(errors, [], `browser exceptions: ${errors.join('; ')}`);
-  console.log('screen flow: title → new Agumon game → camp → field → battle victory → save restore passed');
+  console.log('screen flow: creation, camp, battle, restore, overwrite, storage error passed');
 } finally {
   await browser?.close();
   await server.close();

@@ -3,9 +3,10 @@ import type { ResolvedLine } from '../domain/dialogue';
 import { DialoguePortrait } from './DialoguePortrait';
 import { dialogueCharacters, visibleDialogueText } from '../domain/dialogueTyping';
 
-export function DialoguePanel({ lines, index, onNext, onClose }: {
+export function DialoguePanel({ lines, index, playerName, onNext, onClose }: {
   lines: readonly ResolvedLine[];
   index: number;
+  playerName: string;
   onNext: () => void;
   onClose: () => void;
 }) {
@@ -31,7 +32,7 @@ export function DialoguePanel({ lines, index, onNext, onClose }: {
   return (
     <section className="dialogue-panel" aria-label="대화" aria-live="polite">
       <header><DialoguePortrait speaker={line.speaker} expression={line.expression} />
-        <strong>{line.speaker === 'player' ? '플레이어' : `동료 · ${line.speaker}`}</strong>
+        <strong>{line.speaker === 'player' ? playerName : `동료 · ${line.speaker}`}</strong>
         <span>{index + 1}/{lines.length}</span></header>
       <p aria-label={line.text} aria-live="off">{visibleDialogueText(characters, count)}</p>
       <div><button type="button" onClick={() => {

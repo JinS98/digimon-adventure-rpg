@@ -23,6 +23,7 @@ export default function App() {
   const battleActive = useSettings((state) => state.battleActive);
   const accessibility = useSettings((state) => state.accessibility);
   const [mode, setMode] = useState<'title' | 'slots' | 'new-game' | 'game'>('title');
+  const [slotPurpose, setSlotPurpose] = useState<'new' | 'continue'>('new');
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [selectedSlot, setSelectedSlot] = useState(1);
   const [saveError, setSaveError] = useState(false);
@@ -53,8 +54,13 @@ export default function App() {
     }).catch(() => setSaveError(true));
   };
 
-  if (mode === 'title') return <ScreenFrame kind="menu"><TitleScreen onStart={() => setMode('slots')} /></ScreenFrame>;
-  if (mode === 'slots') return <ScreenFrame kind="menu"><SaveSlotSelect onBack={() => setMode('title')}
+  if (mode === 'title') return <ScreenFrame kind="menu"><TitleScreen
+    onNewGame={() => { setSlotPurpose('new'); setSaveError(false); setMode('slots'); }}
+    onContinue={() => { setSlotPurpose('continue'); setSaveError(false); setMode('slots'); }}
+  /></ScreenFrame>;
+  if (mode === 'slots') return <ScreenFrame kind="menu"><SaveSlotSelect purpose={slotPurpose}
+    externalError={saveError}
+    onBack={() => setMode('title')}
     onNewGame={(id) => { setSelectedSlot(id); setSaveError(false); setMode('new-game'); }}
     onRestore={async (id) => {
       try {
@@ -89,8 +95,9 @@ export default function App() {
         if (!save) throw new Error('Invalid slot data');
         startSavedGame(id, save);
       } catch { setSaveError(true); }
-    }} />{saveError && <p role="alert">슬롯을 불러올 수 없습니다.</p>}</ScreenFrame>;
+    }} /></ScreenFrame>;
   if (mode === 'new-game') return <ScreenFrame kind="menu"><NewGameFlow initialDifficulty={difficulty}
+    saveError={saveError}
     onCancel={() => setMode('slots')}
     onConfirm={async (draft) => {
       const progress = defaultProgress(draft.partnerId);
@@ -105,7 +112,7 @@ export default function App() {
       setDifficulty(draft.difficulty);
       setProfile(playerProfile);
       setMode('game');
-    }} />{saveError && <p role="alert">슬롯에 저장할 수 없습니다. 다시 시도하세요.</p>}</ScreenFrame>;
+    }} /></ScreenFrame>;
 
   return (
     <ScreenFrame kind="game">

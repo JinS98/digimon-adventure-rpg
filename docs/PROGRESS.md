@@ -1,5 +1,13 @@
 # 진행 기록
-현재: Day 124 이후 중단. Refinement Day 01 감사와 샘플 플레이 검증, Refinement Day 02 화면 셸 검증 완료. 다음 작업은 사용자 확인 후 Refinement Day 03이다. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+현재: Day 124 이후 중단. Refinement Day 01 감사, Day 02 화면 셸, Day 03 생성·저장 경로 검증 완료. 다음 작업은 사용자 확인 후 Refinement Day 04다. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+
+## Refinement Day 03 — 생성·저장 경로 완료 (2026-12-03)
+
+- 변경 파일: `src/App.tsx`, `src/components/TitleScreen.tsx`, `SaveSlotSelect.tsx`, `NewGameFlow.tsx`, `PartnerSelect.tsx`, `DialoguePanel.tsx`, `GameHost.tsx`, 관련 테스트, `src/styles/main.scss`, `scripts/refinement-screen-check.mjs`, `docs/refinement/day-03.md` 및 화면 증거.
+- 구현 내용: 타이틀 새 게임/이어하기 분리, 슬롯 덮어쓰기 확인, 난이도→이름→8파트너→확인, 역할 대체 요약과 플레이어 대화 화자 이름 표시. 저장 스키마·역할 매핑·마이그레이션 코드는 유지했다.
+- 자동 검증: `npm run test` 96파일 191/191 통과, `npm run build` 성공(JS 1,831.75 kB 청크 크기 경고), `npm run test:screen` 통과.
+- 화면 검증: Chrome에서 빈 슬롯, 무효 이름 차단, 뒤로/취소, 8파트너 선택, 아구몬 용기/태일 대체 저장과 프롤로그 이름, 일반전 승리 후 불러오기, 파피몬 우정/매튜 대체로 슬롯 덮어쓰기와 복원, 저장소 사용 불가 오류를 직접 조작했다. 1280×720·1920×1080 화면 캡처 9개, 페이지 예외 0건.
+- 남은 문제: 파트너 초상화는 명시적 자리 표시자이며 정식 에셋·라이선스 검수 전이다. 8파트너 전체 스토리 장시간 플레이와 손상 슬롯 백업 복원·레거시 이관의 화면 검증은 남아 있다. 기존 빌드 청크 크기 경고도 남아 있다.
 
 ## Refinement Day 02 — 화면 셸 범위 완료 (2026-12-03)
 
