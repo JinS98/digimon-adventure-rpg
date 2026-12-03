@@ -237,7 +237,8 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings(), () => 'normal', () => 'gabumon');
     const view = scene as unknown as TestSceneView;
     scene.preload();
-    expect(view.load.spritesheet).toHaveBeenCalledWith('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
+    expect(view.load.spritesheet).toHaveBeenCalledWith('explorer-adventure',
+      'assets/sprites/explorer-adventure-views.png', { frameWidth: 64, frameHeight: 64 });
     scene.create();
     const actor = view.actors[0];
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
@@ -245,7 +246,7 @@ describe('PrototypeScene lifecycle', () => {
     expect(actor.played).toContain('explorer-walk-right');
     view.addedKeys.find((key) => key.code === 68)!.isDown = false;
     scene.update(0, 16);
-    expect(actor.frame).toBe(6);
+    expect(actor.frame).toBe(12);
     expect(actor.stopped).toBeGreaterThan(0);
   });
   it('keeps the human player in front and moves Agumon as a separate field follower', () => {
@@ -258,7 +259,7 @@ describe('PrototypeScene lifecycle', () => {
     const actor = view.actors[0];
     const partner = (view as unknown as { images: Array<{ key: string; x: number; y: number;
       frame: number; originY: number }> }).images.find((entry) => entry.key === 'partner-agumon-fan')!;
-    expect(actor).toMatchObject({ key: 'explorer-temp', frame: 0 });
+    expect(actor).toMatchObject({ key: 'explorer-adventure', originY: 58 / 64, frame: 0 });
     expect(partner).toMatchObject({ x: 320, y: 142, originY: 59 / 64, frame: 0 });
     expect(view.cameras.main.startFollow).toHaveBeenCalledWith(actor);
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
@@ -268,7 +269,7 @@ describe('PrototypeScene lifecycle', () => {
     expect(partner.y).toBeGreaterThan(142);
     view.addedKeys.find((key) => key.code === 68)!.isDown = false;
     scene.update(0, 16);
-    expect(actor.frame).toBe(6);
+    expect(actor.frame).toBe(12);
     expect(partner.frame).toBeGreaterThanOrEqual(0);
     view.events.emit('shutdown');
     expect((scene as unknown as { partnerFollower: unknown }).partnerFollower).toBeNull();

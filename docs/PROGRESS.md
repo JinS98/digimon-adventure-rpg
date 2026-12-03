@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03 검증 완료, Day 04·05는 그래픽·숲 화면 품질 문제로 부분 완료. Day 06은 출처가 확인된 컬러 팬 픽셀을 적용하고 사용자 지적에 따라 인간 조작+아구몬 동행 구도를 교정해 Day 05 숲에서 재검수했지만 인간 정식 그래픽·위쪽 전용 그림·동작·원작 권리가 남아 **부분 완료**다. Day 07의 완성 애니메이션은 선행 자산 인수 대기. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03 검증 완료, Day 04~06은 그래픽·숲·캐릭터 자산 문제로 부분 완료. Day 07은 인간 주인공의 4방향 대기·걷기 3자세를 숲에 적용해 검수했지만 디지몬 걷기와 공격·피격·회피 프레임이 없어 **부분 완료**다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 07 — 부분 완료 / 인간 필드 걷기와 방향 전환 (2026-12-03)
+
+- 변경 파일: `public/assets/sprites/source/explorer-adventure-grid-ai.png`, `public/assets/sprites/explorer-adventure-views.png`, `scripts/generate-explorer-animation.mjs`, `scripts/explorer-art-check.mjs`, `scripts/refinement-day07-screen.mjs`, `src/data/explorerAnimation.ts`, `src/game/systems/fieldTrailFollow.ts`와 테스트, `src/game/scenes/PrototypeScene.ts`와 관련 테스트, `package.json`, `public/assets/licenses.csv`, `docs/refinement/day-07.md` 및 실제 화면 캡처.
+- 구현: `imagegen`으로 4방향 × 대기 1·걷기 3자세의 인간 탐험가 시안을 만들고 64×64 아틀라스로 정렬했다. 사람을 조작 캐릭터로 유지하면서 방향별 걷기와 정지 후 대기를 실제 프레임에 연결했다. 아구몬은 사람의 지나온 경로를 36px 뒤에서 추적해 급회전 시 그림이 겹치던 문제를 줄였다. 원본 팬 GIF 네 개는 각 1프레임이라 걷기·전투 동작으로 오인해 복제하지 않았다.
+- 검증: `npm run test` 97파일 197/197, `npm run build` 통과(1,837.13 kB JS 청크 경고), `npm run art:explorer-check` 통과. Chrome 1280×720에서 새 게임→캠프→기본 필드→05일차 숲으로 이동하고 숲에서 4방향·대각선 이동과 정지를 직접 입력했다. 최초 캡처의 두 캐릭터 겹침을 경로 추적으로 수정한 뒤 `docs/refinement/evidence/day-07-human-*.png` 8장을 다시 찍었고 페이지 예외 0건을 확인했다. 기존 필드→전투→그레이몬 진화 화면 스크립트도 재실행했으며 두 스크립트의 페이지 예외는 0건이었다. 임시 사람 도트보다 인간 실루엣과 방향이 명확하다.
+- 미완료: 목표인 대기 4~8·이동 6~8·공격 6~10, 피격·회피 전용 프레임은 없다. 아구몬·그레이몬 걷기/공격 프레임과 실제 뒷모습, 전투 상태 전환 화면 검수, 생성 시안의 팔레트·자세 다듬기, 다른 7파트너 그래픽도 남았다. Day 04~06의 선행 문제와 원작 캐릭터 권리 확인을 해결한 것으로 보지 않는다.
 
 ## Refinement Day 06 교정 — 인간 리더·아구몬 동행과 실제 숲 화면 (2026-12-03)
 

@@ -18,9 +18,11 @@ import type { CheckpointId } from '../../data/checkpoints';
 import { resolveCheckpoint } from '../../domain/checkpoint';
 import { resolveCompanionCandidates } from '../../domain/companionTeams';
 import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCompanionFollow';
+import { followFieldTrail, type TrailPoint } from '../systems/fieldTrailFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
 import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
+import { explorerAnimation, explorerIdleFrame, explorerWalkFrames } from '../../data/explorerAnimation';
 import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
 
 const environmentObjectFrames = { tree: 0, bush: 4, rock: 8, grass: 12,
@@ -33,6 +35,7 @@ export class PrototypeScene extends Phaser.Scene {
   private actorShadow: Phaser.GameObjects.Ellipse | null = null;
   private partnerFollower: { x: number; y: number; sprite: Phaser.GameObjects.Image;
     shadow: Phaser.GameObjects.Ellipse } | null = null;
+  private partnerTrail: TrailPoint[] = [];
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
@@ -90,7 +93,8 @@ export class PrototypeScene extends Phaser.Scene {
     this.load.spritesheet('environment-objects', 'assets/tiles/environment-objects-32.png',
       { frameWidth: 32, frameHeight: 32 });
     this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
-    this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
+    this.load.spritesheet(explorerAnimation.key, explorerAnimation.path,
+      { frameWidth: explorerAnimation.frameWidth, frameHeight: explorerAnimation.frameHeight });
     const agumon = partnerSpriteSheets.agumon;
     this.load.spritesheet(agumon.key, agumon.path,
       { frameWidth: agumon.frameWidth, frameHeight: agumon.frameHeight });
@@ -100,6 +104,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.dialogueActive = false;
     this.followers = [];
     this.partnerFollower = null;
+    this.partnerTrail = [];
     this.playerEventTarget = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
@@ -216,16 +221,18 @@ export class PrototypeScene extends Phaser.Scene {
         .setDepth(object.y! + height);
     }
     this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
-    const directions = ['down', 'up', 'left', 'right'] as const;
-    directions.forEach((direction, index) => {
+    explorerAnimation.directionOrder.forEach((direction) => {
       const key = `explorer-walk-${direction}`;
       if (!this.anims.exists(key)) {
-        this.anims.create({ key, frames: this.anims.generateFrameNumbers('explorer-temp', { start: index * 2, end: index * 2 + 1 }), frameRate: 6, repeat: -1 });
+        this.anims.create({ key, frames: this.anims.generateFrameNumbers(explorerAnimation.key,
+          explorerWalkFrames(direction)), frameRate: 7, repeat: -1 });
       }
     });
     this.facing = 'down';
-    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, 'explorer-temp', 0);
-    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 12, 18, 5, 0x12291f, 0.55)
+    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, explorerAnimation.key, explorerIdleFrame('down'))
+      .setOrigin(explorerAnimation.footPivot.x / explorerAnimation.frameWidth,
+        explorerAnimation.footPivot.y / explorerAnimation.frameHeight);
+    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 2, 18, 5, 0x12291f, 0.55)
       .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
     if (this.getPartnerId() === 'agumon') {
@@ -237,6 +244,7 @@ export class PrototypeScene extends Phaser.Scene {
         .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
         .setDepth(y + 14);
       this.partnerFollower = { x, y, sprite, shadow };
+      this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
     }
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
@@ -271,7 +279,7 @@ export class PrototypeScene extends Phaser.Scene {
     actor.setDepth(actor.y + 14);
     if (this.actorShadow) {
       this.actorShadow.x = actor.x;
-      this.actorShadow.y = actor.y + 12;
+      this.actorShadow.y = actor.y + 2;
       this.actorShadow.setDepth(actor.y + 13);
     }
     if (movement.x || movement.y) {
@@ -292,8 +300,11 @@ export class PrototypeScene extends Phaser.Scene {
     if (partner) {
       const oldX = partner.x;
       const oldY = partner.y;
-      advanceFieldCompanion(partner, actor, delta, (x, y) => this.canOccupy(x, y)
-        && hasCompanionClearance(x, y, [actor, ...this.npcs, ...this.followers]), 155);
+      const target = followFieldTrail(this.partnerTrail, actor, 36);
+      if (this.canOccupy(target.x, target.y)) {
+        partner.x = target.x;
+        partner.y = target.y;
+      }
       partner.sprite.setPosition(partner.x, partner.y).setDepth(partner.y + 14);
       partner.shadow.setPosition(partner.x, partner.y + 2).setDepth(partner.y + 13);
       const dx = partner.x - oldX;
@@ -369,7 +380,7 @@ export class PrototypeScene extends Phaser.Scene {
       actor.anims.play(`explorer-walk-${this.facing}`, true);
     } else {
       actor.anims.stop();
-      actor.setFrame(['down', 'up', 'left', 'right'].indexOf(this.facing) * 2);
+      actor.setFrame(explorerIdleFrame(this.facing));
     }
   }
 
@@ -484,6 +495,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.actor = null;
     this.actorShadow = null;
     this.partnerFollower = null;
+    this.partnerTrail = [];
     this.collisionLayer = null;
     this.waterLayer = null;
     this.ambientParticles = [];

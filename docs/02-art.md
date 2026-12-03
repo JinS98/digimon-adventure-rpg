@@ -5,4 +5,5 @@
 Tiled 레이어: ground, decoration, collision, actors, foreground, lighting, triggers. 물결/풀/조명/날씨는 재사용 가능한 효과로 분리. 스크린샷 기준 맵 가독성, 캐릭터 대비, 픽셀 번짐, 공격 예고 가시성 검수.
 public/assets/licenses.csv에 파일, 출처, 라이선스, 사용 범위 기록. 원작 에셋/음원 무단 추출 금지. Refinement Day 04에서 원본 32×32 환경 PNG 아틀라스(숲·초원·해변 144셀, 오브젝트 32셀)를 생성하고 샘플 맵에 일부 적용했다. 지형 변형의 시각적 다양성·전경 가림·모든 지역의 실제 플레이 검수가 부족해 정식 품질 승인 전이다. `docs/refinement/day-04.md`를 참조한다.
 Refinement Day 06에서는 자체 생성한 단순 파충류 도형을 버리고 Digimon Pixels의 출처가 확인된 아구몬·그레이몬 컬러 팬 픽셀을 필드·전투에 적용했다. 사람을 조작하고 아구몬이 뒤따르도록 필드 구도를 교정했다. 셀·이진 알파·발 피벗은 검사했으나 위쪽 뒷모습과 원작 캐릭터의 별도 사용 권한은 미확인이다. 인간 캐릭터 그림은 임시 상태다. `docs/refinement/day-06.md`와 `docs/refinement/PROJECT-VISION.md`를 참조한다.
+Refinement Day 07에서는 인간 탐험가의 생성 시안 4방향·걷기 3자세를 게임에 연결했다. 크기·발 피벗·프레임 고유성은 검사했지만 대기/이동의 목표 프레임 수와 공격·피격·회피 그림은 아직 없으므로 완성 애니메이션으로 판정하지 않는다. `docs/refinement/day-07.md` 참조.
 Day 010에 만든 원본 임시 SVG 타일·탐험가 실루엣의 검수 결과는 [아트 샘플 검수](07-art-sample-review.md)에 기록한다. 이 샘플은 정식 에셋이나 게임 화면에 연결된 캐릭터가 아니다.
