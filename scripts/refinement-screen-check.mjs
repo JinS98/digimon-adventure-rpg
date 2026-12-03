@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { access, mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { PNG } from 'pngjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
+const captureIfMissing = async (page, name) => {
+  const path = resolve(evidence, name);
+  try { await access(path); } catch { await page.screenshot({ path }); }
+};
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, strictPort: false } });
 let browser;
@@ -39,10 +44,10 @@ try {
   await page.goto(baseUrl);
   await page.getByRole('button', { name: '새 게임' }).waitFor();
   await assertViewport('title 1280');
-  await page.screenshot({ path: resolve(evidence, 'day-03-title-1280.png') });
+  await captureIfMissing(page, 'day-03-title-1280.png');
   await page.setViewportSize({ width: 1920, height: 1080 });
   await assertViewport('title 1920');
-  await page.screenshot({ path: resolve(evidence, 'day-03-title-1920.png') });
+  await captureIfMissing(page, 'day-03-title-1920.png');
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await page.getByRole('button', { name: '이어하기' }).click();
@@ -52,7 +57,7 @@ try {
   await page.getByRole('region', { name: '타이틀 화면' }).waitFor();
   await page.getByRole('button', { name: '새 게임' }).click();
   await page.getByRole('button', { name: '선택' }).first().waitFor();
-  await page.screenshot({ path: resolve(evidence, 'day-03-slots-1280.png') });
+  await captureIfMissing(page, 'day-03-slots-1280.png');
   await page.getByRole('button', { name: '선택' }).first().click();
   await page.getByRole('region', { name: '새 게임 설정' }).waitFor();
   await page.getByRole('button', { name: '슬롯으로' }).click();
@@ -64,10 +69,10 @@ try {
   await page.getByRole('button', { name: '뒤로' }).click();
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByRole('textbox').fill('검수자');
-  await page.screenshot({ path: resolve(evidence, 'day-03-name-1280.png') });
+  await captureIfMissing(page, 'day-03-name-1280.png');
   await page.getByRole('button', { name: '다음' }).click();
   assert.equal(await page.getByRole('radio', { name: /몬/ }).count(), 8, 'eight partner choices');
-  await page.screenshot({ path: resolve(evidence, 'day-03-partners-1280.png') });
+  await captureIfMissing(page, 'day-03-partners-1280.png');
   for (const partnerName of ['파피몬', '피요몬', '텐타몬', '팔몬', '쉬라몬', '파닥몬', '가트몬']) {
     const choice = page.getByRole('radio', { name: new RegExp(partnerName) });
     await choice.check();
@@ -77,18 +82,19 @@ try {
   assert(await page.getByRole('radio', { name: /아구몬/ }).isChecked());
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByText('검수자 님이 태일의 용기 역할을 맡습니다.').waitFor();
-  await page.screenshot({ path: resolve(evidence, 'day-03-confirm-1280.png') });
+  await captureIfMissing(page, 'day-03-confirm-1280.png');
   await page.getByRole('button', { name: '확정하고 시작' }).click();
   await page.getByRole('region', { name: '게임 화면' }).waitFor();
   await page.locator('canvas').waitFor();
   await page.getByRole('region', { name: '대화' }).getByText('검수자').waitFor();
+  await page.screenshot({ path: resolve(evidence, 'day-04-camp-1280.png') });
   const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('digimon-adventure-save') ?? 'null')?.playerProfile);
   assert.equal(profile.name, '검수자');
   assert.equal(profile.partnerDigimonId, 'agumon');
   assert.equal(profile.replacedCharacterId, 'taichi');
   assert.equal(profile.storyRoleId, 'courage');
   await assertViewport('game 1280');
-  await page.screenshot({ path: resolve(evidence, 'day-03-game-1280.png') });
+  await captureIfMissing(page, 'day-03-game-1280.png');
 
   await page.reload();
   await page.getByRole('button', { name: '새 게임' }).click();
@@ -104,7 +110,7 @@ try {
   await page.getByRole('dialog', { name: '모험 메뉴' }).waitFor();
   await page.getByRole('button', { name: '설정', exact: true }).click();
   await page.getByRole('group', { name: '오디오 설정' }).waitFor();
-  await page.screenshot({ path: resolve(evidence, 'day-03-menu-1280.png') });
+  await captureIfMissing(page, 'day-03-menu-1280.png');
   await assertViewport('menu 1280');
   await page.keyboard.press('Escape');
   await page.getByRole('dialog', { name: '모험 메뉴' }).waitFor({ state: 'hidden' });
@@ -131,7 +137,7 @@ try {
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await assertViewport('game 1920');
-  await page.screenshot({ path: resolve(evidence, 'day-03-game-1920.png') });
+  await captureIfMissing(page, 'day-03-game-1920.png');
 
   await page.setViewportSize({ width: 1280, height: 720 });
   const dialogue = page.getByRole('region', { name: '대화' });
@@ -149,6 +155,23 @@ try {
   await page.waitForTimeout(3800);
   await page.keyboard.up('ArrowUp');
   await page.getByText('검수자 · 디지털 월드').waitFor({ timeout: 4000 });
+  await page.screenshot({ path: resolve(evidence, 'day-04-field-1280.png') });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: resolve(evidence, 'day-04-field-water-next-1280.png') });
+  const beforeWater = PNG.sync.read(await readFile(resolve(evidence, 'day-04-field-1280.png')));
+  const afterWater = PNG.sync.read(await readFile(resolve(evidence, 'day-04-field-water-next-1280.png')));
+  let changedWaterPixels = 0;
+  for (let y = 200; y < 320; y += 1) for (let x = 100; x < 400; x += 1) {
+    const offset = (y * beforeWater.width + x) * 4;
+    if (beforeWater.data[offset] !== afterWater.data[offset]
+      || beforeWater.data[offset + 1] !== afterWater.data[offset + 1]
+      || beforeWater.data[offset + 2] !== afterWater.data[offset + 2]) changedWaterPixels += 1;
+  }
+  assert(changedWaterPixels > 500, 'water visual frames should change in the field');
+  console.log(`field water animation: ${changedWaterPixels} changed screenshot pixels`);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.screenshot({ path: resolve(evidence, 'day-04-field-1920.png') });
+  await page.setViewportSize({ width: 1280, height: 720 });
   console.log('camp exit → sample field passed');
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(350);

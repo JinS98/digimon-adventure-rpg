@@ -1,0 +1,41 @@
+{
+  "cellSize": 32,
+  "ground": {
+    "file": "environment-ground-32.png",
+    "columns": 12,
+    "rows": 12,
+    "regions": {
+      "forest": { "firstGid": 1, "count": 48 },
+      "meadow": { "firstGid": 49, "count": 48 },
+      "beach": { "firstGid": 97, "count": 48 }
+    },
+    "regionLayout": {
+      "baseGround": 0,
+      "collisionStone": 1,
+      "waterFrames": [2, 3, 4, 5],
+      "groundVariants": [6, 15],
+      "soilVariants": [16, 23],
+      "groundSoilTransitions": [24, 31],
+      "groundWaterTransitions": [32, 39],
+      "stoneVariants": [40, 43],
+      "groundDetails": [44, 47]
+    },
+    "transitionOrder": ["north", "east", "south", "west", "northEast", "southEast", "southWest", "northWest"]
+  },
+  "objects": {
+    "file": "environment-objects-32.png",
+    "columns": 8,
+    "rows": 4,
+    "pivot": "bottom-center",
+    "frames": {
+      "tree": [0, 3],
+      "bush": [4, 7],
+      "rock": [8, 11],
+      "grass": [12, 15],
+      "flower": [16, 19],
+      "reeds": [20, 23],
+      "stump": [24, 27],
+      "shellsOrPebbles": [28, 31]
+    }
+  }
+}

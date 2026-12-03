@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:screen": "node scripts/refinement-screen-check.mjs",
+    "art:generate": "node scripts/generate-environment-tiles.mjs",
+    "art:environment-check": "node scripts/environment-art-check.mjs",
     "art:check": "node scripts/art-sample-check.mjs",
     "verify": "npm run test && npm run build"
   },
@@ -19,10 +21,12 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.4.0",
     "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
     "sass": "^1.89.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.0",

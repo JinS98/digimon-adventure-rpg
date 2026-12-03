@@ -21,6 +21,9 @@ import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCo
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
 
+const environmentObjectFrames = { tree: 0, bush: 4, rock: 8, grass: 12,
+  flower: 16, reeds: 20, stump: 24, shells: 28 } as const;
+
 export class PrototypeScene extends Phaser.Scene {
   private mapId: FieldSnapshot['mapId'] = 'sample-field';
   private spawn = { x: 320, y: 180 };
@@ -77,7 +80,9 @@ export class PrototypeScene extends Phaser.Scene {
     this.load.tilemapTiledJSON('sample-field', 'assets/maps/sample-field.json');
     this.load.tilemapTiledJSON('sample-grove', 'assets/maps/sample-grove.json');
     this.load.tilemapTiledJSON('summer-camp', 'assets/maps/summer-camp.json');
-    this.load.svg('field-tiles', 'assets/tiles/field-tiles.svg', { width: 128, height: 32 });
+    this.load.image('field-tiles', 'assets/tiles/environment-ground-32.png');
+    this.load.spritesheet('environment-objects', 'assets/tiles/environment-objects-32.png',
+      { frameWidth: 32, frameHeight: 32 });
     this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
     this.load.spritesheet('explorer-temp', 'assets/sprites/explorer-temp.png', { frameWidth: 24, frameHeight: 28 });
   }
@@ -97,6 +102,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.waterLayer = map.createLayer('water', tiles);
     if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
     this.waterState = { elapsed: 0, frame: 2 };
+    this.waterLayer.replaceByIndex(3, 2);
     this.ambientParticles = Array.from({ length: 6 }, (_, index) => {
       const x = 82 + (index % 3) * 35;
       const y = 92 + Math.floor(index / 3) * 38;
@@ -162,6 +168,20 @@ export class PrototypeScene extends Phaser.Scene {
           .setDepth(object.y! + height);
         continue;
       }
+      const environmentId = object.properties?.find((entry: { name: string; value: unknown }) =>
+        entry.name === 'objectId')?.value;
+      if (object.type === 'environment-object' && typeof environmentId === 'string'
+        && Object.hasOwn(environmentObjectFrames, environmentId)) {
+        this.add.sprite(object.x! + width / 2, object.y! + height - 16, 'environment-objects',
+          environmentObjectFrames[environmentId as keyof typeof environmentObjectFrames])
+          .setDepth(object.y! + height);
+        continue;
+      }
+      if (object.name === 'stone-pillar') {
+        this.add.sprite(object.x! + width / 2, object.y! + height - 16, 'environment-objects', 8)
+          .setDepth(object.y! + height);
+        continue;
+      }
       this.add.rectangle(object.x! + width / 2, object.y! + height / 2, width, height, 0x77877a)
         .setDepth(object.y! + height);
     }
@@ -209,9 +229,9 @@ export class PrototypeScene extends Phaser.Scene {
         (x, y) => this.canOccupy(x, y));
       if (result !== 'moving') this.playerEventTarget = null;
     } else movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
-    if (advanceWaterAnimation(this.waterState, delta)) {
-      this.waterLayer?.replaceByIndex(this.waterState.frame === 2 ? 3 : 2, this.waterState.frame);
-    }
+    const previousWaterFrame = this.waterState.frame;
+    if (advanceWaterAnimation(this.waterState, delta))
+      this.waterLayer?.replaceByIndex(previousWaterFrame, this.waterState.frame);
     actor.setDepth(actor.y + 14);
     if (this.actorShadow) {
       this.actorShadow.x = actor.x;

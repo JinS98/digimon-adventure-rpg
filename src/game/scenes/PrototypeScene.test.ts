@@ -48,7 +48,7 @@ vi.mock('phaser', () => {
     restartData: unknown = null;
     scene = { restart: (data?: unknown) => { this.restartCount += 1; this.restartData = data; },
       pause: vi.fn(), launch: vi.fn(), stop: vi.fn(), resume: vi.fn() };
-    load = { tilemapTiledJSON: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
+    load = { tilemapTiledJSON: vi.fn(), image: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn(), pan: vi.fn(),
       resetFX: vi.fn(), fadeOut: vi.fn(), fadeIn: vi.fn() } };
@@ -169,7 +169,8 @@ type TestSceneView = {
     stop: ReturnType<typeof vi.fn>; resume: ReturnType<typeof vi.fn> };
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean; rightPressed: boolean } };
-  load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
+  load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; image: ReturnType<typeof vi.fn>;
+    svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>;
     stopFollow: ReturnType<typeof vi.fn>; pan: ReturnType<typeof vi.fn>;
@@ -183,6 +184,9 @@ describe('PrototypeScene lifecycle', () => {
     const view = scene as unknown as TestSceneView;
     scene.preload();
     expect(view.load.tilemapTiledJSON).toHaveBeenCalledWith('sample-field', 'assets/maps/sample-field.json');
+    expect(view.load.image).toHaveBeenCalledWith('field-tiles', 'assets/tiles/environment-ground-32.png');
+    expect(view.load.spritesheet).toHaveBeenCalledWith('environment-objects',
+      'assets/tiles/environment-objects-32.png', { frameWidth: 32, frameHeight: 32 });
     view.make.tilemap = () => ({ widthInPixels: 960, heightInPixels: 640, addTilesetImage: () => ({}), createLayer: () => null, getObjectLayer: () => null });
     expect(() => scene.create()).toThrow('missing the ground layer');
   });
@@ -196,7 +200,7 @@ describe('PrototypeScene lifecycle', () => {
       addTilesetImage: () => ({}),
       createLayer: (name?: string) => name === 'collision'
         ? { getTileAtWorldXY: (x: number) => x >= 330 ? { index: 1 } : null }
-        : {},
+        : { replaceByIndex: vi.fn() },
     });
     scene.create();
     const actor = view.actors[0];
@@ -214,7 +218,7 @@ describe('PrototypeScene lifecycle', () => {
       widthInPixels: 960, heightInPixels: 640,
       getObjectLayer: () => ({ objects: [] }),
       addTilesetImage: () => ({}),
-      createLayer: (name?: string) => name === 'collision' ? null : {},
+      createLayer: (name?: string) => name === 'collision' ? null : { replaceByIndex: vi.fn() },
     });
     expect(() => scene.create()).toThrow('missing the collision layer');
   });

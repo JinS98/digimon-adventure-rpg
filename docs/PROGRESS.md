@@ -1,5 +1,14 @@
 # 진행 기록
-현재: Day 124 이후 중단. Refinement Day 01 감사, Day 02 화면 셸, Day 03 생성·저장 경로 검증 완료. 다음 작업은 사용자 확인 후 Refinement Day 04다. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+현재: Day 124 이후 중단. Refinement Day 01 감사, Day 02 화면 셸, Day 03 생성·저장 경로 검증 완료. Refinement Day 04는 실제 타일 적용·검증까지 진행했으나 **그래픽 품질 기준 미달로 부분 완료**다. Day 05 전 Day 04의 미완료 항목을 해결해야 한다. 기존 Day 001~123의 `완료`는 각 당시 산출물 기준이며 정식 게임 기능 합격이 아니다. 상세 판정은 `docs/AUDIT.md`.
+
+## Refinement Day 04 — 부분 완료 / 그래픽 품질 검수 대기 (2026-12-03)
+
+- 변경 파일: `scripts/generate-environment-tiles.mjs`, `scripts/environment-art-check.mjs`, `public/assets/tiles/environment-*.png`, `environment-atlas.json`, 샘플 맵 JSON 3개, `public/assets/licenses.csv`, `src/game/scenes/PrototypeScene.ts`, `src/game/systems/waterAnimation.ts`, 관련 테스트, `package.json`·`package-lock.json`, `docs/02-art.md`, `docs/refinement/day-04.md` 및 캡처.
+- 구현 내용: 원본 32×32 숲·초원·해변 지형 144셀과 투명 오브젝트 32셀, 메타데이터·라이선스 기록, 샘플 맵 PNG 타일 연결과 나무·덤불·바위 및 물 4프레임 표시. 구형 `field-tiles.svg`는 실제 맵 로더에서 사용하지 않는다.
+- 자동 검증: 첫 `npm run test`는 기존 SVG 계약·Phaser 테스트 모형 때문에 7개 실패했다. 테스트를 새 타일 로더와 맵 계약에 맞춘 후 96파일 191/191 통과. `npm run build` 성공(JS 1,832.35 kB 청크 크기 경고), `npm run art:environment-check` 셀·알파·물 4프레임·3×3 경계 통과, `npm run test:screen` 통과.
+- 화면 검증: Chrome에서 1280×720·1920×1080 캠프·샘플 필드의 새 PNG 지형과 전경 나무·덤불·바위를 확인했다. 물 프레임 시간차 캡처에서 필드 물 영역 3,200픽셀이 변했다. 캠프→필드→전투 승리→복귀·저장 복원 회귀 경로와 페이지 예외 0건 확인. `docs/refinement/evidence/day-04-*.png` 캡처.
+- 그래픽 시각 판정: 기본 타일 3×3 반복 경계는 수치·캡처상 이음새가 작지만, 실제 필드에서 큰 면적의 바닥 무늬가 반복돼 단조롭다. 나무·바위 등 오브젝트는 작고 드물다. 초원·해변 전이, 전경 가림·충돌 가독성은 실제 플레이 검수 전이다. 생성 이미지와 검토한 공개 리소스는 셀 정렬/화풍 조건에 맞지 않아 포함하지 않았다. **정식 고품질 타일셋 완료로 보고하지 않는다.**
+- 1999년판 원작 대조: 공식 1·2화 회차와 작은 스틸을 확인하고 `docs/refinement/ANIME-REFERENCES.md`에 근거·관찰·장소별 적용 후보를 분리해 기록했다. 숲의 큰 잎 전경, 절벽·급류·해안 전화 부스는 현재 게임 화면에 없으므로 미구현이다. 애니 시청자가 알아볼 만한 배경을 실제로 보여 주기 전까지 원작 배경 재현은 완료로 판정하지 않는다.
 
 ## Refinement Day 03 — 생성·저장 경로 완료 (2026-12-03)
 

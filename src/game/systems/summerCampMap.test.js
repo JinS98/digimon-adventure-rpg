@@ -8,9 +8,10 @@ const layers = new Map(map.layers.map((layer) => [layer.name, layer]));
 const property = (object, name) => object.properties?.find((item) => item.name === name)?.value;
 
 describe('summer camp map contract', () => {
-  it('uses the existing tile set with complete visual and collision layers', () => {
+  it('uses the environment tile atlas with complete visual and collision layers', () => {
     expect(map).toMatchObject({ width: 24, height: 16, tilewidth: 32, tileheight: 32 });
-    expect(map.tilesets[0]).toMatchObject({ name: 'field-tiles', tilecount: 4, image: '../tiles/field-tiles.svg' });
+    expect(map.tilesets[0]).toMatchObject({ name: 'field-tiles', tilecount: 144,
+      image: '../tiles/environment-ground-32.png' });
     for (const name of ['ground', 'water', 'collision']) {
       expect(layers.get(name)?.data, name).toHaveLength(map.width * map.height);
     }

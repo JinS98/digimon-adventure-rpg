@@ -10,13 +10,22 @@ const maps = Object.fromEntries(['sample-field', 'sample-grove'].map((id) => [
 describe('field map integration', () => {
   it('contains compatible visual, collision, actor, and transition layers', () => {
     for (const [mapId, map] of Object.entries(maps)) {
-      expect(map.tilesets[0]).toMatchObject({ tilecount: 4, imagewidth: 128 });
+      expect(map.tilesets[0]).toMatchObject({ tilecount: 144, imagewidth: 384,
+        image: '../tiles/environment-ground-32.png' });
       const layers = new Map(map.layers.map((layer) => [layer.name, layer]));
       for (const name of ['ground', 'water', 'collision', 'foreground', 'triggers', 'actors', 'monsters', 'lighting']) {
         expect(layers.has(name), `${mapId}: ${name}`).toBe(true);
       }
       for (const name of ['ground', 'water', 'collision']) {
         expect(layers.get(name)?.data).toHaveLength(map.width * map.height);
+      }
+      for (const object of layers.get('foreground')?.objects ?? []) {
+        if (object.type !== 'environment-object') continue;
+        const objectId = object.properties?.find((property) => property.name === 'objectId')?.value;
+        expect(['tree', 'bush', 'rock', 'grass', 'flower', 'reeds', 'stump', 'shells']).toContain(objectId);
+        const tileX = Math.floor(object.x / map.tilewidth);
+        const tileY = Math.floor(object.y / map.tileheight);
+        expect(layers.get('collision')?.data[tileY * map.width + tileX]).toBe(2);
       }
       const roleIds = new Set(roleTeams.map((team) => team.roleId));
       expect(layers.get('actors')?.objects?.map((actor) => actor.properties?.find((property) => property.name === 'roleId')?.value))
