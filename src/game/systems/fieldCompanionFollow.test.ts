@@ -28,3 +28,13 @@ it('slides along a blocked axis and avoids occupied companion space', () => {
   expect(hasCompanionClearance(10, 0, [{ x: 30, y: 0 }])).toBe(true);
   expect(hasCompanionClearance(NaN, 0, [])).toBe(false);
 });
+
+it('lets the lead partner keep pace with a moving human without changing the other companion speed', () => {
+  const human = { x: 0, y: 0 };
+  const partner = { x: 0, y: -38 };
+  for (let frame = 0; frame < 60; frame++) {
+    human.x += 130 * 0.05;
+    advanceFieldCompanion(partner, human, 50, () => true, 155);
+  }
+  expect(Math.hypot(human.x - partner.x, human.y - partner.y)).toBeLessThan(45);
+});

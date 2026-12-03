@@ -31,7 +31,8 @@ vi.mock('phaser', () => {
     events = new SceneEvents();
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
     rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }> = [];
-    images: Array<{ x: number; y: number; key: string }> = [];
+    images: Array<{ x: number; y: number; key: string; frame: number; originY: number;
+      depth: number; setPosition: (x: number, y: number) => object }> = [];
     texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     tweenConfigs: Array<{ onComplete?: () => void }> = [];
@@ -92,8 +93,12 @@ vi.mock('phaser', () => {
         this.rectangles.push(rectangle);
         return rectangle;
       },
-      image: (x: number, y: number, key: string) => {
-        const image = { x, y, key, setDepth: () => image };
+      image: (x: number, y: number, key: string, frame = 0) => {
+        const image = { x, y, key, frame, originY: 0.5, depth: 0,
+          setDepth: (depth: number) => { image.depth = depth; return image; },
+          setOrigin: (_originX: number, originY: number) => { image.originY = originY; return image; },
+          setPosition: (nextX: number, nextY: number) => { image.x = nextX; image.y = nextY; return image; },
+          setFrame: (nextFrame: number) => { image.frame = nextFrame; return image; } };
         this.images.push(image);
         return image;
       },
@@ -243,7 +248,7 @@ describe('PrototypeScene lifecycle', () => {
     expect(actor.frame).toBe(6);
     expect(actor.stopped).toBeGreaterThan(0);
   });
-  it('uses the four-direction prototype sheet for the agumon field route', () => {
+  it('keeps the human player in front and moves Agumon as a separate field follower', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.preload();
@@ -251,14 +256,22 @@ describe('PrototypeScene lifecycle', () => {
       'assets/sprites/agumon-fan-views.png', { frameWidth: 64, frameHeight: 64 });
     scene.create();
     const actor = view.actors[0];
-    expect(actor).toMatchObject({ key: 'partner-agumon-fan', originX: 0.5,
-      originY: 59 / 64, frame: 0 });
+    const partner = (view as unknown as { images: Array<{ key: string; x: number; y: number;
+      frame: number; originY: number }> }).images.find((entry) => entry.key === 'partner-agumon-fan')!;
+    expect(actor).toMatchObject({ key: 'explorer-temp', frame: 0 });
+    expect(partner).toMatchObject({ x: 320, y: 142, originY: 59 / 64, frame: 0 });
+    expect(view.cameras.main.startFollow).toHaveBeenCalledWith(actor);
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
-    scene.update(0, 16);
-    expect(actor.frame).toBe(3);
+    for (let frame = 0; frame < 10; frame++) scene.update(0, 50);
+    expect(actor.played).toContain('explorer-walk-right');
+    expect(partner.x).toBeGreaterThan(320);
+    expect(partner.y).toBeGreaterThan(142);
     view.addedKeys.find((key) => key.code === 68)!.isDown = false;
     scene.update(0, 16);
-    expect(actor.frame).toBe(3);
+    expect(actor.frame).toBe(6);
+    expect(partner.frame).toBeGreaterThanOrEqual(0);
+    view.events.emit('shutdown');
+    expect((scene as unknown as { partnerFollower: unknown }).partnerFollower).toBeNull();
   });
   it('follows the actor inside map bounds and shuts down after camera teardown', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
@@ -472,7 +485,7 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.create();
-    const shadow = view.ellipses.at(-1)!;
+    const shadow = view.ellipses.at(-2)!;
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
     scene.update(0, 16);
     expect(shadow.x).toBe(view.actors[0].x);

@@ -31,6 +31,8 @@ export class PrototypeScene extends Phaser.Scene {
   private spawn = { x: 320, y: 180 };
   private actor: Phaser.GameObjects.Sprite | null = null;
   private actorShadow: Phaser.GameObjects.Ellipse | null = null;
+  private partnerFollower: { x: number; y: number; sprite: Phaser.GameObjects.Image;
+    shadow: Phaser.GameObjects.Ellipse } | null = null;
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
@@ -97,6 +99,7 @@ export class PrototypeScene extends Phaser.Scene {
   create(): void {
     this.dialogueActive = false;
     this.followers = [];
+    this.partnerFollower = null;
     this.playerEventTarget = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearSceneReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearSceneReferences, this);
@@ -221,15 +224,20 @@ export class PrototypeScene extends Phaser.Scene {
       }
     });
     this.facing = 'down';
-    const isAgumon = this.getPartnerId() === 'agumon';
-    this.actor = this.add.sprite(this.spawn.x, this.spawn.y,
-      isAgumon ? partnerSpriteSheets.agumon.key : 'explorer-temp', 0);
-    if (isAgumon) this.actor.setOrigin(0.5,
-      partnerSpriteSheets.agumon.footPivot.y / partnerSpriteSheets.agumon.frameHeight);
-    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + (isAgumon ? 2 : 12),
-      isAgumon ? 26 : 18, 5, 0x12291f, 0.55)
+    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, 'explorer-temp', 0);
+    this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 12, 18, 5, 0x12291f, 0.55)
       .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
+    if (this.getPartnerId() === 'agumon') {
+      const sheet = partnerSpriteSheets.agumon;
+      const x = this.actor.x;
+      const y = this.actor.y - 38;
+      const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
+      const sprite = this.add.image(x, y, sheet.key, partnerSpriteFrame('down'))
+        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+        .setDepth(y + 14);
+      this.partnerFollower = { x, y, sprite, shadow };
+    }
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -263,7 +271,7 @@ export class PrototypeScene extends Phaser.Scene {
     actor.setDepth(actor.y + 14);
     if (this.actorShadow) {
       this.actorShadow.x = actor.x;
-      this.actorShadow.y = actor.y + (this.getPartnerId() === 'agumon' ? 2 : 12);
+      this.actorShadow.y = actor.y + 12;
       this.actorShadow.setDepth(actor.y + 13);
     }
     if (movement.x || movement.y) {
@@ -280,10 +288,26 @@ export class PrototypeScene extends Phaser.Scene {
       npc.sprite.setDepth(npc.y);
       if (result !== 'moving') npc.target = null;
     }
-    let leader: { x: number; y: number } = actor;
+    const partner = this.partnerFollower;
+    if (partner) {
+      const oldX = partner.x;
+      const oldY = partner.y;
+      advanceFieldCompanion(partner, actor, delta, (x, y) => this.canOccupy(x, y)
+        && hasCompanionClearance(x, y, [actor, ...this.npcs, ...this.followers]), 155);
+      partner.sprite.setPosition(partner.x, partner.y).setDepth(partner.y + 14);
+      partner.shadow.setPosition(partner.x, partner.y + 2).setDepth(partner.y + 13);
+      const dx = partner.x - oldX;
+      const dy = partner.y - oldY;
+      if (dx || dy) {
+        const direction = Math.abs(dx) > Math.abs(dy)
+          ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up';
+        partner.sprite.setFrame(partnerSpriteFrame(direction));
+      }
+    }
+    let leader: { x: number; y: number } = partner ?? actor;
     for (const follower of this.followers) {
       advanceFieldCompanion(follower, leader, delta, (x, y) => this.canOccupy(x, y)
-        && hasCompanionClearance(x, y, [actor, ...this.npcs,
+        && hasCompanionClearance(x, y, [actor, ...(partner ? [partner] : []), ...this.npcs,
           ...this.followers.filter((other) => other !== follower)]));
       follower.sprite.x = follower.x;
       follower.sprite.y = follower.y;
@@ -341,10 +365,7 @@ export class PrototypeScene extends Phaser.Scene {
         return;
       }
     }
-    if (this.getPartnerId() === 'agumon') {
-      actor.anims.stop();
-      actor.setFrame(partnerSpriteFrame(this.facing));
-    } else if (movement.x || movement.y) {
+    if (movement.x || movement.y) {
       actor.anims.play(`explorer-walk-${this.facing}`, true);
     } else {
       actor.anims.stop();
@@ -462,6 +483,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.monsters = [];
     this.actor = null;
     this.actorShadow = null;
+    this.partnerFollower = null;
     this.collisionLayer = null;
     this.waterLayer = null;
     this.ambientParticles = [];

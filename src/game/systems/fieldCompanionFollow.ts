@@ -7,12 +7,13 @@ export function hasCompanionClearance(x: number, y: number,
 }
 
 export function advanceFieldCompanion(follower: FieldPoint, target: FieldPoint, delta: number,
-  canOccupy: (x: number, y: number) => boolean): boolean {
+  canOccupy: (x: number, y: number) => boolean, speed = 115): boolean {
   const dx = target.x - follower.x;
   const dy = target.y - follower.y;
   const distance = Math.hypot(dx, dy);
-  if (!Number.isFinite(distance) || distance <= 28 || !Number.isFinite(delta) || delta <= 0) return false;
-  const step = Math.min(distance - 28, 115 * Math.min(delta, 50) / 1000);
+  if (!Number.isFinite(distance) || distance <= 28 || !Number.isFinite(delta) || delta <= 0
+    || !Number.isFinite(speed) || speed <= 0) return false;
+  const step = Math.min(distance - 28, speed * Math.min(delta, 50) / 1000);
   const x = follower.x + dx / distance * step;
   const y = follower.y + dy / distance * step;
   const candidates = Math.abs(dx) >= Math.abs(dy)
