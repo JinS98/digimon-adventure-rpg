@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { parseBattleContext, type BattleContext } from '../../domain/battleContext';
-import { BATTLE_SCENE_ID, PROTOTYPE_SCENE_ID, type GameBridge } from '../gameBridge';
+import { BATTLE_SCENE_ID, PROTOTYPE_SCENE_ID, type BattleHudView, type GameBridge } from '../gameBridge';
 import { sampleArena } from '../../domain/arena';
 import type { BindingMap } from '../../domain/keyBindings';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
@@ -52,7 +52,7 @@ export class BattleScene extends Phaser.Scene {
   private playerShadow: Phaser.GameObjects.Ellipse | null = null;
   private formEffect: Phaser.GameObjects.Ellipse | null = null;
   private formTween: Phaser.Tweens.Tween | null = null;
-  private visibleForm: 'agumon' | 'greymon' = 'agumon';
+  private visibleForm: string = 'agumon';
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private enemyVisual: Phaser.GameObjects.Image | null = null;
@@ -65,11 +65,10 @@ export class BattleScene extends Phaser.Scene {
   private companionOrder: CompanionOrder = 'auto';
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
-  private hitText: Phaser.GameObjects.Text | null = null;
-  private healthText: Phaser.GameObjects.Text | null = null;
   private enemyHealth: Health = { current: 30, max: 30 };
   private playerHealth: Health = { current: 100, max: 100 };
-  private playerHealthText: Phaser.GameObjects.Text | null = null;
+  private playerLevel = 1;
+  private hudElapsedMs = 0;
   private damageMultiplier = 1;
   private bossPhase: BossPhase | null = null;
   private enemySpeed = 30;
@@ -88,7 +87,6 @@ export class BattleScene extends Phaser.Scene {
   private dodgeWasDown = false;
   private dodgeCooldownMs = 0;
   private playerHitWindow: HitWindow = { invulnerableMs: 0 };
-  private hitCount = 0;
   private enemyHitWindow: HitWindow = { invulnerableMs: 0 };
   private attackWasDown = false;
   private secondaryWasDown = false;
@@ -132,7 +130,7 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(0, 0, sampleArena.foreground.key).setOrigin(0, 0).setDepth(3);
     const { playerSpawn, enemySpawn } = sampleArena;
     this.player = this.add.rectangle(playerSpawn.x, playerSpawn.y, 24, 28, 0xe8b75a);
-    this.visibleForm = 'agumon';
+    this.visibleForm = this.context.playerPartnerId;
     this.player.setVisible(false);
     const playerSheet = digimonSpriteSheets[this.context.playerPartnerId];
     this.playerShadow = this.add.ellipse(playerSpawn.x, playerSpawn.y + 14, 30, 7, 0x101d1c, 0.5).setDepth(1);
@@ -144,8 +142,6 @@ export class BattleScene extends Phaser.Scene {
     this.warningVisual = this.add.ellipse(enemySpawn.x, enemySpawn.y, 100, 100, 0xf06c53, 0.2).setVisible(false);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
     this.aimMarker = this.add.rectangle(enemySpawn.x, enemySpawn.y, 5, 5, 0xf3d481);
-    this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
-    this.hitCount = 0;
     const enemyId = this.context.enemyIds[0];
     if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
     const enemySheet = digimonSpriteSheets[enemyId as 'roamer' | 'guardian'];
@@ -172,9 +168,8 @@ export class BattleScene extends Phaser.Scene {
     this.projectiles = [];
     this.companionProjectiles = [];
     this.input.mouse?.disableContextMenu();
-    this.hitText = this.add.text(16, 38, 'HITS 0', { fontSize: '12px', color: '#ffffff' });
-    this.healthText = this.add.text(16, 56, `ENEMY HP ${maxHp}/${maxHp}`, { fontSize: '12px', color: '#ffffff' });
-    this.playerHealthText = this.add.text(16, 74, 'PLAYER HP 100/100', { fontSize: '12px', color: '#ffffff' });
+    this.playerLevel = 1;
+    this.hudElapsedMs = 0;
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
       const sheet = digimonSpriteSheets[team.partnerId];
@@ -273,14 +268,16 @@ export class BattleScene extends Phaser.Scene {
             } });
         }
         this.visibleForm = command.formId;
+        this.emitBattleHud();
         return;
       }
       if (command.type === 'set-battle-level' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
         const stats = statsForLevel(command.level);
         this.playerHealth = { current: stats.maxHp, max: stats.maxHp };
+        this.playerLevel = command.level;
         this.playerAttackBonus = stats.attack - 10;
         this.playerDefense = stats.defense;
-        this.playerHealthText?.setText(`PLAYER HP ${stats.maxHp}/${stats.maxHp}`);
+        this.emitBattleHud();
         return;
       }
       if (command.type === 'leave-battle' && command.sceneId === BATTLE_SCENE_ID) {
@@ -303,6 +300,7 @@ export class BattleScene extends Phaser.Scene {
       companionRoleIds: [...this.context.companionRoleIds] });
     this.emitCompanionHealth();
     if (this.bossPhase) this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: this.bossPhase });
+    this.emitBattleHud();
   }
 
   update(_time: number, delta: number): void {
@@ -383,7 +381,7 @@ export class BattleScene extends Phaser.Scene {
         const damage = calculateDamage(this.enemyAttack, this.playerDefense,
           difficultyProfiles[this.context!.difficulty].enemyAttack * (this.bossPhase ? 1 + (this.bossPhase - 1) * 0.2 : 1));
         this.playerHealth = applyDamage(this.playerHealth, damage);
-        this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
+        this.emitBattleHud();
         this.finishIfNeeded();
       }
       const companionHit = !hit && this.companions.find((companion) =>
@@ -453,6 +451,7 @@ export class BattleScene extends Phaser.Scene {
       }
       this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
         skillId: completedSkill, phase: 'resolved' });
+      this.emitBattleHud();
     }
     for (const action of Object.keys(baseSkillIds) as SkillAction[]) {
       const down = this.skillKeys[action]?.isDown ?? false;
@@ -461,6 +460,7 @@ export class BattleScene extends Phaser.Scene {
         if (skill && beginSkillCast(this.skillTiming, skill)) {
           this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
             skillId: skill.id, phase: 'casting' });
+          this.emitBattleHud();
         }
       }
       this.skillWasDown[action] = down;
@@ -484,7 +484,7 @@ export class BattleScene extends Phaser.Scene {
         if (healing) {
           this.playerHealth = applyHealing(this.playerHealth,
             healing + companionAffinityBonus(companion.affinity).healing);
-          this.playerHealthText?.setText(`PLAYER HP ${this.playerHealth.current}/${this.playerHealth.max}`);
+          this.emitBattleHud();
         }
         continue;
       }
@@ -520,6 +520,26 @@ export class BattleScene extends Phaser.Scene {
       return !hit && !expired;
     });
     this.syncCompanionVisuals();
+    this.hudElapsedMs += Math.max(delta, 0);
+    if (this.hudElapsedMs >= 100) {
+      this.hudElapsedMs = 0;
+      if (this.skillTiming.casting || this.skillTiming.cooldowns.size) this.emitBattleHud();
+    }
+  }
+
+  private emitBattleHud(): void {
+    if (!this.context) return;
+    const skills: BattleHudView['skills'] = (Object.keys(baseSkillIds) as SkillAction[]).map((action, index) => {
+      const id = this.equippedSkills[action];
+      return { slot: (index + 1) as 1 | 2 | 3, id,
+        cooldownMs: Math.ceil(this.skillTiming.cooldowns.get(id) ?? 0),
+        castingMs: this.skillTiming.casting?.skillId === id
+          ? Math.ceil(this.skillTiming.casting.remainingMs) : 0 };
+    });
+    this.bridge.emitEvent({ type: 'battle-hud', sceneId: BATTLE_SCENE_ID, view: {
+      player: { ...this.playerHealth, level: this.playerLevel, formId: this.visibleForm },
+      enemy: { id: this.context.enemyIds[0], ...this.enemyHealth, bossPhase: this.bossPhase }, skills,
+    } });
   }
 
   private syncCompanionVisuals(): void {
@@ -541,13 +561,10 @@ export class BattleScene extends Phaser.Scene {
 
   private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {
     if (this.outcome) return;
-    this.hitCount += 1;
     this.enemyHealth = applyDamage(this.enemyHealth,
       calculateDamage(attack + (source === 'player' ? this.playerAttackBonus : 0), 2,
         source === 'player' ? this.damageMultiplier : 1));
     this.enemy?.setFillStyle(0xf7bb5a);
-    this.hitText?.setText(`HITS ${this.hitCount}`);
-    this.healthText?.setText(`ENEMY HP ${this.enemyHealth.current}/${this.enemyHealth.max}`);
     if (this.bossPhase) {
       const next = phaseForHealth(this.enemyHealth.current, this.enemyHealth.max);
       if (next !== this.bossPhase) {
@@ -555,6 +572,7 @@ export class BattleScene extends Phaser.Scene {
         this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: next });
       }
     }
+    this.emitBattleHud();
     this.finishIfNeeded();
   }
 
@@ -621,9 +639,7 @@ export class BattleScene extends Phaser.Scene {
     this.focusTargetId = null;
     this.companionOrder = 'auto';
     this.warningVisual = null;
-    this.hitText = null;
-    this.healthText = null;
-    this.playerHealthText = null;
+    this.hudElapsedMs = 0;
     this.projectiles = [];
     this.companionProjectiles = [];
     this.enemyProjectiles = [];

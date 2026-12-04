@@ -644,7 +644,8 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 16);
   expect(view.rectangles[1].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
   expect(view.ellipses.at(-1)?.visible).toBe(true);
-  expect(view.texts.at(-2)?.setText).toHaveBeenCalledWith('ENEMY HP 32/42');
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ enemy: expect.objectContaining({ current: 32, max: 42 }) }) }));
   view.input.activePointer.pressed = false;
   view.input.activePointer.rightPressed = true;
   scene.update(0, 50);
@@ -658,7 +659,8 @@ it('starts a battle scene from a validated context', () => {
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
     skillId: 'ember-burst', phase: 'resolved' });
   for (let frame = 0; frame < 30; frame += 1) scene.update(0, 50);
-  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 91/100');
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ player: expect.objectContaining({ current: 91, max: 100 }) }) }));
   player.x = 260;
   player.y = 100;
   view.addedKeys.find((key) => key.code === 32)!.isDown = true;
@@ -706,7 +708,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-fan', originY: 59 / 64 });
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
-  expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 108/108');
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ player: { current: 108, max: 108, level: 2, formId: 'agumon' } }) }));
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
   expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
   expect(view.actors.at(-1)).toMatchObject({ key: 'partner-greymon-fan', originY: 91 / 96 });
@@ -805,7 +808,10 @@ it('uses the selected partner and mapped enemy art without exposing collision re
 });
 
 it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => {
-  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const bridge = new GameBridge();
+  const onEvent = vi.fn();
+  bridge.onEvent(onEvent);
+  const scene = new BattleScene(bridge, createDefaultBindings());
   const field = createFieldSnapshot('sample-grove', { x: 700, y: 430 }, 'right', new Map(), new Map());
   scene.init(createBattleContext('boss-001', 'normal', field, 'piyomon', new Set(['friendship'])));
   scene.create();
@@ -815,6 +821,8 @@ it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => 
   expect(view.images.some((image) => image.key === 'digimon-gabumon-fan')).toBe(true);
   expect(view.rectangles[0]).toMatchObject({ visible: false });
   expect(view.rectangles[1]).toMatchObject({ visible: false });
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ player: expect.objectContaining({ formId: 'piyomon' }) }) }));
   view.events.emit('shutdown');
 });
 

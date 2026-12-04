@@ -12,6 +12,12 @@ import type { CompanionOrder } from '../domain/companionOrder';
 export const PROTOTYPE_SCENE_ID = 'Prototype' as const;
 export const BATTLE_SCENE_ID = 'Battle' as const;
 
+export type BattleHudView = {
+  player: { current: number; max: number; level: number; formId: string };
+  enemy: { id: string; current: number; max: number; bossPhase: 1 | 2 | 3 | null };
+  skills: Array<{ slot: 1 | 2 | 3; id: string; cooldownMs: number; castingMs: number }>;
+};
+
 export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'map-entered'; sceneId: typeof PROTOTYPE_SCENE_ID; mapId: FieldSnapshot['mapId'] }
@@ -23,6 +29,7 @@ export type GameEvent =
   | { type: 'encounter'; sceneId: typeof PROTOTYPE_SCENE_ID; monsterId: string; snapshot: FieldSnapshot }
   | { type: 'battle-ready'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; difficulty: Difficulty;
       companionRoleIds: CompanionRoleId[] }
+  | { type: 'battle-hud'; sceneId: typeof BATTLE_SCENE_ID; view: BattleHudView }
   | { type: 'boss-phase'; sceneId: typeof BATTLE_SCENE_ID; phase: 1 | 2 | 3 }
   | { type: 'battle-ended'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; outcome: BattleOutcome }
   | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }

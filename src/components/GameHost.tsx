@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { createGame } from '../game/createGame';
-import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID } from '../game/gameBridge';
+import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID, type BattleHudView } from '../game/gameBridge';
 import { observePixelScale } from '../game/systems/pixelScale';
 import { useSettings } from '../state/settings';
 import { claimReward, type RewardClaim } from '../domain/rewardClaim';
@@ -33,7 +33,8 @@ import type { CompanionRoleId } from '../data/companionTeams';
 import { applyCompanionEvolutionEvent } from '../domain/companionEvolution';
 import { awardCompanionAffinity } from '../domain/companionAffinity';
 import { claimFriendshipPatrolReward } from '../domain/companionQuest';
-import { CompanionHealthHud, type CompanionHealthView } from './CompanionHealthHud';
+import type { CompanionHealthView } from './CompanionHealthHud';
+import { BattleHud } from './BattleHud';
 import type { PlayerProfile } from '../domain/saveData';
 import { saveSnapshot } from '../storage/saveDataStorage';
 import { openSaveDatabase, putSaveSlot } from '../storage/indexedDbSaveStorage';
@@ -95,6 +96,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   const [currentMapId, setCurrentMapId] = useState<FieldSnapshot['mapId'] | null>(null);
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
+  const [battleHud, setBattleHud] = useState<BattleHudView | null>(null);
   const [storageError, setStorageError] = useState(false);
   const [paused, setPaused] = useState(false);
   const [activePanel, setActivePanel] = useState<GameMenuTab | null>(null);
@@ -222,6 +224,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         }
         setDialogue(null);
         useSettings.getState().setBattleActive(true);
+        setBattleHud(null);
         activeBattleDifficulty = event.difficulty;
         activeBattleParty = event.companionRoleIds;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
@@ -247,6 +250,10 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'companion-health') {
         setCompanionHealth(event.members);
+        return;
+      }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-hud') {
+        setBattleHud(event.view);
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-phase') {
@@ -333,6 +340,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         setStatus('ready');
         setBattleResult(null);
         setCompanionHealth([]);
+        setBattleHud(null);
         setNpcMessage(event.reason === 'fled' ? '도주하여 필드로 돌아왔습니다.' : '필드로 돌아왔습니다.');
         return;
       }
@@ -512,13 +520,13 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         </div>
       </header>
       <div className="game-hud">
-        <GrowthHud progress={progressView} />
+        {status !== 'battle' && <GrowthHud progress={progressView} />}
         {(currentMapId === 'summer-camp' || (currentMapId === 'sample-field'
           && progressView.player.partnerId === 'gatomon'
           && !progressView.flags.includes('light-intro-complete')))
           && <PrologueTracker progress={progressView} />}
-        {status === 'battle' && <CompanionHealthHud members={companionHealth} />}
       </div>
+      {status === 'battle' && battleHud && <BattleHud view={battleHud} companions={companionHealth} />}
       {(storageError || saveError || status === 'error') && <div className="game-alerts" role="alert">
         {storageError && <p>진행 내용을 슬롯에 저장하지 못했습니다.</p>}
         {saveError && <p>난이도를 슬롯에 저장하지 못했습니다.</p>}

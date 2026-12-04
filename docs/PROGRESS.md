@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09의 전용 숲 전투장 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~10 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 10 — 완료 / 전투 HUD (2026-12-04)
+
+- 변경 파일: `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/components/GameHost.tsx`, `src/components/BattleHud.tsx` 및 테스트, `src/styles/main.scss`, `public/assets/icons/*.svg` 4개, `public/assets/licenses.csv`, `scripts/refinement-day10-screen.mjs`, `docs/refinement/day-10.md`, 화면 캡처 4장.
+- 구현: Phaser 디버그 HP·명중 텍스트를 제거하고 전투 이벤트로 플레이어/적 HP, 레벨, 진화 형태, 보스 페이즈, 3개 스킬 시전·쿨타임을 React HUD에 전달한다. 동료 HP·전투불능도 같은 HUD에 표시한다. 쿨타임 이벤트는 최대 100ms 간격이며 Zustand 프레임 갱신은 없다. 자체 제작 32×32 픽셀 SVG 아이콘 4개와 프레임을 적용했다. 비아구몬 시작 형태도 올바른 이름으로 표시한다.
+- 검증: `npm run test` 98파일 201/201 통과, `npm run build` 통과. Chrome에서 새 게임→숲→일반 전투 HUD와 화염탄 쿨타임, 도주 후 HUD 해제, 640×360 배치와 아이콘 이미지 로딩을 확인했다. 별도 실제 Phaser 보스 장면 미리보기에서 2페이즈·그레이몬 진화·동료 전투불능·지원 동료의 회복이 React 수치에 반영되는지 확인했다. 페이지 예외 0건. 캡처: `day-10-battle-hud-entry.png`, `day-10-battle-hud-cooldown.png`, `day-10-battle-hud-640.png`, `day-10-boss-hud-preview.png`.
+- 미검증·남은 문제: 보스 필드 조우는 Day 15 전이라 미리보기로만 확인했다. 동료 전투불능과 플레이어 초기 피해는 미리보기에서 수치를 조작해 HUD 반영을 확인했으며 실제 일반 전투에서 모든 조합의 피해·회복 경로는 전수 확인하지 않았다. 모바일 터치 배치는 Day 18 범위다. 기존 Day 04~08 그래픽·권리 문제와 Vite 청크 크기 경고는 남는다. 다음 작업은 Refinement Day 11 공격·피격 연출이다.
 
 ## Refinement Day 09 — 완료 / 전용 숲 전투장 (2026-12-04)
 
