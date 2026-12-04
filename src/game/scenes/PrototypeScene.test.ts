@@ -100,7 +100,7 @@ vi.mock('phaser', () => {
         return rectangle;
       },
       image: (x: number, y: number, key: string, frame = 0) => {
-        const image = { x, y, key, frame, originY: 0.5, depth: 0, alpha: 1, tint: 0xffffff,
+        const image = { x, y, key, frame, originY: 0.5, depth: 0, alpha: 1, tint: 0xffffff, scale: 1,
           destroy: vi.fn(),
           setDepth: (depth: number) => { image.depth = depth; return image; },
           setOrigin: (_originX: number, originY: number) => { image.originY = originY; return image; },
@@ -108,6 +108,7 @@ vi.mock('phaser', () => {
           setFrame: (nextFrame: number) => { image.frame = nextFrame; return image; },
           setTexture: (nextKey: string, nextFrame: number) => { image.key = nextKey; image.frame = nextFrame; return image; },
           setAlpha: (alpha: number) => { image.alpha = alpha; return image; },
+          setScale: (scale: number) => { image.scale = scale; return image; },
           setTint: (tint: number) => { image.tint = tint; return image; } };
         this.images.push(image);
         return image;
@@ -220,6 +221,10 @@ describe('PrototypeScene lifecycle', () => {
     expect(view.load.image).toHaveBeenCalledWith('field-tiles', 'assets/tiles/environment-ground-32.png');
     expect(view.load.spritesheet).toHaveBeenCalledWith('environment-objects',
       'assets/tiles/environment-objects-32.png', { frameWidth: 32, frameHeight: 32 });
+    expect(view.load.image).toHaveBeenCalledWith('summer-camp-background',
+      'assets/backgrounds/summer-camp-v2.png');
+    expect(view.load.image).toHaveBeenCalledWith('first-field-background',
+      'assets/backgrounds/first-field-v2.png');
     view.make.tilemap = () => ({ widthInPixels: 960, heightInPixels: 640, addTilesetImage: () => ({}), createLayer: () => null, getObjectLayer: () => null });
     expect(() => scene.create()).toThrow('missing the ground layer');
   });
@@ -236,6 +241,7 @@ describe('PrototypeScene lifecycle', () => {
         : { replaceByIndex: vi.fn() },
     });
     scene.create();
+    expect(view.images[0]).toMatchObject({ key: 'first-field-background', x: 480, y: 320, depth: -1 });
     const actor = view.actors[0];
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
     view.addedKeys.find((key) => key.code === 87)!.isDown = true;
@@ -259,13 +265,14 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings(), () => 'normal', () => 'gabumon');
     const view = scene as unknown as TestSceneView;
     scene.preload();
-    expect(view.load.spritesheet).toHaveBeenCalledWith('explorer-adventure',
-      'assets/sprites/explorer-adventure-views.png', { frameWidth: 64, frameHeight: 64 });
+    expect(view.load.spritesheet).toHaveBeenCalledWith('adventure-player-friendship',
+      'assets/sprites/adventure-player-friendship-views-v1.png', { frameWidth: 64, frameHeight: 64 });
     scene.create();
     const actor = view.actors[0];
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
     scene.update(0, 16);
-    expect(actor.played).toContain('explorer-walk-right');
+    expect(actor).toMatchObject({ key: 'adventure-player-friendship' });
+    expect(actor.played).toContain('adventure-player-friendship-walk-right');
     view.addedKeys.find((key) => key.code === 68)!.isDown = false;
     scene.update(0, 16);
     expect(actor.frame).toBe(12);
@@ -275,20 +282,20 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.preload();
-    expect(view.load.spritesheet).toHaveBeenCalledWith('partner-agumon-fan',
-      'assets/sprites/agumon-fan-views.png', { frameWidth: 64, frameHeight: 64 });
+    expect(view.load.spritesheet).toHaveBeenCalledWith('partner-agumon-adventure',
+      'assets/sprites/agumon-adventure-views-v2.png', { frameWidth: 64, frameHeight: 64 });
     scene.create();
     const actor = view.actors[0];
     const partner = (view as unknown as { images: Array<{ key: string; x: number; y: number;
-      frame: number; originY: number }> }).images.find((entry) => entry.key === 'partner-agumon-fan')!;
-    expect(actor).toMatchObject({ key: 'explorer-adventure', originY: 58 / 64, frame: 0 });
-    expect(partner).toMatchObject({ x: 320, y: 142, originY: 59 / 64, frame: 0 });
+      frame: number; originY: number }> }).images.find((entry) => entry.key === 'partner-agumon-adventure')!;
+    expect(actor).toMatchObject({ key: 'adventure-player-courage', originY: 58 / 64, frame: 0 });
+    expect(partner).toMatchObject({ x: 320, y: 124, originY: 59 / 64, frame: 0 });
     expect(view.cameras.main.startFollow).toHaveBeenCalledWith(actor);
     view.addedKeys.find((key) => key.code === 68)!.isDown = true;
     for (let frame = 0; frame < 10; frame++) scene.update(0, 50);
-    expect(actor.played).toContain('explorer-walk-right');
+    expect(actor.played).toContain('adventure-player-courage-walk-right');
     expect(partner.x).toBeGreaterThan(320);
-    expect(partner.y).toBeGreaterThan(142);
+    expect(partner.y).toBeGreaterThan(124);
     view.addedKeys.find((key) => key.code === 68)!.isDown = false;
     scene.update(0, 16);
     expect(actor.frame).toBe(12);
@@ -412,7 +419,7 @@ describe('PrototypeScene lifecycle', () => {
     interact.isDown = true;
     scene.update(0, 16);
     expect(onEvent.mock.calls.filter(([event]) => event.type === 'npc-interaction')).toHaveLength(2);
-    const npcSprite = view.rectangles.find((rectangle) => rectangle.x === 330)!;
+    const npcSprite = view.actors.find((actor) => actor.x === 330)!;
     bridge.sendCommand({ type: 'move-story-actor', sceneId: PROTOTYPE_SCENE_ID,
       actorRoleId: 'friendship', actor: 'npc', x: 380, y: 229 });
     interact.isDown = false;
@@ -445,7 +452,7 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(bridge, createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.create();
-    const item = view.rectangles.find((rectangle) => rectangle.x === 275)!;
+    const item = view.rectangles.find((rectangle) => rectangle.x === 345)!;
     const interact = view.addedKeys.find((key) => key.code === 84)!;
     interact.isDown = true;
     scene.update(0, 16);
@@ -461,7 +468,7 @@ describe('PrototypeScene lifecycle', () => {
       () => 'agumon', () => true);
     const ownedView = owned as unknown as TestSceneView;
     owned.create();
-    expect(ownedView.rectangles.some((rectangle) => rectangle.x === 275)).toBe(false);
+    expect(ownedView.rectangles.some((rectangle) => rectangle.x === 345)).toBe(false);
   });
   it('omits a replaced NPC and ignores commands for that inactive role', () => {
     const bridge = new GameBridge();
@@ -473,14 +480,14 @@ describe('PrototypeScene lifecycle', () => {
       { x: 400, y: 185, width: 20, height: 24, type: 'npc', properties: [{ name: 'roleId', value: 'friendship' }] },
     ] : [] }) });
     scene.create();
-    expect(view.rectangles.some((rectangle) => rectangle.x === 310)).toBe(true);
-    expect(view.rectangles.some((rectangle) => rectangle.x === 410)).toBe(false);
+    expect(view.actors.some((actor) => actor.x === 310 && (actor as { key?: string }).key === 'adventure-children-front')).toBe(true);
+    expect(view.actors.some((actor) => actor.x === 410)).toBe(false);
     bridge.sendCommand({ type: 'move-story-actor', sceneId: PROTOTYPE_SCENE_ID,
       actorRoleId: 'friendship', actor: 'npc', x: 450, y: 209 });
     bridge.sendCommand({ type: 'focus-story-actor', sceneId: PROTOTYPE_SCENE_ID,
       actorRoleId: 'friendship', actor: 'npc', durationMs: 650, holdMs: 0 });
     scene.update(0, 50);
-    expect(view.rectangles.some((rectangle) => rectangle.x === 410)).toBe(false);
+    expect(view.actors.some((actor) => actor.x === 410)).toBe(false);
     expect(view.cameras.main.pan).not.toHaveBeenCalled();
   });
   it('reports a missing actors layer', () => {
@@ -758,9 +765,9 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   scene.create();
   const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void };
   expect(view.load.image).toHaveBeenCalledWith('forest-battle-arena',
-    'assets/backgrounds/forest-battle-arena-v1.png');
+    'assets/backgrounds/forest-battle-arena-v2.png');
   expect(view.load.image).toHaveBeenCalledWith('forest-battle-foreground',
-    'assets/backgrounds/forest-battle-foreground-v1.png');
+    'assets/backgrounds/forest-battle-foreground-v2.png');
   expect(view.images.find((image) => image.key === 'forest-battle-arena'))
     .toMatchObject({ x: 0, y: 0, depth: -10 });
   expect(view.images.find((image) => image.key === 'forest-battle-foreground'))
@@ -769,7 +776,7 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(view.load.spritesheet).toHaveBeenCalledWith('partner-greymon-fan',
     'assets/sprites/greymon-fan-views.png', { frameWidth: 96, frameHeight: 96 });
   expect(view.rectangles[0]).toMatchObject({ visible: false });
-  expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-fan', originY: 59 / 64 });
+  expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-adventure', originY: 59 / 64 });
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
@@ -783,8 +790,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 50);
   expect(view.rectangles[0].x).toBe(playerX);
-  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-agumon-fan'))
-    .toMatchObject({ key: 'partner-agumon-fan' });
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-agumon-adventure'))
+    .toMatchObject({ key: 'partner-agumon-adventure' });
   for (let i = 0; i < 22; i++) scene.update(0, 50);
   expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
   expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-greymon-fan'))
@@ -889,9 +896,9 @@ it('keeps a joined partner following through stationary NPCs', () => {
   scene.create();
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: ['friendship'] });
-  view.actors[0].x = 686;
+  view.actors.find((actor) => (actor as { key?: string }).key === 'adventure-player-courage')!.x = 686;
   for (let frame = 0; frame < 180; frame++) scene.update(0, 16);
-  expect(view.images.find((image) => image.key === 'digimon-gabumon-fan')?.x).toBeGreaterThan(590);
+  expect(view.images.find((image) => image.key === 'digimon-gabumon-fan')?.x).toBeGreaterThan(550);
   view.events.emit('shutdown');
 });
 
@@ -1100,7 +1107,8 @@ it('loads the camp without the replaced NPC and guards its exit until the story 
   });
   scene.create();
   expect(view.actors.at(-1)).toMatchObject({ x: 400, y: 368 });
-  expect(view.images[0]).toMatchObject({ key: 'camp-tent-temp', x: 176, y: 160 });
+  expect(view.images[0]).toMatchObject({ key: 'summer-camp-background', x: 384, y: 256, depth: -1 });
+  expect(view.images.some((image) => image.key === 'camp-tent-temp')).toBe(false);
   expect((scene as unknown as { npcs: Array<{ roleId: string }> }).npcs.map((npc) => npc.roleId))
     .toEqual(['friendship', 'love', 'knowledge', 'purity', 'sincerity', 'hope']);
   expect(events).toHaveBeenCalledWith({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID,

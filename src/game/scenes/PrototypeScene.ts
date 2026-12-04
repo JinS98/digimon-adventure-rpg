@@ -21,10 +21,14 @@ import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCo
 import { followFieldTrail, type TrailPoint } from '../systems/fieldTrailFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
-import { digimonSpriteFrame, digimonSpriteSheets } from '../../data/digimonSprites';
+import { digimonSpriteFrame, digimonSpriteSheets, fieldDigimonScale } from '../../data/digimonSprites';
 import { encounters } from '../../data/encounters';
 import { explorerAnimation, explorerIdleFrame, explorerWalkFrames } from '../../data/explorerAnimation';
 import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
+import { fieldBackgrounds } from '../../data/fieldBackgrounds';
+import { childNpcArt } from '../../data/childNpcArt';
+import { playerRoleSprite } from '../../data/playerRoleArt';
+import type { RoleId } from '../../domain/dialogue';
 
 const environmentObjectFrames = { tree: 0, bush: 4, rock: 8, grass: 12,
   flower: 16, reeds: 20, stump: 24, shells: 28 } as const;
@@ -44,7 +48,7 @@ export class PrototypeScene extends Phaser.Scene {
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private landmarks: Array<{ id: FieldLandmarkId; x: number; y: number }> = [];
   private npcs: Array<{ roleId: string; x: number; y: number;
-    sprite: Phaser.GameObjects.Rectangle; halfHeight: number;
+    sprite: Phaser.GameObjects.Sprite;
     target: { x: number; y: number } | null }> = [];
   private fieldItems: Array<{ id: ItemId; x: number; y: number; sprite: Phaser.GameObjects.Rectangle }> = [];
   private followers: Array<{ roleId: CompanionRoleId; x: number; y: number;
@@ -59,6 +63,7 @@ export class PrototypeScene extends Phaser.Scene {
   private dialogueActive = false;
   private worldSize = { width: 960, height: 640 };
   private facing: 'down' | 'up' | 'left' | 'right' = 'down';
+  private playerRoleId: RoleId = 'courage';
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
@@ -90,12 +95,17 @@ export class PrototypeScene extends Phaser.Scene {
     this.load.tilemapTiledJSON('sample-grove', 'assets/maps/sample-grove.json');
     this.load.tilemapTiledJSON('summer-camp', 'assets/maps/summer-camp.json');
     this.load.image('field-tiles', 'assets/tiles/environment-ground-32.png');
-    this.load.image('forest-background', 'assets/backgrounds/file-island-forest-v1.png');
+    for (const background of Object.values(fieldBackgrounds))
+      this.load.image(background.key, background.path);
     this.load.spritesheet('environment-objects', 'assets/tiles/environment-objects-32.png',
       { frameWidth: 32, frameHeight: 32 });
-    this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
-    this.load.spritesheet(explorerAnimation.key, explorerAnimation.path,
-      { frameWidth: explorerAnimation.frameWidth, frameHeight: explorerAnimation.frameHeight });
+    this.load.spritesheet(childNpcArt.key, childNpcArt.path,
+      { frameWidth: childNpcArt.frameWidth, frameHeight: childNpcArt.frameHeight });
+    for (const team of roleTeams) {
+      const sprite = playerRoleSprite(team.roleId);
+      this.load.spritesheet(sprite.key, sprite.path,
+        { frameWidth: explorerAnimation.frameWidth, frameHeight: explorerAnimation.frameHeight });
+    }
     for (const sheet of Object.values(digimonSpriteSheets)) {
       this.load.spritesheet(sheet.key, sheet.path,
         { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
@@ -117,21 +127,20 @@ export class PrototypeScene extends Phaser.Scene {
     if (!groundLayer) {
       throw new Error('Sample field map is missing the ground layer or tileset');
     }
-    if (this.mapId === 'sample-grove') {
-      groundLayer.visible = false;
-      this.add.image(768, 412, 'forest-background').setDepth(-1);
-    }
+    groundLayer.visible = false;
+    const background = fieldBackgrounds[this.mapId];
+    this.add.image(background.x, background.y, background.key).setDepth(-1);
     this.waterLayer = map.createLayer('water', tiles);
     if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
-    if (this.mapId === 'sample-grove') this.waterLayer.visible = false;
+    this.waterLayer.visible = false;
     this.waterState = { elapsed: 0, frame: 2 };
     this.waterLayer.replaceByIndex(3, 2);
-    this.ambientParticles = Array.from({ length: 6 }, (_, index) => {
+    this.ambientParticles = this.mapId === 'sample-field' ? Array.from({ length: 6 }, (_, index) => {
       const x = 82 + (index % 3) * 35;
       const y = 92 + Math.floor(index / 3) * 38;
       const sprite = this.add.rectangle(x, y, 2, 2, 0xaee4d4, 0.7).setDepth(1);
       return { state: { originX: x, originY: y, x, y, age: index * 170 }, sprite };
-    });
+    }) : [];
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     this.collisionLayer.visible = false;
@@ -157,13 +166,15 @@ export class PrototypeScene extends Phaser.Scene {
         .npcTeams.map((team) => team.roleId));
     this.npcs = actors.objects.flatMap((object) => {
       const roleId = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'roleId')?.value;
-      if (typeof roleId !== 'string' || !activeRoles.has(roleId)) return [];
+      if (typeof roleId !== 'string' || !activeRoles.has(roleId)
+        || !Object.hasOwn(childNpcArt.frames, roleId)) return [];
       const x = (object.x ?? 0) + (object.width ?? 0) / 2;
       const y = (object.y ?? 0) + (object.height ?? 0);
-      const halfHeight = (object.height ?? 0) / 2;
-      const sprite = this.add.rectangle(x, y - halfHeight, object.width ?? 0, object.height ?? 0, 0x9b8fb7)
-        .setDepth(y);
-      return [{ roleId, x, y, sprite, halfHeight, target: null }];
+      const sprite = this.add.sprite(x, y, childNpcArt.key,
+        childNpcArt.frames[roleId as keyof typeof childNpcArt.frames])
+        .setOrigin(childNpcArt.footPivot.x / childNpcArt.frameWidth,
+          childNpcArt.footPivot.y / childNpcArt.frameHeight).setDepth(y);
+      return [{ roleId, x, y, sprite, target: null }];
     });
     this.fieldItems = (Object.values(items) as Array<typeof items[ItemId]>)
       .filter((item) => item.mapId === this.mapId && !this.hasItem(item.id))
@@ -192,19 +203,16 @@ export class PrototypeScene extends Phaser.Scene {
       const sheet = digimonSpriteSheets[enemyId];
       const sprite = this.add.image(object.x ?? minX, y, sheet.key, digimonSpriteFrame('right'))
         .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+        .setScale(fieldDigimonScale[enemyId])
         .setDepth(y + 14);
       return [{ id, y, patrol: { x: object.x ?? minX, minX, maxX, speed, direction: 1 as const }, sprite }];
     });
     for (const object of foreground.objects) {
+      // These prototype props are already painted into the new camp and meadow backgrounds.
+      if (this.mapId === 'summer-camp' || this.mapId === 'sample-field') continue;
       const width = object.width ?? 0;
       const height = object.height ?? 0;
       if (width <= 0 || height <= 0) continue;
-      const spritePath = object.properties?.find((entry: { name: string; value: unknown }) => entry.name === 'spritePath')?.value;
-      if (spritePath === 'assets/sprites/camp-tent-temp.svg') {
-        this.add.image(object.x! + width / 2, object.y! + height / 2, 'camp-tent-temp')
-          .setDepth(object.y! + height);
-        continue;
-      }
       const environmentId = object.properties?.find((entry: { name: string; value: unknown }) =>
         entry.name === 'objectId')?.value;
       if (object.type === 'environment-object' && typeof environmentId === 'string'
@@ -227,15 +235,18 @@ export class PrototypeScene extends Phaser.Scene {
         .setDepth(object.y! + height);
     }
     this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
+    this.playerRoleId = resolveActiveTeams(this.getPartnerId(),
+      new Set(roleTeams.map((team) => team.roleId))).playerTeam.roleId;
+    const playerSprite = playerRoleSprite(this.playerRoleId);
     explorerAnimation.directionOrder.forEach((direction) => {
-      const key = `explorer-walk-${direction}`;
+      const key = `${playerSprite.key}-walk-${direction}`;
       if (!this.anims.exists(key)) {
-        this.anims.create({ key, frames: this.anims.generateFrameNumbers(explorerAnimation.key,
+        this.anims.create({ key, frames: this.anims.generateFrameNumbers(playerSprite.key,
           explorerWalkFrames(direction)), frameRate: 7, repeat: -1 });
       }
     });
     this.facing = 'down';
-    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, explorerAnimation.key, explorerIdleFrame('down'))
+    this.actor = this.add.sprite(this.spawn.x, this.spawn.y, playerSprite.key, explorerIdleFrame('down'))
       .setOrigin(explorerAnimation.footPivot.x / explorerAnimation.frameWidth,
         explorerAnimation.footPivot.y / explorerAnimation.frameHeight);
     this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 2, 18, 5, 0x12291f, 0.55)
@@ -243,10 +254,11 @@ export class PrototypeScene extends Phaser.Scene {
     this.actor.setDepth(this.actor.y + 14);
     const sheet = digimonSpriteSheets[this.getPartnerId()];
     const x = this.actor.x;
-    const y = this.actor.y - 38;
+    const y = this.actor.y - 56;
     const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
     const sprite = this.add.image(x, y, sheet.key, digimonSpriteFrame('down'))
       .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+      .setScale(fieldDigimonScale[this.getPartnerId()])
       .setDepth(y + 14);
     this.partnerFollower = { x, y, sprite, shadow };
     this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
@@ -296,7 +308,7 @@ export class PrototypeScene extends Phaser.Scene {
       const result = advanceStoryActorMovement(npc, npc.target, delta,
         (x, y) => this.canOccupy(x, y));
       npc.sprite.x = npc.x;
-      npc.sprite.y = npc.y - npc.halfHeight;
+      npc.sprite.y = npc.y;
       npc.sprite.setDepth(npc.y);
       if (result !== 'moving') npc.target = null;
     }
@@ -304,7 +316,7 @@ export class PrototypeScene extends Phaser.Scene {
     if (partner) {
       const oldX = partner.x;
       const oldY = partner.y;
-      const target = followFieldTrail(this.partnerTrail, actor, 36);
+      const target = followFieldTrail(this.partnerTrail, actor, 56);
       if (this.canOccupy(target.x, target.y)) {
         partner.x = target.x;
         partner.y = target.y;
@@ -388,7 +400,7 @@ export class PrototypeScene extends Phaser.Scene {
       }
     }
     if (movement.x || movement.y) {
-      actor.anims.play(`explorer-walk-${this.facing}`, true);
+      actor.anims.play(`${playerRoleSprite(this.playerRoleId).key}-walk-${this.facing}`, true);
     } else {
       actor.anims.stop();
       actor.setFrame(explorerIdleFrame(this.facing));
@@ -420,6 +432,7 @@ export class PrototypeScene extends Phaser.Scene {
         const sheet = digimonSpriteSheets[team.partnerId];
         const sprite = this.add.image(x, y, sheet.key, digimonSpriteFrame('down'))
           .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+          .setScale(fieldDigimonScale[team.partnerId])
           .setDepth(y + 14);
         this.followers.push({ roleId: team.roleId, x, y, sprite });
       }

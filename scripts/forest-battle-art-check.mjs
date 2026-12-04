@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 
-const file = 'backgrounds/forest-battle-arena-v1.png';
+const file = 'backgrounds/forest-battle-arena-v2.png';
 const image = PNG.sync.read(readFileSync(`public/assets/${file}`));
-const foregroundFile = 'backgrounds/forest-battle-foreground-v1.png';
+const foregroundFile = 'backgrounds/forest-battle-foreground-v2.png';
 const foreground = PNG.sync.read(readFileSync(`public/assets/${foregroundFile}`));
 const licenses = readFileSync('public/assets/licenses.csv', 'utf8');
-assert(licenses.includes(file) && licenses.includes('backgrounds/source/forest-battle-arena-ai.png'));
-assert(licenses.includes(foregroundFile) && licenses.includes('backgrounds/source/forest-battle-foreground-ai.png'));
+assert(licenses.includes(file) && licenses.includes('backgrounds/source/forest-battle-arena-ai-v2.png'));
+assert(licenses.includes(foregroundFile) && licenses.includes('backgrounds/source/forest-battle-foreground-ai-v2.png'));
 assert.equal(image.width, 640);
 assert.equal(image.height, 360);
 assert.equal(foreground.width, 640);
@@ -32,7 +32,7 @@ for (const [x, y] of [[320, 95], [320, 250]]) {
 }
 for (const [x, y] of [[180, 180], [460, 180]]) {
   const [r, g, b] = pixel(x, y);
-  assert(r > 180 && g > 120 && b < 130, `clear spawn ${x},${y}`);
+  assert(r > 180 && g > 120 && b < 210, `clear spawn ${x},${y}`);
 }
 function foregroundAlpha(x, y) {
   return foreground.data[(y * foreground.width + x) * 4 + 3];

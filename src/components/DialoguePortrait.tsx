@@ -1,11 +1,14 @@
 import type { ExpressionId } from '../data/dialogues';
 import type { ResolvedLine } from '../domain/dialogue';
+import type { RoleId } from '../domain/dialogue';
+import { childPortraitPath } from '../data/childNpcArt';
 
-export function DialoguePortrait({ speaker, expression = 'neutral' }: {
-  speaker: ResolvedLine['speaker']; expression?: ExpressionId;
+export function DialoguePortrait({ speaker, playerRoleId, expression = 'neutral' }: {
+  speaker: ResolvedLine['speaker']; playerRoleId: RoleId; expression?: ExpressionId;
 }) {
+  const roleId = speaker === 'player' ? playerRoleId : speaker;
   return <span className={`dialogue-portrait dialogue-portrait-${speaker}`}
-    data-portrait-role={speaker} data-expression={expression} aria-label={`${speaker} · ${expression} 임시 초상화`}>
-    <img src={`/assets/portraits/placeholder-${expression}.svg`} alt="" aria-hidden="true" />
+    data-portrait-role={speaker} data-expression={expression} aria-label={`${roleId} · ${expression} 초상화`}>
+    <img src={childPortraitPath(roleId)} alt="" aria-hidden="true" />
   </span>;
 }

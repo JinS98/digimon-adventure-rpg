@@ -8,8 +8,8 @@ it('accepts open arena positions and rejects walls and obstacles', () => {
   expect(isArenaPositionWalkable(5, 180)).toBe(false);
   expect(isArenaPositionWalkable(Number.NaN, 180)).toBe(false);
   expect(sampleArena.obstacles.map((obstacle) => obstacle.id)).toEqual(['north-pillar', 'south-pillar']);
-  expect(sampleArena.background.path).toBe('assets/backgrounds/forest-battle-arena-v1.png');
-  expect(sampleArena.foreground.path).toBe('assets/backgrounds/forest-battle-foreground-v1.png');
+  expect(sampleArena.background.path).toBe('assets/backgrounds/forest-battle-arena-v2.png');
+  expect(sampleArena.foreground.path).toBe('assets/backgrounds/forest-battle-foreground-v2.png');
   expect(isArenaPositionWalkable(sampleArena.playerSpawn.x, sampleArena.playerSpawn.y)).toBe(true);
   expect(isArenaPositionWalkable(sampleArena.enemySpawn.x, sampleArena.enemySpawn.y)).toBe(true);
   expect(sampleArena.companionSpawns.every(({ x, y }) => isArenaPositionWalkable(x, y))).toBe(true);

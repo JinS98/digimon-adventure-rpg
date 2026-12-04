@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PNG } from 'pngjs';
+
+const art = [
+  ['backgrounds/summer-camp-v2.png', 768, 512],
+  ['backgrounds/first-field-v2.png', 960, 640],
+  ['backgrounds/file-island-forest-v2.png', 1536, 1024],
+];
+const licenses = readFileSync('public/assets/licenses.csv', 'utf8');
+for (const [path, width, height] of art) {
+  const image = PNG.sync.read(readFileSync(`public/assets/${path}`));
+  assert.deepEqual([image.width, image.height], [width, height], path);
+  const colors = new Set();
+  for (let y = 0; y < image.height; y += 5) for (let x = 0; x < image.width; x += 5) {
+    const at = (y * image.width + x) * 4;
+    assert.equal(image.data[at + 3], 255, `${path} must be opaque`);
+    colors.add(`${image.data[at]},${image.data[at + 1]},${image.data[at + 2]}`);
+  }
+  assert(colors.size > 1000, `${path} lacks painted detail`);
+  assert(licenses.includes(path), `${path} missing license record`);
+}
+
+const sheetPath = 'sprites/adventure-children-front-v1.png';
+const sheet = PNG.sync.read(readFileSync(`public/assets/${sheetPath}`));
+assert.deepEqual([sheet.width, sheet.height], [384, 64]);
+assert(licenses.includes(sheetPath));
+const agumonPath = 'sprites/agumon-adventure-views-v2.png';
+const agumon = PNG.sync.read(readFileSync(`public/assets/${agumonPath}`));
+assert.deepEqual([agumon.width, agumon.height], [256, 64]);
+assert(licenses.includes(agumonPath));
+for (let frame = 0; frame < 4; frame++) {
+  let pixels = 0;
+  for (let y = 0; y < 64; y++) for (let x = frame * 64; x < (frame + 1) * 64; x++)
+    if (agumon.data[(y * agumon.width + x) * 4 + 3] > 200) pixels++;
+  assert(pixels > 120, `Agumon direction ${frame} empty`);
+}
+const roles = ['courage', 'friendship', 'love', 'knowledge',
+  'purity', 'sincerity', 'hope', 'light'];
+for (const [index, role] of roles.entries()) {
+  let pixels = 0;
+  for (let y = 0; y < 64; y++) for (let x = index * 48; x < (index + 1) * 48; x++)
+    if (sheet.data[(y * sheet.width + x) * 4 + 3] > 200) pixels++;
+  assert(pixels > 120, `${role} sprite empty`);
+  const path = `portraits/adventure-${role}-v1.png`;
+  const portrait = PNG.sync.read(readFileSync(`public/assets/${path}`));
+  assert.deepEqual([portrait.width, portrait.height], [48, 48]);
+  assert(licenses.includes(path));
+  const playerPath = `sprites/adventure-player-${role}-views-v1.png`;
+  const player = PNG.sync.read(readFileSync(`public/assets/${playerPath}`));
+  assert.deepEqual([player.width, player.height], [256, 256]);
+  assert(licenses.includes(playerPath));
+  for (let row = 0; row < 4; row++) {
+    let visible = 0;
+    for (let y = row * 64; y < (row + 1) * 64; y++)
+      for (let x = 0; x < 64; x++)
+        if (player.data[(y * player.width + x) * 4 + 3] > 200) visible++;
+    assert(visible > 120, `${role} direction ${row} empty`);
+  }
+}
+console.log('Opening art: three painted maps, Agumon, eight NPCs, portraits and four-direction players');

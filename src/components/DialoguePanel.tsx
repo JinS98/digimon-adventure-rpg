@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import type { ResolvedLine } from '../domain/dialogue';
 import { DialoguePortrait } from './DialoguePortrait';
 import { dialogueCharacters, visibleDialogueText } from '../domain/dialogueTyping';
+import type { RoleId } from '../domain/dialogue';
 
-export function DialoguePanel({ lines, index, playerName, onNext, onClose }: {
+export function DialoguePanel({ lines, index, playerName, playerRoleId, onNext, onClose }: {
   lines: readonly ResolvedLine[];
   index: number;
   playerName: string;
+  playerRoleId: RoleId;
   onNext: () => void;
   onClose: () => void;
 }) {
@@ -31,7 +33,7 @@ export function DialoguePanel({ lines, index, playerName, onNext, onClose }: {
   if (!line) return null;
   return (
     <section className="dialogue-panel" aria-label="대화" aria-live="polite">
-      <header><DialoguePortrait speaker={line.speaker} expression={line.expression} />
+      <header><DialoguePortrait speaker={line.speaker} playerRoleId={playerRoleId} expression={line.expression} />
         <strong>{line.speaker === 'player' ? playerName : `동료 · ${line.speaker}`}</strong>
         <span>{index + 1}/{lines.length}</span></header>
       <p aria-label={line.text} aria-live="off">{visibleDialogueText(characters, count)}</p>

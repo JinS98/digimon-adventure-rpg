@@ -59,6 +59,7 @@ import { AccessibilitySettingsPanel } from './AccessibilitySettingsPanel';
 import { SettingsPersistenceStatus } from './SettingsPersistenceStatus';
 import { matchesKeyboardKey } from '../domain/keyboardCode';
 import type { FormId } from '../data/forms';
+import { roleTeams } from '../domain/characterResolver';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -552,6 +553,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
           {fieldNotice}</p>}
         {dialogue && <DialoguePanel lines={dialogue.lines} index={dialogue.index}
           playerName={playerProfile.name}
+          playerRoleId={roleTeams.find((team) => team.partnerId === playerProfile.partnerDigimonId)!.roleId}
           onNext={() => {
             if (dialogue.index + 1 < dialogue.lines.length) setDialogue({ ...dialogue, index: dialogue.index + 1 });
             else {

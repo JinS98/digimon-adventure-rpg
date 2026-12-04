@@ -3,10 +3,10 @@ export type PartnerSpriteDirection = typeof partnerSpriteDirections[number];
 
 export const partnerSpriteSheets = {
   agumon: {
-    key: 'partner-agumon-fan', path: 'assets/sprites/agumon-fan-views.png',
+    key: 'partner-agumon-adventure', path: 'assets/sprites/agumon-adventure-views-v2.png',
     frameWidth: 64, frameHeight: 64, footPivot: { x: 32, y: 59 },
     collision: { width: 24, height: 28 },
-    viewCoverage: { down: 'front', up: 'side-placeholder', left: 'mirrored-side', right: 'side' },
+    viewCoverage: { down: 'front', up: 'back', left: 'left-side', right: 'right-side' },
   },
   greymon: {
     key: 'partner-greymon-fan', path: 'assets/sprites/greymon-fan-views.png',

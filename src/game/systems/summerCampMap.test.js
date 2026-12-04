@@ -18,6 +18,9 @@ describe('summer camp map contract', () => {
     expect(layers.get('collision')?.data[11 * map.width + 12]).toBe(0); // player start
     expect(layers.get('collision')?.data[2 * map.width + 12]).toBe(0); // exit
     expect(layers.get('collision')?.data[4 * map.width + 5]).toBe(2); // tent
+    expect(layers.get('collision')?.data[3 * map.width + 2]).toBe(2); // painted left tent edge
+    expect(layers.get('collision')?.data[6 * map.width + 20]).toBe(2); // painted right tent edge
+    expect(layers.get('collision')?.data[5 * map.width + 12]).toBe(0); // central exit trail
     expect(layers.get('monsters')?.objects).toEqual([]);
   });
 

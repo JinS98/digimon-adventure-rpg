@@ -1,7 +1,7 @@
 export const sampleArena = {
   id: 'sample-arena', width: 640, height: 360,
-  background: { key: 'forest-battle-arena', path: 'assets/backgrounds/forest-battle-arena-v1.png' },
-  foreground: { key: 'forest-battle-foreground', path: 'assets/backgrounds/forest-battle-foreground-v1.png' },
+  background: { key: 'forest-battle-arena', path: 'assets/backgrounds/forest-battle-arena-v2.png' },
+  foreground: { key: 'forest-battle-foreground', path: 'assets/backgrounds/forest-battle-foreground-v2.png' },
   walkableBounds: { x: 48, y: 82, width: 544, height: 208 },
   playerSpawn: { x: 180, y: 180 },
   enemySpawn: { x: 460, y: 180 },

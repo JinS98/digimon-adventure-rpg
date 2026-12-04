@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { roleTeams } from '../../domain/characterResolver';
+import { items } from '../../data/items';
 
 const maps = Object.fromEntries(['sample-field', 'sample-grove'].map((id) => [
   id,
@@ -41,6 +42,31 @@ describe('field map integration', () => {
     const broken = { ...maps['sample-field'], layers: maps['sample-field'].layers.filter((layer) => layer.name !== 'collision') };
     expect(broken.layers.some((layer) => layer.name === 'collision')).toBe(false);
     expect(Object.hasOwn(maps, 'unknown-map')).toBe(false);
+  });
+
+  it('aligns the first field pond and fallen log with collision while keeping the route and items reachable', () => {
+    const map = maps['sample-field'];
+    const layers = Object.fromEntries(map.layers.map((layer) => [layer.name, layer]));
+    const blocked = (x, y) => layers.collision.data[y * map.width + x] === 2;
+    expect(blocked(3, 4)).toBe(true); // painted pond
+    expect(blocked(8, 9)).toBe(true); // painted hedge
+    expect(blocked(24, 7)).toBe(true); // painted fallen log
+    expect(blocked(12, 5)).toBe(false); // grove entrance trail
+    const start = [10, 5];
+    const queue = [start];
+    const reached = new Set();
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      if (x <= 0 || y <= 0 || x >= map.width - 1 || y >= map.height - 1 || blocked(x, y)) continue;
+      const index = y * map.width + x;
+      if (reached.has(index)) continue;
+      reached.add(index);
+      queue.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+    }
+    const reachable = ({ x, y }) => reached.has(Math.floor(y / 32) * map.width + Math.floor(x / 32));
+    expect(layers.triggers.objects.every(reachable)).toBe(true);
+    expect(layers.actors.objects.every(reachable)).toBe(true);
+    expect(Object.values(items).every(reachable)).toBe(true);
   });
 
   it('keeps a walkable forest route from the save spawn to companions, encounter, return, and sealed pass', () => {
