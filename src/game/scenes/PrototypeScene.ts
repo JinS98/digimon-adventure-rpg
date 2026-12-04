@@ -21,7 +21,8 @@ import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCo
 import { followFieldTrail, type TrailPoint } from '../systems/fieldTrailFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
-import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
+import { digimonSpriteFrame, digimonSpriteSheets } from '../../data/digimonSprites';
+import { encounters } from '../../data/encounters';
 import { explorerAnimation, explorerIdleFrame, explorerWalkFrames } from '../../data/explorerAnimation';
 import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
 
@@ -47,11 +48,11 @@ export class PrototypeScene extends Phaser.Scene {
     target: { x: number; y: number } | null }> = [];
   private fieldItems: Array<{ id: ItemId; x: number; y: number; sprite: Phaser.GameObjects.Rectangle }> = [];
   private followers: Array<{ roleId: CompanionRoleId; x: number; y: number;
-    sprite: Phaser.GameObjects.Rectangle }> = [];
+    sprite: Phaser.GameObjects.Image }> = [];
   private playerEventTarget: { x: number; y: number } | null = null;
   private cameraCueTimer: Phaser.Time.TimerEvent | null = null;
   private transitionTimer: Phaser.Time.TimerEvent | null = null;
-  private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Image }> = [];
   private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
   private interactionWasDown = false;
@@ -95,9 +96,10 @@ export class PrototypeScene extends Phaser.Scene {
     this.load.svg('camp-tent-temp', 'assets/sprites/camp-tent-temp.svg', { width: 96, height: 64 });
     this.load.spritesheet(explorerAnimation.key, explorerAnimation.path,
       { frameWidth: explorerAnimation.frameWidth, frameHeight: explorerAnimation.frameHeight });
-    const agumon = partnerSpriteSheets.agumon;
-    this.load.spritesheet(agumon.key, agumon.path,
-      { frameWidth: agumon.frameWidth, frameHeight: agumon.frameHeight });
+    for (const sheet of Object.values(digimonSpriteSheets)) {
+      this.load.spritesheet(sheet.key, sheet.path,
+        { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
+    }
   }
 
   create(): void {
@@ -185,8 +187,12 @@ export class PrototypeScene extends Phaser.Scene {
       if (typeof id !== 'string' || typeof minX !== 'number' || typeof maxX !== 'number'
         || typeof speed !== 'number' || minX >= maxX || speed <= 0) return [];
       const y = (object.y ?? 0) + (object.height ?? 0) / 2;
-      const sprite = this.add.rectangle(object.x ?? minX, y, object.width ?? 20, object.height ?? 20, 0xc17864)
-        .setDepth(y + (object.height ?? 0) / 2);
+      const enemyId = encounters[id as keyof typeof encounters]?.enemyId;
+      if (!enemyId) return [];
+      const sheet = digimonSpriteSheets[enemyId];
+      const sprite = this.add.image(object.x ?? minX, y, sheet.key, digimonSpriteFrame('right'))
+        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+        .setDepth(y + 14);
       return [{ id, y, patrol: { x: object.x ?? minX, minX, maxX, speed, direction: 1 as const }, sprite }];
     });
     for (const object of foreground.objects) {
@@ -235,17 +241,15 @@ export class PrototypeScene extends Phaser.Scene {
     this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 2, 18, 5, 0x12291f, 0.55)
       .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
-    if (this.getPartnerId() === 'agumon') {
-      const sheet = partnerSpriteSheets.agumon;
-      const x = this.actor.x;
-      const y = this.actor.y - 38;
-      const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
-      const sprite = this.add.image(x, y, sheet.key, partnerSpriteFrame('down'))
-        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
-        .setDepth(y + 14);
-      this.partnerFollower = { x, y, sprite, shadow };
-      this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
-    }
+    const sheet = digimonSpriteSheets[this.getPartnerId()];
+    const x = this.actor.x;
+    const y = this.actor.y - 38;
+    const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
+    const sprite = this.add.image(x, y, sheet.key, digimonSpriteFrame('down'))
+      .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+      .setDepth(y + 14);
+    this.partnerFollower = { x, y, sprite, shadow };
+    this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -312,22 +316,29 @@ export class PrototypeScene extends Phaser.Scene {
       if (dx || dy) {
         const direction = Math.abs(dx) > Math.abs(dy)
           ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up';
-        partner.sprite.setFrame(partnerSpriteFrame(direction));
+        partner.sprite.setFrame(digimonSpriteFrame(direction));
       }
     }
     let leader: { x: number; y: number } = partner ?? actor;
     for (const follower of this.followers) {
+      const oldX = follower.x;
+      const oldY = follower.y;
       advanceFieldCompanion(follower, leader, delta, (x, y) => this.canOccupy(x, y)
-        && hasCompanionClearance(x, y, [actor, ...(partner ? [partner] : []), ...this.npcs,
-          ...this.followers.filter((other) => other !== follower)]));
+        && hasCompanionClearance(x, y, [actor, ...(partner ? [partner] : []),
+          ...this.followers.filter((other) => other !== follower)]), 160, 50);
       follower.sprite.x = follower.x;
       follower.sprite.y = follower.y;
-      follower.sprite.setDepth(follower.y + 8);
+      follower.sprite.setDepth(follower.y + 14);
+      const dx = follower.x - oldX;
+      const dy = follower.y - oldY;
+      if (dx || dy) follower.sprite.setFrame(digimonSpriteFrame(Math.abs(dx) > Math.abs(dy)
+        ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'));
       leader = follower;
     }
     for (const monster of this.monsters) {
       updateMonsterPatrol(monster.patrol, delta);
       monster.sprite.x = monster.patrol.x;
+      monster.sprite.setFrame(digimonSpriteFrame(monster.patrol.direction > 0 ? 'right' : 'left'));
     }
     const encounterId = findEncounter(actor,
       this.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
@@ -406,7 +417,10 @@ export class PrototypeScene extends Phaser.Scene {
         if (this.followers.some((entry) => entry.roleId === team.roleId) || !this.actor) continue;
         const x = this.actor.x - 32 - this.followers.length * 30;
         const y = this.actor.y;
-        const sprite = this.add.rectangle(x, y, 12, 12, 0x8bd5e1).setDepth(y + 8);
+        const sheet = digimonSpriteSheets[team.partnerId];
+        const sprite = this.add.image(x, y, sheet.key, digimonSpriteFrame('down'))
+          .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+          .setDepth(y + 14);
         this.followers.push({ roleId: team.roleId, x, y, sprite });
       }
       return;

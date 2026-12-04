@@ -38,6 +38,7 @@ import { companionStatsForStory } from '../../domain/companionGrowth';
 import { companionFormId } from '../../domain/companionEvolution';
 import { companionAffinityBonus } from '../../domain/companionAffinity';
 import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
+import { digimonSpriteFrame, digimonSpriteSheets, type DigimonSpriteId } from '../../data/digimonSprites';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -54,8 +55,10 @@ export class BattleScene extends Phaser.Scene {
   private visibleForm: 'agumon' | 'greymon' = 'agumon';
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
+  private enemyVisual: Phaser.GameObjects.Image | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
-    sprite: Phaser.GameObjects.Rectangle; targetId: string | null; cooldownMs: number;
+    sprite: Phaser.GameObjects.Rectangle; visual: Phaser.GameObjects.Image;
+    targetId: string | null; cooldownMs: number;
     dodgeCooldownMs: number; health: Health; hitWindow: HitWindow;
     level: number; attackBonus: number; formId: string; affinity: number }> = [];
   private focusTargetId: string | null = null;
@@ -107,7 +110,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   preload(): void {
-    for (const sheet of Object.values(partnerSpriteSheets)) {
+    for (const sheet of Object.values(digimonSpriteSheets)) {
       this.load.spritesheet(sheet.key, sheet.path,
         { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
     }
@@ -130,18 +133,14 @@ export class BattleScene extends Phaser.Scene {
     }
     this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
     this.visibleForm = 'agumon';
-    if (this.context.playerPartnerId === 'agumon') {
-      this.player.setVisible(false);
-      const sheet = partnerSpriteSheets.agumon;
-      this.playerShadow = this.add.ellipse(180, 194, 30, 7, 0x101d1c, 0.5).setDepth(1);
-      this.playerVisual = this.add.sprite(180, 194, sheet.key, partnerSpriteFrame('right'))
-        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
-        .setDepth(2);
-    } else {
-      this.playerVisual = null;
-      this.playerShadow = null;
-    }
+    this.player.setVisible(false);
+    const playerSheet = digimonSpriteSheets[this.context.playerPartnerId];
+    this.playerShadow = this.add.ellipse(180, 194, 30, 7, 0x101d1c, 0.5).setDepth(1);
+    this.playerVisual = this.add.sprite(180, 194, playerSheet.key, digimonSpriteFrame('right'))
+      .setOrigin(playerSheet.footPivot.x / playerSheet.frameWidth,
+        playerSheet.footPivot.y / playerSheet.frameHeight).setDepth(2);
     this.enemy = this.add.rectangle(460, 180, 24, 28, 0xc17864);
+    this.enemy.setVisible(false);
     this.warningVisual = this.add.ellipse(460, 180, 100, 100, 0xf06c53, 0.2).setVisible(false);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
     this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
@@ -149,6 +148,10 @@ export class BattleScene extends Phaser.Scene {
     this.hitCount = 0;
     const enemyId = this.context.enemyIds[0];
     if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
+    const enemySheet = digimonSpriteSheets[enemyId as 'roamer' | 'guardian'];
+    this.enemyVisual = this.add.image(460, 194, enemySheet.key, digimonSpriteFrame('left'))
+      .setOrigin(enemySheet.footPivot.x / enemySheet.frameWidth,
+        enemySheet.footPivot.y / enemySheet.frameHeight).setDepth(2);
     const enemyData = combatants[enemyId as 'roamer' | 'guardian'];
     const maxHp = Math.round(enemyData.baseHp * difficultyProfiles[this.context.difficulty].enemyHp);
     this.enemyHealth = { current: maxHp, max: maxHp };
@@ -174,12 +177,17 @@ export class BattleScene extends Phaser.Scene {
     this.playerHealthText = this.add.text(16, 74, 'PLAYER HP 100/100', { fontSize: '12px', color: '#ffffff' });
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
+      const sheet = digimonSpriteSheets[team.partnerId];
+      const sprite = this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1).setVisible(false);
+      const visual = this.add.image(sprite.x, sprite.y + 7, sheet.key, digimonSpriteFrame('right'))
+        .setOrigin(sheet.footPivot.x / sheet.frameWidth,
+          sheet.footPivot.y / sheet.frameHeight).setDepth(2);
       return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
         health: { current: team.maxHp, max: team.maxHp }, hitWindow: { invulnerableMs: 0 },
         level: 1, attackBonus: 0,
         formId: team.partnerId,
         affinity: 0,
-        sprite: this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1) };
+        sprite, visual };
     });
     this.focusTargetId = null;
     this.companionOrder = 'auto';
@@ -201,6 +209,10 @@ export class BattleScene extends Phaser.Scene {
         for (const companion of this.companions) {
           companion.formId = companionFormId(companion.roleId, command.unlocked);
           companion.sprite.setFillStyle(companion.formId === 'garurumon' ? 0x6e9ded : 0x8bd5e1);
+          const sheet = digimonSpriteSheets[companion.formId as DigimonSpriteId];
+          companion.visual.setTexture(sheet.key, digimonSpriteFrame('right'))
+            .setOrigin(sheet.footPivot.x / sheet.frameWidth,
+              sheet.footPivot.y / sheet.frameHeight);
         }
         this.emitCompanionHealth();
         return;
@@ -238,7 +250,8 @@ export class BattleScene extends Phaser.Scene {
         this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
         this.skillTiming = { cooldowns: new Map(), casting: null };
         this.player?.setFillStyle(command.formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
-        if (this.playerVisual && (command.formId === 'agumon' || command.formId === 'greymon')) {
+        if (this.context?.playerPartnerId === 'agumon' && this.playerVisual
+          && (command.formId === 'agumon' || command.formId === 'greymon')) {
           const sheet = partnerSpriteSheets[command.formId];
           this.playerVisual.setTexture(sheet.key, partnerSpriteFrame('right'))
             .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight);
@@ -341,6 +354,12 @@ export class BattleScene extends Phaser.Scene {
         }
       }
     }
+    if (this.enemy && this.enemyVisual) {
+      this.enemyVisual.setPosition(this.enemy.x, this.enemy.y + 14)
+        .setFrame(digimonSpriteFrame(this.enemy.x < this.player.x ? 'right' : 'left'));
+      this.enemyVisual.setTint(this.enemyHitWindow.invulnerableMs > 0 ? 0xffcf74
+        : this.enemyTelegraph.warningMs > 0 ? 0xff7373 : 0xffffff);
+    }
     for (const companion of this.companions) {
       if (!isCompanionCombatReady(companion.health)) continue;
       const state = { x: companion.sprite.x, y: companion.sprite.y,
@@ -375,13 +394,17 @@ export class BattleScene extends Phaser.Scene {
         if (!isCompanionCombatReady(companionHit.health)) {
           companionHit.targetId = null;
           companionHit.sprite.setFillStyle(0x626b73);
+          companionHit.visual.setAlpha(0.35);
         }
         this.emitCompanionHealth();
       }
       if (hit || companionHit || expired) projectile.sprite.destroy();
       return !hit && !companionHit && !expired;
     });
-    if (this.outcome) return;
+    if (this.outcome) {
+      this.syncCompanionVisuals();
+      return;
+    }
     const pointer = this.input.activePointer;
     const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
     if (direction && this.aimMarker) {
@@ -393,7 +416,7 @@ export class BattleScene extends Phaser.Scene {
       const facing = Math.abs(this.aimDirection.x) >= Math.abs(this.aimDirection.y)
         ? this.aimDirection.x < 0 ? 'left' : 'right'
         : this.aimDirection.y < 0 ? 'up' : 'down';
-      this.playerVisual.setFrame(partnerSpriteFrame(facing));
+      this.playerVisual.setFrame(digimonSpriteFrame(facing));
     }
     const attackDown = pointer.leftButtonDown();
     if (attackDown && !this.attackWasDown && this.enemy
@@ -495,6 +518,18 @@ export class BattleScene extends Phaser.Scene {
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
     });
+    this.syncCompanionVisuals();
+  }
+
+  private syncCompanionVisuals(): void {
+    for (const companion of this.companions) {
+      const dx = companion.sprite.x - companion.visual.x;
+      const dy = companion.sprite.y + 7 - companion.visual.y;
+      companion.visual.setPosition(companion.sprite.x, companion.sprite.y + 7);
+      if (Math.abs(dx) + Math.abs(dy) > 0.5) companion.visual.setFrame(digimonSpriteFrame(
+        Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'));
+      companion.visual.setTint(companion.hitWindow.invulnerableMs > 0 ? 0xffcf74 : 0xffffff);
+    }
   }
 
   private emitCompanionHealth(): void {
@@ -580,6 +615,7 @@ export class BattleScene extends Phaser.Scene {
     this.playerShadow = null;
     this.aimMarker = null;
     this.enemy = null;
+    this.enemyVisual = null;
     this.companions = [];
     this.focusTargetId = null;
     this.companionOrder = 'auto';

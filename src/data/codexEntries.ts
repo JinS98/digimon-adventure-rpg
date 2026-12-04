@@ -7,8 +7,8 @@ export const codexEntries: ReadonlyArray<{ id: CodexId; label: string; kind: 'pa
     kind: 'partner' as const })),
   { id: 'greymon', label: '그레이몬', kind: 'evolution' },
   { id: 'garurumon', label: '가루루몬', kind: 'evolution' },
-  { id: 'roamer', label: '필드 순찰 개체', kind: 'enemy' },
-  { id: 'guardian', label: '숲 수호 개체', kind: 'enemy' },
+  { id: 'roamer', label: '가즈몬', kind: 'enemy' },
+  { id: 'guardian', label: '쿠가몬', kind: 'enemy' },
 ];
 
 export function isCodexId(value: string): value is CodexId {

@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03 검증 완료, Day 04~06은 그래픽·숲·캐릭터 자산 문제로 부분 완료. Day 07은 인간 주인공의 4방향 대기·걷기 3자세를 숲에 적용해 검수했지만 디지몬 걷기와 공격·피격·회피 프레임이 없어 **부분 완료**다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03 검증 완료, Day 04~07은 그래픽·숲·동작 자산 문제로 부분 완료. Day 08은 일반 적·동료·쿠가몬의 정지 팬 픽셀을 실제 장면에 연결했지만 전용 방향/공격/피격 자세가 없어 **부분 완료**다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 08 — 부분 완료 / 일반 적·동료·쿠가몬 이미지 연결 (2026-12-04)
+
+- 변경 파일: `public/assets/sprites/source/day08/` 원본 PNG 17개와 `*-fan-views.png` 시트 10개, `public/assets/licenses.csv`, `scripts/generate-day08-sprites.mjs`, `scripts/day08-art-check.mjs`, `scripts/refinement-day08-screen.mjs`, `src/data/digimonSprites.ts`, `src/data/codexEntries.ts`, `src/game/scenes/PrototypeScene.ts`, `BattleScene.ts`, `src/game/systems/fieldCompanionFollow.ts`, Scene 회귀 테스트, `package.json`, `docs/refinement/day-08.md`와 화면 캡처 4장.
+- 구현: ID별 64×64 성장기/일반 적과 160×160 쿠가몬·가루루몬 시트를 만들고 필드 파트너·합류 동료·가즈몬과 전투 플레이어·동료·가즈몬/쿠가몬의 사각형 표시를 교체했다. 보이지 않는 전투 판정 사각형과 기존 AI·저장 계약은 유지했다. NPC에 동료가 막히는 숲 추적 오류를 화면에서 발견해 이동 간격과 NPC 거리 판정을 수정했다.
+- 검증: `npm run test` 97파일 200/200, `npm run build`, `npm run art:day08-check`, `node scripts/refinement-day08-screen.mjs` 통과. Chrome에서 실제 합류·숲 이동·일반전, 별도 장면의 쿠가몬 크기와 가독성을 확인했고 페이지 예외 0건이다. 숲 검수 캡처는 반드시 `sample-grove` 화면으로 남겼다. 초기 테스트 11개와 후속 간격 테스트 1개 실패는 모형·기대를 변경된 표시 계약에 맞춰 수정했다.
+- 미완료: 원본 팬 픽셀이 정지 자세라 네 방향·공격·피격 전용 프레임이 충분하지 않다. 색조 예고/피격의 실제 순간과 8개 선택 경로 전체의 브라우저 조작은 미검증이다. 보스는 Day 15 조우 전이라 전투 장면 미리보기만 검수했다. 캠프·기본 필드·전투장과 인간 NPC는 이전 임시 그래픽이며 원작 캐릭터 권리는 별도다. 다음 작업은 Refinement Day 09이지만 사용자 확인 전 착수하지 않는다.
 
 ## Refinement Day 07 — 부분 완료 / 인간 필드 걷기와 방향 전환 (2026-12-03)
 

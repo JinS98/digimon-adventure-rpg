@@ -32,7 +32,8 @@ vi.mock('phaser', () => {
     actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number; anims: { play: (key: string) => void; stop: () => void }; setFrame: (frame: number) => void; setDepth: (depth: number) => void }> = [];
     rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }> = [];
     images: Array<{ x: number; y: number; key: string; frame: number; originY: number;
-      depth: number; setPosition: (x: number, y: number) => object }> = [];
+      depth: number; alpha: number; tint: number; destroy: ReturnType<typeof vi.fn>;
+      setPosition: (x: number, y: number) => object }> = [];
     texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     tweenConfigs: Array<{ onComplete?: () => void }> = [];
@@ -94,11 +95,15 @@ vi.mock('phaser', () => {
         return rectangle;
       },
       image: (x: number, y: number, key: string, frame = 0) => {
-        const image = { x, y, key, frame, originY: 0.5, depth: 0,
+        const image = { x, y, key, frame, originY: 0.5, depth: 0, alpha: 1, tint: 0xffffff,
+          destroy: vi.fn(),
           setDepth: (depth: number) => { image.depth = depth; return image; },
           setOrigin: (_originX: number, originY: number) => { image.originY = originY; return image; },
           setPosition: (nextX: number, nextY: number) => { image.x = nextX; image.y = nextY; return image; },
-          setFrame: (nextFrame: number) => { image.frame = nextFrame; return image; } };
+          setFrame: (nextFrame: number) => { image.frame = nextFrame; return image; },
+          setTexture: (nextKey: string, nextFrame: number) => { image.key = nextKey; image.frame = nextFrame; return image; },
+          setAlpha: (alpha: number) => { image.alpha = alpha; return image; },
+          setTint: (tint: number) => { image.tint = tint; return image; } };
         this.images.push(image);
         return image;
       },
@@ -167,6 +172,8 @@ import { createFieldSnapshot } from '../../domain/fieldSnapshot';
 
 type TestSceneView = {
   actors: Array<{ x: number; y: number; depth: number; frame: number; played: string[]; stopped: number }>;
+  images: Array<{ x: number; y: number; key: string; frame: number; originY: number;
+    depth: number; alpha: number; tint: number; destroy: ReturnType<typeof vi.fn> }>;
   rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>;
   texts: Array<{ setText: ReturnType<typeof vi.fn> }>;
   ellipses: Array<{ x: number; y: number; depth: number; visible: boolean }>;
@@ -732,16 +739,73 @@ it('creates one field follower for a joined NPC team and removes it on leave', (
   scene.create();
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: ['courage', 'friendship'] });
-  const follower = view.rectangles.find((sprite) => sprite.x === 288 && sprite.y === 180)!;
+  const follower = view.images.find((sprite) => sprite.x === 288 && sprite.y === 180)!;
   expect(follower).toBeDefined();
+  expect(follower.key).toBe('digimon-gabumon-fan');
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: ['friendship'] });
   expect(follower.destroy).not.toHaveBeenCalled();
+  view.actors[0].x = 420;
   scene.update(0, 50);
   expect(follower.x).toBeGreaterThan(288);
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: [] });
   expect(follower.destroy).toHaveBeenCalledOnce();
+  view.events.emit('shutdown');
+});
+
+it('keeps a joined partner following through stationary NPCs', () => {
+  const bridge = new GameBridge();
+  const scene = new PrototypeScene(bridge, createDefaultBindings());
+  const view = scene as unknown as TestSceneView;
+  const existing = view.make.tilemap;
+  view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'actors' ? [
+    { x: 326, y: 164, width: 20, height: 24,
+      properties: [{ name: 'roleId', value: 'friendship' }] },
+    { x: 530, y: 164, width: 20, height: 24,
+      properties: [{ name: 'roleId', value: 'love' }] },
+  ] : [] }) });
+  scene.create();
+  bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+    joinedRoleIds: ['friendship'] });
+  view.actors[0].x = 686;
+  for (let frame = 0; frame < 180; frame++) scene.update(0, 16);
+  expect(view.images.find((image) => image.key === 'digimon-gabumon-fan')?.x).toBeGreaterThan(590);
+  view.events.emit('shutdown');
+});
+
+it('uses the selected partner and mapped enemy art without exposing collision rectangles', () => {
+  const bridge = new GameBridge();
+  const scene = new PrototypeScene(bridge, createDefaultBindings(), () => 'normal', () => 'piyomon');
+  const view = scene as unknown as TestSceneView;
+  const existing = view.make.tilemap;
+  view.make.tilemap = () => ({ ...existing(), getObjectLayer: (name?: string) => ({ objects: name === 'monsters' ? [
+    { x: 500, y: 200, width: 20, height: 20, properties: [
+      { name: 'monsterId', value: 'roamer-001' }, { name: 'minX', value: 490 },
+      { name: 'maxX', value: 510 }, { name: 'speed', value: 20 },
+    ] },
+  ] : [] }) });
+  scene.preload();
+  scene.create();
+  expect(view.load.spritesheet).toHaveBeenCalledWith('digimon-guardian-fan',
+    'assets/sprites/guardian-fan-views.png', { frameWidth: 160, frameHeight: 160 });
+  expect(view.images.some((image) => image.key === 'digimon-piyomon-fan')).toBe(true);
+  expect(view.images.some((image) => image.key === 'digimon-roamer-fan')).toBe(true);
+  expect(view.rectangles.some((rectangle) => rectangle.x === 500 && rectangle.y === 210)).toBe(false);
+  view.events.emit('shutdown');
+});
+
+it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-grove', { x: 700, y: 430 }, 'right', new Map(), new Map());
+  scene.init(createBattleContext('boss-001', 'normal', field, 'piyomon', new Set(['friendship'])));
+  scene.create();
+  const view = scene as unknown as TestSceneView;
+  expect(view.actors.at(-1)).toMatchObject({ key: 'digimon-piyomon-fan' });
+  expect(view.images.some((image) => image.key === 'digimon-guardian-fan')).toBe(true);
+  expect(view.images.some((image) => image.key === 'digimon-gabumon-fan')).toBe(true);
+  expect(view.rectangles[3]).toMatchObject({ visible: false });
+  expect(view.rectangles[4]).toMatchObject({ visible: false });
   view.events.emit('shutdown');
 });
 
@@ -757,6 +821,8 @@ it('creates battle party sprites from the validated two-companion context', () =
   const view = scene as unknown as TestSceneView;
   expect(view.rectangles.filter((sprite) => sprite.x === 150 && [230, 262].includes(sprite.y)))
     .toHaveLength(2);
+  expect(view.images.filter((sprite) => ['digimon-gabumon-fan', 'digimon-piyomon-fan']
+    .includes(sprite.key))).toHaveLength(2);
   bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
     flags: ['first-contact-complete'] });
   expect(onEvent).toHaveBeenCalledWith({ type: 'companion-health', sceneId: BATTLE_SCENE_ID,
