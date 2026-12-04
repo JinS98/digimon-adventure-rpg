@@ -27,7 +27,7 @@ import { encounters } from '../../data/encounters';
 import { explorerAnimation, explorerIdleFrame, explorerWalkFrames } from '../../data/explorerAnimation';
 import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
 import { fieldBackgrounds } from '../../data/fieldBackgrounds';
-import { childNpcArt } from '../../data/childNpcArt';
+import { childNpcArt, childNpcSprite } from '../../data/childNpcArt';
 import { playerRoleSprite } from '../../data/playerRoleArt';
 import type { RoleId } from '../../domain/dialogue';
 import { advanceFieldWalk, type FieldWalkState } from '../systems/fieldWalkCycle';
@@ -51,7 +51,7 @@ export class PrototypeScene extends Phaser.Scene {
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private landmarks: Array<{ id: FieldLandmarkId; x: number; y: number }> = [];
   private npcs: Array<{ roleId: string; x: number; y: number;
-    sprite: Phaser.GameObjects.Sprite;
+    sprite: Phaser.GameObjects.Sprite; walk: FieldWalkState;
     target: { x: number; y: number } | null }> = [];
   private fieldItems: Array<{ id: ItemId; x: number; y: number; sprite: Phaser.GameObjects.Rectangle }> = [];
   private followers: Array<{ roleId: CompanionRoleId; x: number; y: number;
@@ -103,8 +103,11 @@ export class PrototypeScene extends Phaser.Scene {
       this.load.image(background.key, background.path);
     this.load.spritesheet('environment-objects', 'assets/tiles/environment-objects-32.png',
       { frameWidth: 32, frameHeight: 32 });
-    this.load.spritesheet(childNpcArt.key, childNpcArt.path,
-      { frameWidth: childNpcArt.frameWidth, frameHeight: childNpcArt.frameHeight });
+    for (const team of roleTeams) {
+      const sprite = childNpcSprite(team.roleId);
+      this.load.spritesheet(sprite.key, sprite.path,
+        { frameWidth: childNpcArt.frameWidth, frameHeight: childNpcArt.frameHeight });
+    }
     for (const team of roleTeams) {
       const sprite = playerRoleSprite(team.roleId);
       this.load.spritesheet(sprite.key, sprite.path,
@@ -176,14 +179,13 @@ export class PrototypeScene extends Phaser.Scene {
     this.npcs = actors.objects.flatMap((object) => {
       const roleId = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'roleId')?.value;
       if (typeof roleId !== 'string' || !activeRoles.has(roleId)
-        || !Object.hasOwn(childNpcArt.frames, roleId)) return [];
+        || !roleTeams.some((team) => team.roleId === roleId)) return [];
       const x = (object.x ?? 0) + (object.width ?? 0) / 2;
       const y = (object.y ?? 0) + (object.height ?? 0);
-      const sprite = this.add.sprite(x, y, childNpcArt.key,
-        childNpcArt.frames[roleId as keyof typeof childNpcArt.frames])
+      const sprite = this.add.sprite(x, y, childNpcSprite(roleId as RoleId).key, explorerIdleFrame('down'))
         .setOrigin(childNpcArt.footPivot.x / childNpcArt.frameWidth,
           childNpcArt.footPivot.y / childNpcArt.frameHeight).setDepth(y);
-      return [{ roleId, x, y, sprite, target: null }];
+      return [{ roleId, x, y, sprite, walk: { direction: 'down' as const, elapsedMs: 0 }, target: null }];
     });
     this.fieldItems = (Object.values(items) as Array<typeof items[ItemId]>)
       .filter((item) => item.mapId === this.mapId && !this.hasItem(item.id))
@@ -318,12 +320,18 @@ export class PrototypeScene extends Phaser.Scene {
     }
     for (const npc of this.npcs) {
       if (!npc.target) continue;
+      const oldX = npc.x;
+      const oldY = npc.y;
       const result = advanceStoryActorMovement(npc, npc.target, delta,
         (x, y) => this.canOccupy(x, y));
       npc.sprite.x = npc.x;
       npc.sprite.y = npc.y;
       npc.sprite.setDepth(npc.y);
-      if (result !== 'moving') npc.target = null;
+      npc.sprite.setFrame(advanceFieldWalk(npc.walk, npc.x - oldX, npc.y - oldY, delta));
+      if (result !== 'moving') {
+        npc.target = null;
+        npc.sprite.setFrame(advanceFieldWalk(npc.walk, 0, 0, delta));
+      }
     }
     const partner = this.partnerFollower;
     if (partner) {

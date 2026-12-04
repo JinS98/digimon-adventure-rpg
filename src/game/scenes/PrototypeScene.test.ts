@@ -475,6 +475,9 @@ describe('PrototypeScene lifecycle', () => {
     interact.isDown = false;
     scene.update(0, 50);
     expect(npcSprite.x).toBeGreaterThan(330);
+    expect((npcSprite as unknown as { key: string }).key).toBe('adventure-npc-friendship');
+    expect(npcSprite.frame).toBeGreaterThanOrEqual(13);
+    expect(npcSprite.frame).toBeLessThanOrEqual(15);
     bridge.sendCommand({ type: 'focus-story-actor', sceneId: PROTOTYPE_SCENE_ID,
       actorRoleId: 'friendship', actor: 'npc', durationMs: 650, holdMs: 450 });
     expect(view.cameras.main.stopFollow).toHaveBeenCalled();
@@ -530,7 +533,7 @@ describe('PrototypeScene lifecycle', () => {
       { x: 400, y: 185, width: 20, height: 24, type: 'npc', properties: [{ name: 'roleId', value: 'friendship' }] },
     ] : [] }) });
     scene.create();
-    expect(view.actors.some((actor) => actor.x === 310 && (actor as { key?: string }).key === 'adventure-children-front')).toBe(true);
+    expect(view.actors.some((actor) => actor.x === 310 && (actor as { key?: string }).key === 'adventure-npc-courage')).toBe(true);
     expect(view.actors.some((actor) => actor.x === 410)).toBe(false);
     bridge.sendCommand({ type: 'move-story-actor', sceneId: PROTOTYPE_SCENE_ID,
       actorRoleId: 'friendship', actor: 'npc', x: 450, y: 209 });

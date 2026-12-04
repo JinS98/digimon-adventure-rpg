@@ -9,6 +9,6 @@ export function DialoguePortrait({ speaker, playerRoleId, expression = 'neutral'
   const roleId = speaker === 'player' ? playerRoleId : speaker;
   return <span className={`dialogue-portrait dialogue-portrait-${speaker}`}
     data-portrait-role={speaker} data-expression={expression} aria-label={`${roleId} · ${expression} 초상화`}>
-    <img src={childPortraitPath(roleId)} alt="" aria-hidden="true" />
+    <img src={childPortraitPath(roleId, expression)} alt="" aria-hidden="true" />
   </span>;
 }

@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~12의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~13의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 13 — 동료 아이 NPC 방향·표정 완료 (2026-12-05)
+
+- 변경 파일: `src/data/childNpcArt.ts`, `src/components/DialoguePortrait.tsx`, `src/game/scenes/PrototypeScene.ts`와 테스트, `scripts/generate-child-npc-views-and-portraits.mjs`, `scripts/opening-art-check.mjs`, `scripts/refinement-day13-screen.mjs`, 역할별 NPC 시트 8개·표정 원본 2개·초상화 16개, `public/assets/licenses.csv`, `docs/refinement/day-13.md`, 화면 캡처 4장.
+- 구현: 캠프·숲 NPC가 각 역할 전용 48×64 네 방향 대기·이동 시트를 쓰고, 스토리 이동 시 걸음 방향·보폭과 정지 자세를 갱신한다. 대화의 중립·호기심·기쁨 표정이 실제 역할별 이미지로 전환된다. 아구몬·파피몬 역할 대체와 장면 재진입 NPC 수를 확인했다. 저장 버전은 그대로다.
+- 검증: `npm run test` 103파일 215/215, `npm run build`, `npm run art:opening-check`, `node scripts/refinement-day13-screen.mjs` 통과. Chrome에서 네 방향 보폭·대기, 아구몬 캠프 대화, 파피몬 역할 필터, 장면 재진입, 24개 초상화 로딩을 확인했고 예외 0건이었다. 첫 검사에서 테스트 예상 키·타입 오류가 나서 수정 후 재실행했다. [결과·캡처·사용자 직접 테스트 체크리스트](refinement/day-13.md#2026-12-05-완료-검수--역할별-이동대화-표정).
+- 남은 문제: 움직임 프레임은 기존 플레이어 시트의 작은 변형을 이용한 시안이다. 기쁨 표정의 실제 이야기 조건 도달, 전용 공격·피격·회피 프레임, 원작 캐릭터 권리 검토는 남는다. 빌드 청크 크기 경고가 유지된다. 다음 작업은 Refinement Day 14.
 
 ## 필드·전투 조작 품질 교정 / Refinement Day 13 관련 진행 (2026-12-05)
 

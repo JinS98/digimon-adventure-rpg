@@ -1,15 +1,18 @@
 import type { RoleId } from '../domain/dialogue';
+import type { ExpressionId } from './dialogues';
 
 export const childNpcArt = {
-  key: 'adventure-children-front',
-  path: 'assets/sprites/adventure-children-front-v1.png',
   frameWidth: 48,
   frameHeight: 64,
-  footPivot: { x: 24, y: 60 },
-  frames: { courage: 0, friendship: 1, love: 2, knowledge: 3,
-    purity: 4, sincerity: 5, hope: 6, light: 7 } satisfies Record<RoleId, number>,
+  footPivot: { x: 24, y: 58 },
 } as const;
 
-export function childPortraitPath(roleId: RoleId): string {
-  return `/assets/portraits/adventure-${roleId}-v1.png`;
+export function childNpcSprite(roleId: RoleId): { key: string; path: string } {
+  return { key: `adventure-npc-${roleId}`,
+    path: `assets/sprites/adventure-npc-${roleId}-views-v1.png` };
+}
+
+export function childPortraitPath(roleId: RoleId, expression: ExpressionId = 'neutral'): string {
+  const suffix = expression === 'neutral' ? '' : `-${expression}`;
+  return `/assets/portraits/adventure-${roleId}${suffix}-v1.png`;
 }

@@ -60,6 +60,20 @@ for (const [index, role] of roles.entries()) {
   const portrait = PNG.sync.read(readFileSync(`public/assets/${path}`));
   assert.deepEqual([portrait.width, portrait.height], [48, 48]);
   assert(licenses.includes(path));
+  for (const expression of ['curious', 'cheerful']) {
+    const expressionPath = `portraits/adventure-${role}-${expression}-v1.png`;
+    const variant = PNG.sync.read(readFileSync(`public/assets/${expressionPath}`));
+    assert.deepEqual([variant.width, variant.height], [48, 48]);
+    assert(licenses.includes(expressionPath));
+    let changed = 0;
+    let visible = 0;
+    for (let pixel = 0; pixel < variant.data.length; pixel += 4) {
+      if (variant.data[pixel + 3] > 200) visible++;
+      if (variant.data.subarray(pixel, pixel + 4).some((value, offset) =>
+        value !== portrait.data[pixel + offset])) changed++;
+    }
+    assert(visible > 200 && changed > 150, `${role} ${expression} portrait absent or unchanged`);
+  }
   const playerPath = `sprites/adventure-player-${role}-views-v1.png`;
   const player = PNG.sync.read(readFileSync(`public/assets/${playerPath}`));
   assert.deepEqual([player.width, player.height], [256, 256]);
@@ -71,5 +85,18 @@ for (const [index, role] of roles.entries()) {
         if (player.data[(y * player.width + x) * 4 + 3] > 200) visible++;
     assert(visible > 120, `${role} direction ${row} empty`);
   }
+  const npcPath = `sprites/adventure-npc-${role}-views-v1.png`;
+  const npc = PNG.sync.read(readFileSync(`public/assets/${npcPath}`));
+  assert.deepEqual([npc.width, npc.height], [192, 256]);
+  assert(licenses.includes(npcPath));
+  for (let row = 0; row < 4; row++) for (let frame = 0; frame < 4; frame++) {
+    let visible = 0;
+    for (let y = row * 64; y < row * 64 + 64; y++)
+      for (let x = frame * 48; x < frame * 48 + 48; x++)
+        if (npc.data[(y * npc.width + x) * 4 + 3] > 200) visible++;
+    assert(visible > 120, `${role} NPC row ${row} frame ${frame} empty`);
+  }
 }
-console.log('Opening art: three painted maps, Agumon, eight NPCs, portraits, role players and field walk sheets');
+for (const expression of ['curious', 'cheerful'])
+  assert(licenses.includes(`sprites/source/adventure-children-${expression}-ai.png`));
+console.log('Opening art: three painted maps, Agumon, eight four-way NPCs, 24 portraits, role players and field walk sheets');
