@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03 검증 완료, Day 04~07은 그래픽·숲·동작 자산 문제로 부분 완료. Day 08은 일반 적·동료·쿠가몬의 정지 팬 픽셀을 실제 장면에 연결했지만 전용 방향/공격/피격 자세가 없어 **부분 완료**다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09의 전용 숲 전투장 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 09 — 완료 / 전용 숲 전투장 (2026-12-04)
+
+- 변경 파일: `public/assets/backgrounds/source/forest-battle-*-ai.png` 원본 두 장과 `forest-battle-*-v1.png` 640×360 배경·전경 두 장, `scripts/generate-forest-battle-arena.mjs`, `scripts/forest-battle-art-check.mjs`, `scripts/refinement-day09-screen.mjs`, `src/domain/arena.ts`와 테스트, `src/game/scenes/BattleScene.ts`와 Scene 테스트, `public/assets/licenses.csv`, `package.json`, `docs/refinement/day-09.md`, 실제 화면 캡처 10장.
+- 구현: 기존 단색 전투 바닥·사각 바위 표시를 새 열대 숲 아레나 그림과 투명 전경 수풀로 바꿨다. 바위·빈터 경계·스폰 좌표를 `sampleArena` 데이터에 맞췄고 카메라를 640×360에 고정했다. 기존 전투 ID·AI·필드 스냅샷·저장 계약은 유지했다.
+- 검증: `npm run test` 97파일 200/200, `npm run build`, `npm run art:forest-battle-check` 통과. Chrome 1280×720에서 Day 05 숲 접촉→전투장, 바위 충돌·중앙 이동·가장자리, 도주·승리·패배 후 숲 복귀와 도주 직후 재접촉 유예를 직접 입력·캡처했다. 브라우저 페이지 예외 0건. JS 청크 크기 경고는 유지된다.
+- 남은 문제: Day 10 전투 HUD와 Day 11 공격·피격 연출은 임시 표현이다. Day 04~08의 캐릭터/필드 품질 문제와 팬 픽셀 캐릭터 권리는 해결되지 않았다. 보스 전용 아레나·조우는 Day 15, 모바일 해상도 검수는 Day 18 범위다. 다음 작업은 Refinement Day 10이며 사용자 확인 전 착수하지 않는다.
 
 ## Refinement Day 08 — 부분 완료 / 일반 적·동료·쿠가몬 이미지 연결 (2026-12-04)
 

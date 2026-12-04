@@ -629,20 +629,20 @@ it('starts a battle scene from a validated context', () => {
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-ready', sceneId: BATTLE_SCENE_ID,
     encounterId: 'roamer-001', difficulty: 'hard', companionRoleIds: [] });
   const view = scene as unknown as TestSceneView;
-  const player = view.rectangles[3];
+  const player = view.rectangles[0];
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 16);
   expect(player.x).toBeGreaterThan(180);
   view.input.activePointer.worldX = 300;
   view.input.activePointer.worldY = 200;
   scene.update(0, 16);
-  expect(view.rectangles[5]).toMatchObject({ x: 300, y: 200 });
+  expect(view.rectangles[2]).toMatchObject({ x: 300, y: 200 });
   player.x = 410;
   view.input.activePointer.worldX = 460;
   view.input.activePointer.worldY = 180;
   view.input.activePointer.pressed = true;
   scene.update(0, 16);
-  expect(view.rectangles[4].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
+  expect(view.rectangles[1].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
   expect(view.ellipses.at(-1)?.visible).toBe(true);
   expect(view.texts.at(-2)?.setText).toHaveBeenCalledWith('ENEMY HP 32/42');
   view.input.activePointer.pressed = false;
@@ -691,15 +691,24 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   scene.preload();
   scene.create();
   const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void };
+  expect(view.load.image).toHaveBeenCalledWith('forest-battle-arena',
+    'assets/backgrounds/forest-battle-arena-v1.png');
+  expect(view.load.image).toHaveBeenCalledWith('forest-battle-foreground',
+    'assets/backgrounds/forest-battle-foreground-v1.png');
+  expect(view.images.find((image) => image.key === 'forest-battle-arena'))
+    .toMatchObject({ x: 0, y: 0, depth: -10 });
+  expect(view.images.find((image) => image.key === 'forest-battle-foreground'))
+    .toMatchObject({ x: 0, y: 0, depth: 3 });
+  expect(view.cameras.main.setBounds).toHaveBeenCalledWith(0, 0, 640, 360);
   expect(view.load.spritesheet).toHaveBeenCalledWith('partner-greymon-fan',
     'assets/sprites/greymon-fan-views.png', { frameWidth: 96, frameHeight: 96 });
-  expect(view.rectangles[3]).toMatchObject({ visible: false });
+  expect(view.rectangles[0]).toMatchObject({ visible: false });
   expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-fan', originY: 59 / 64 });
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
   expect(view.texts.at(-1)?.setText).toHaveBeenCalledWith('PLAYER HP 108/108');
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
-  expect(view.rectangles[3].setFillStyle).toHaveBeenCalledWith(0xe36e46);
+  expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
   expect(view.actors.at(-1)).toMatchObject({ key: 'partner-greymon-fan', originY: 91 / 96 });
   expect(view.tweenConfigs).toHaveLength(1);
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
@@ -804,8 +813,8 @@ it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => 
   expect(view.actors.at(-1)).toMatchObject({ key: 'digimon-piyomon-fan' });
   expect(view.images.some((image) => image.key === 'digimon-guardian-fan')).toBe(true);
   expect(view.images.some((image) => image.key === 'digimon-gabumon-fan')).toBe(true);
-  expect(view.rectangles[3]).toMatchObject({ visible: false });
-  expect(view.rectangles[4]).toMatchObject({ visible: false });
+  expect(view.rectangles[0]).toMatchObject({ visible: false });
+  expect(view.rectangles[1]).toMatchObject({ visible: false });
   view.events.emit('shutdown');
 });
 

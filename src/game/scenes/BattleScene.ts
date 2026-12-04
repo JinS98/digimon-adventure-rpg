@@ -110,6 +110,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.load.image(sampleArena.background.key, sampleArena.background.path);
+    this.load.image(sampleArena.foreground.key, sampleArena.foreground.path);
     for (const sheet of Object.values(digimonSpriteSheets)) {
       this.load.spritesheet(sheet.key, sheet.path,
         { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
@@ -125,31 +127,29 @@ export class BattleScene extends Phaser.Scene {
     this.playerHitWindow = { invulnerableMs: 0 };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
-    this.add.rectangle(sampleArena.width / 2, sampleArena.height / 2,
-      sampleArena.width, sampleArena.height, 0x26373c);
-    for (const obstacle of sampleArena.obstacles) {
-      this.add.rectangle(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2,
-        obstacle.width, obstacle.height, 0x697b78);
-    }
-    this.player = this.add.rectangle(180, 180, 24, 28, 0xe8b75a);
+    this.cameras.main.setBounds(0, 0, sampleArena.width, sampleArena.height);
+    this.add.image(0, 0, sampleArena.background.key).setOrigin(0, 0).setDepth(-10);
+    this.add.image(0, 0, sampleArena.foreground.key).setOrigin(0, 0).setDepth(3);
+    const { playerSpawn, enemySpawn } = sampleArena;
+    this.player = this.add.rectangle(playerSpawn.x, playerSpawn.y, 24, 28, 0xe8b75a);
     this.visibleForm = 'agumon';
     this.player.setVisible(false);
     const playerSheet = digimonSpriteSheets[this.context.playerPartnerId];
-    this.playerShadow = this.add.ellipse(180, 194, 30, 7, 0x101d1c, 0.5).setDepth(1);
-    this.playerVisual = this.add.sprite(180, 194, playerSheet.key, digimonSpriteFrame('right'))
+    this.playerShadow = this.add.ellipse(playerSpawn.x, playerSpawn.y + 14, 30, 7, 0x101d1c, 0.5).setDepth(1);
+    this.playerVisual = this.add.sprite(playerSpawn.x, playerSpawn.y + 14, playerSheet.key, digimonSpriteFrame('right'))
       .setOrigin(playerSheet.footPivot.x / playerSheet.frameWidth,
         playerSheet.footPivot.y / playerSheet.frameHeight).setDepth(2);
-    this.enemy = this.add.rectangle(460, 180, 24, 28, 0xc17864);
+    this.enemy = this.add.rectangle(enemySpawn.x, enemySpawn.y, 24, 28, 0xc17864);
     this.enemy.setVisible(false);
-    this.warningVisual = this.add.ellipse(460, 180, 100, 100, 0xf06c53, 0.2).setVisible(false);
+    this.warningVisual = this.add.ellipse(enemySpawn.x, enemySpawn.y, 100, 100, 0xf06c53, 0.2).setVisible(false);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
-    this.aimMarker = this.add.rectangle(460, 180, 5, 5, 0xf3d481);
+    this.aimMarker = this.add.rectangle(enemySpawn.x, enemySpawn.y, 5, 5, 0xf3d481);
     this.add.text(16, 16, `BATTLE / ${this.context.encounterId}`, { fontSize: '14px', color: '#ffffff' });
     this.hitCount = 0;
     const enemyId = this.context.enemyIds[0];
     if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
     const enemySheet = digimonSpriteSheets[enemyId as 'roamer' | 'guardian'];
-    this.enemyVisual = this.add.image(460, 194, enemySheet.key, digimonSpriteFrame('left'))
+    this.enemyVisual = this.add.image(enemySpawn.x, enemySpawn.y + 14, enemySheet.key, digimonSpriteFrame('left'))
       .setOrigin(enemySheet.footPivot.x / enemySheet.frameWidth,
         enemySheet.footPivot.y / enemySheet.frameHeight).setDepth(2);
     const enemyData = combatants[enemyId as 'roamer' | 'guardian'];
@@ -178,7 +178,8 @@ export class BattleScene extends Phaser.Scene {
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
       const team = companionTeams.find((entry) => entry.roleId === roleId)!;
       const sheet = digimonSpriteSheets[team.partnerId];
-      const sprite = this.add.rectangle(150, 230 + index * 32, 14, 14, 0x8bd5e1).setVisible(false);
+      const spawn = sampleArena.companionSpawns[index];
+      const sprite = this.add.rectangle(spawn.x, spawn.y, 14, 14, 0x8bd5e1).setVisible(false);
       const visual = this.add.image(sprite.x, sprite.y + 7, sheet.key, digimonSpriteFrame('right'))
         .setOrigin(sheet.footPivot.x / sheet.frameWidth,
           sheet.footPivot.y / sheet.frameHeight).setDepth(2);

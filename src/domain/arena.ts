@@ -1,15 +1,22 @@
 export const sampleArena = {
   id: 'sample-arena', width: 640, height: 360,
+  background: { key: 'forest-battle-arena', path: 'assets/backgrounds/forest-battle-arena-v1.png' },
+  foreground: { key: 'forest-battle-foreground', path: 'assets/backgrounds/forest-battle-foreground-v1.png' },
+  walkableBounds: { x: 48, y: 82, width: 544, height: 208 },
+  playerSpawn: { x: 180, y: 180 },
+  enemySpawn: { x: 460, y: 180 },
+  companionSpawns: [{ x: 150, y: 230 }, { x: 150, y: 262 }],
   obstacles: [
-    { id: 'north-pillar', x: 300, y: 76, width: 40, height: 56 },
-    { id: 'south-pillar', x: 300, y: 228, width: 40, height: 56 },
+    { id: 'north-pillar', x: 292, y: 68, width: 56, height: 60 },
+    { id: 'south-pillar', x: 292, y: 218, width: 56, height: 58 },
   ],
 } as const;
 
 export function isArenaPositionWalkable(x: number, y: number, radius = 10): boolean {
-  if (!Number.isFinite(x) || !Number.isFinite(y) || radius < 0
-    || x - radius < 0 || y - radius < 0
-    || x + radius > sampleArena.width || y + radius > sampleArena.height) return false;
+  const bounds = sampleArena.walkableBounds;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 0
+    || x - radius < bounds.x || y - radius < bounds.y
+    || x + radius > bounds.x + bounds.width || y + radius > bounds.y + bounds.height) return false;
   return sampleArena.obstacles.every((obstacle) =>
     x + radius <= obstacle.x || x - radius >= obstacle.x + obstacle.width
     || y + radius <= obstacle.y || y - radius >= obstacle.y + obstacle.height);
