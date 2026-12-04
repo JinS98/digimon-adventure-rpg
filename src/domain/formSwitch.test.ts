@@ -9,7 +9,7 @@ it('switches only unlocked player forms and replaces the equipped skills', () =>
   const evolved = switchForm(unlocked, 'greymon');
   expect(evolved.player.currentForm).toBe('greymon');
   expect(evolved.energy).toBe(60);
-  expect(skillsForForm('greymon')[0]).toBe('mega-claw');
+  expect(skillsForForm('greymon')[0]).toBe('mega-flame');
   expect(skillsForForm('agumon')[0]).toBe('ember-burst');
   expect(switchForm(evolved, 'agumon').player.currentForm).toBe('agumon');
   expect(switchForm(evolved, 'agumon').energy).toBe(60);

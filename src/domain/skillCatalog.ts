@@ -10,7 +10,7 @@ export type Skill = {
   effectId: string;
 };
 
-export function loadSkillCatalog(value: unknown): ReadonlyMap<string, Skill> {
+export function loadSkillCatalog(value: unknown, knownEffectIds: ReadonlySet<string>): ReadonlyMap<string, Skill> {
   if (!Array.isArray(value)) throw new Error('Skill catalog must be an array');
   const skills = new Map<string, Skill>();
   for (const entry of value) {
@@ -25,7 +25,7 @@ export function loadSkillCatalog(value: unknown): ReadonlyMap<string, Skill> {
       || (skill.hitShape !== 'cone' && skill.hitShape !== 'circle')
       || typeof skill.projectileSpeed !== 'number' || !Number.isFinite(skill.projectileSpeed)
       || (skill.type === 'projectile' && skill.projectileSpeed <= 0)
-      || typeof skill.effectId !== 'string' || !skill.effectId.trim()) throw new Error('Invalid or duplicate skill');
+      || typeof skill.effectId !== 'string' || !knownEffectIds.has(skill.effectId)) throw new Error('Invalid or duplicate skill');
     skills.set(skill.id, Object.freeze({ ...skill } as Skill));
   }
   return skills;

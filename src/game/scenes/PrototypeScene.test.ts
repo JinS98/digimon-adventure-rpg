@@ -53,7 +53,7 @@ vi.mock('phaser', () => {
     load = { tilemapTiledJSON: vi.fn(), image: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn(), pan: vi.fn(),
-      resetFX: vi.fn(), fadeOut: vi.fn(), fadeIn: vi.fn() } };
+      resetFX: vi.fn(), fadeOut: vi.fn(), fadeIn: vi.fn(), shake: vi.fn() } };
     delayedCalls: Array<{ callback: () => void; remove: ReturnType<typeof vi.fn> }> = [];
     time = { delayedCall: (_delay: number, callback: () => void) => {
       const timer = { callback, remove: vi.fn() };
@@ -117,12 +117,18 @@ vi.mock('phaser', () => {
         this.ellipses.push(ellipse);
         return ellipse;
       },
-      sprite: (x: number, y: number, key: string) => {
-        const actor = { x, y, key, depth: 0, frame: 0, originX: 0.5, originY: 0.5,
+      sprite: (x: number, y: number, key: string, frame = 0) => {
+        const actor = { x, y, key, depth: 0, frame, originX: 0.5, originY: 0.5,
           played: [] as string[], stopped: 0,
+          alpha: 1, tint: 0xffffff, scale: 1, rotation: 0, flipX: false, destroy: vi.fn(),
           anims: { play: (key: string) => { actor.played.push(key); }, stop: () => { actor.stopped += 1; } },
-          setFrame: (frame: number) => { actor.frame = frame; },
+          setFrame: (nextFrame: number) => { actor.frame = nextFrame; return actor; },
           setDepth: (depth: number) => { actor.depth = depth; return actor; },
+          setScale: (scale: number) => { actor.scale = scale; return actor; },
+          setRotation: (rotation: number) => { actor.rotation = rotation; return actor; },
+          setFlipX: (flipX: boolean) => { actor.flipX = flipX; return actor; },
+          setAlpha: (alpha: number) => { actor.alpha = alpha; return actor; },
+          setTint: (tint: number) => { actor.tint = tint; return actor; },
           setOrigin: (nextX: number, nextY: number) => { actor.originX = nextX; actor.originY = nextY; return actor; },
           setPosition: (nextX: number, nextY: number) => { actor.x = nextX; actor.y = nextY; return actor; },
           setTexture: (nextKey: string, frame: number) => { actor.key = nextKey; actor.frame = frame; return actor; },
@@ -130,8 +136,11 @@ vi.mock('phaser', () => {
         this.actors.push(actor);
         return actor;
       },
-      text: () => {
-        const value = { setText: vi.fn() };
+      text: (_x?: number, y = 0, label = '') => {
+        const value = { y, label, alpha: 1, depth: 0, destroy: vi.fn(), setText: vi.fn(),
+          setOrigin: () => value,
+          setDepth: (depth: number) => { value.depth = depth; return value; },
+          setAlpha: (alpha: number) => { value.alpha = alpha; return value; } };
         this.texts.push(value);
         return value;
       },
@@ -651,7 +660,8 @@ it('starts a battle scene from a validated context', () => {
   scene.update(0, 50);
   view.input.activePointer.rightPressed = false;
   for (let frame = 0; frame < 4; frame += 1) scene.update(0, 50);
-  expect(view.rectangles.at(-1)?.destroy).toHaveBeenCalledOnce();
+  expect((view.actors.find((actor) => (actor as { key?: string }).key === 'fx-cool-flash') as
+    typeof view.actors[number] & { destroy: ReturnType<typeof vi.fn> }).destroy).toHaveBeenCalledOnce();
   view.addedKeys.find((key) => key.code === 81)!.isDown = true;
   scene.update(0, 16);
   view.addedKeys.find((key) => key.code === 81)!.isDown = false;
@@ -678,6 +688,54 @@ it('starts a battle scene from a validated context', () => {
   const stoppedX = player.x;
   scene.update(0, 16);
   expect(player.x).toBe(stoppedX);
+});
+
+it('launches Baby Flame after casting and applies damage only when its projectile lands', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'right', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field));
+  scene.preload();
+  const view = scene as unknown as TestSceneView & { enemyHealth: { current: number } };
+  expect(view.load.spritesheet).toHaveBeenCalledWith('fx-warm-flash',
+    'assets/effects/warm-flash-frames.png', { frameWidth: 64, frameHeight: 64 });
+  scene.create();
+  view.rectangles[0].x = 380;
+  view.input.activePointer.worldX = 460;
+  view.input.activePointer.worldY = 180;
+  view.addedKeys.find((key) => key.code === 81)!.isDown = true;
+  scene.update(0, 16);
+  expect(view.enemyHealth.current).toBe(30);
+  view.addedKeys.find((key) => key.code === 81)!.isDown = false;
+  scene.update(0, 200);
+  expect(view.enemyHealth.current).toBe(30);
+  expect(view.actors.some((actor) => (actor as { key?: string }).key === 'fx-warm-flash')).toBe(true);
+  for (let i = 0; i < 8 && view.enemyHealth.current === 30; i++) scene.update(0, 50);
+  expect(view.enemyHealth.current).toBeLessThan(30);
+  expect((view as unknown as { texts: Array<{ label: string }> }).texts.some((entry) => /^-\d+$/.test(entry.label))).toBe(true);
+  view.events.emit('shutdown');
+  expect((view.actors.find((actor) => (actor as { key?: string }).key === 'fx-warm-flash') as
+    typeof view.actors[number] & { destroy: ReturnType<typeof vi.fn> }).destroy).toHaveBeenCalled();
+});
+
+it('lets a rapid shot miss and removes the projectile at its range limit', () => {
+  const scene = new BattleScene(new GameBridge(), createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'right', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field));
+  scene.create();
+  const view = scene as unknown as TestSceneView & { enemyHealth: { current: number } };
+  view.input.activePointer.worldX = 180;
+  view.input.activePointer.worldY = 90;
+  view.addedKeys.find((key) => key.code === 82)!.isDown = true;
+  scene.update(0, 16);
+  view.addedKeys.find((key) => key.code === 82)!.isDown = false;
+  scene.update(0, 100);
+  const shot = view.actors.find((actor) => (actor as { key?: string; frame: number }).key === 'fx-cool-flash'
+    && (actor as { frame: number }).frame === 1) as typeof view.actors[number] & { destroy: ReturnType<typeof vi.fn> };
+  expect(shot).toBeDefined();
+  for (let i = 0; i < 20; i++) scene.update(0, 50);
+  expect(view.enemyHealth.current).toBe(30);
+  expect(shot.destroy).toHaveBeenCalledOnce();
+  view.events.emit('shutdown');
 });
 
 it('advances boss phases, resolves victory once, and returns to the field', () => {
@@ -726,7 +784,7 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   view.addedKeys.find((key) => key.code === 81)!.isDown = true;
   scene.update(0, 16);
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
-    skillId: 'mega-claw', phase: 'casting' });
+    skillId: 'mega-flame', phase: 'casting' });
   view.applyEnemyDamage(50);
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 2 });
   view.applyEnemyDamage(50);

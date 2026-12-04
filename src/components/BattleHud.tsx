@@ -8,7 +8,8 @@ const names: Record<string, string> = {
 };
 
 const skillNames: Record<string, string> = {
-  'ember-burst': '화염탄', 'guard-break': '돌파', 'rapid-shot': '속사', 'mega-claw': '메가 클로',
+  'ember-burst': '베이비 플레임', 'guard-break': '돌파', 'rapid-shot': '속사',
+  'mega-flame': '메가 플레임',
 };
 
 function HealthMeter({ label, current, max, tone }: {

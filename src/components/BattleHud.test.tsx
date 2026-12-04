@@ -7,7 +7,7 @@ it('shows boss phase, live health, incapacitated companion and three distinct sk
     player: { current: 48, max: 108, level: 2, formId: 'greymon' },
     enemy: { id: 'guardian', current: 30, max: 120, bossPhase: 3 },
     skills: [
-      { slot: 1, id: 'mega-claw', cooldownMs: 2100, castingMs: 180 },
+      { slot: 1, id: 'mega-flame', cooldownMs: 2100, castingMs: 180 },
       { slot: 2, id: 'guard-break', cooldownMs: 500, castingMs: 0 },
       { slot: 3, id: 'rapid-shot', cooldownMs: 0, castingMs: 0 },
     ],
@@ -18,7 +18,7 @@ it('shows boss phase, live health, incapacitated companion and three distinct sk
   expect(html).toContain('보스 · 3페이즈');
   expect(html).toContain('쿠와가몬');
   expect(html).toContain('전투불능');
-  expect(html).toContain('1번 메가 클로 시전 중');
+  expect(html).toContain('1번 메가 플레임 시전 중');
   expect(html).toContain('2번 돌파 0.5초');
   expect(html).toContain('3번 속사 사용 가능');
   expect(html.match(/<img /g)).toHaveLength(3);

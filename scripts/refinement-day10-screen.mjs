@@ -49,13 +49,13 @@ try {
   const hud = page.getByLabel('전투 상태');
   await hud.waitFor();
   assert.equal(await hud.locator('img').count(), 3);
-  assert(await hud.getByLabel(/1번 화염탄/).isVisible());
+  assert(await hud.getByLabel(/1번 베이비 플레임/).isVisible());
   assert(await hud.getByLabel('가즈몬 체력').isVisible());
   assert(await hud.locator('img').evaluateAll((images) => images.every((img) => img.complete && img.naturalWidth === 32)));
   await page.screenshot({ path: resolve(evidence, 'day-10-battle-hud-entry.png') });
   await hold(page, 'q', 100);
   await page.waitForTimeout(300);
-  assert(await hud.getByLabel(/1번 화염탄.*초/).isVisible(), 'skill cooldown appears');
+  assert(await hud.getByLabel(/1번 베이비 플레임.*초/).isVisible(), 'skill cooldown appears');
   await page.screenshot({ path: resolve(evidence, 'day-10-battle-hud-cooldown.png') });
   await page.setViewportSize({ width: 640, height: 360 });
   assert(await hud.isVisible(), 'HUD remains visible at logical resolution');

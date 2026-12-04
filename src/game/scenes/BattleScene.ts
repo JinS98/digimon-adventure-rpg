@@ -39,6 +39,8 @@ import { companionFormId } from '../../domain/companionEvolution';
 import { companionAffinityBonus } from '../../domain/companionAffinity';
 import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
 import { digimonSpriteFrame, digimonSpriteSheets, type DigimonSpriteId } from '../../data/digimonSprites';
+import { battleEffects, battleEffectIds, isBattleEffectId, type BattleEffectId } from '../../data/battleEffects';
+import { BattleFx } from '../systems/battleFx';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -86,14 +88,17 @@ export class BattleScene extends Phaser.Scene {
   private dodgeKey: Phaser.Input.Keyboard.Key | null = null;
   private dodgeWasDown = false;
   private dodgeCooldownMs = 0;
+  private dodgeWindowMs = 0;
   private playerHitWindow: HitWindow = { invulnerableMs: 0 };
   private enemyHitWindow: HitWindow = { invulnerableMs: 0 };
   private attackWasDown = false;
   private secondaryWasDown = false;
-  private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
-  private companionProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle;
+  private projectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Sprite;
+    attack: number; speed: number; maxAgeMs: number; effectId: BattleEffectId }> = [];
+  private companionProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Sprite;
     attack: number }> = [];
-  private enemyProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private enemyProjectiles: Array<{ state: ProjectileState; sprite: Phaser.GameObjects.Sprite }> = [];
+  private fx: BattleFx | null = null;
   private aimDirection: AimDirection = { x: 1, y: 0 };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
@@ -114,14 +119,19 @@ export class BattleScene extends Phaser.Scene {
       this.load.spritesheet(sheet.key, sheet.path,
         { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
     }
+    for (const effect of Object.values(battleEffects)) {
+      this.load.spritesheet(effect.key, effect.path, { frameWidth: 64, frameHeight: 64 });
+    }
   }
 
   create(): void {
     if (!this.context) throw new Error('Battle scene is missing its context');
-    this.skillCatalog = loadSkillCatalog(sampleSkills);
+    this.skillCatalog = loadSkillCatalog(sampleSkills, battleEffectIds);
+    this.fx = new BattleFx(this);
     this.equippedSkills = { ...baseSkillIds };
     this.skillTiming = { cooldowns: new Map(), casting: null };
     this.dodgeCooldownMs = 0;
+    this.dodgeWindowMs = 0;
     this.playerHitWindow = { invulnerableMs: 0 };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
@@ -304,7 +314,12 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (!this.player || !this.movementInput || this.outcome) return;
+    this.fx?.update(delta);
+    if (this.outcome) {
+      this.clearProjectiles();
+      return;
+    }
+    if (!this.player || !this.movementInput) return;
     for (const companion of this.companions) {
       if (!isCompanionCombatReady(companion.health)) { companion.targetId = null; continue; }
       companion.targetId = companion.style === 'support' ? 'player'
@@ -318,6 +333,7 @@ export class BattleScene extends Phaser.Scene {
     advanceHitWindow(this.playerHitWindow, delta);
     for (const companion of this.companions) advanceHitWindow(companion.hitWindow, delta);
     this.dodgeCooldownMs = Math.max(0, this.dodgeCooldownMs - Math.max(delta, 0));
+    this.dodgeWindowMs = Math.max(0, this.dodgeWindowMs - Math.max(delta, 0));
     advanceHitWindow(this.enemyHitWindow, delta);
     if (this.enemyHitWindow.invulnerableMs === 0) this.enemy?.setFillStyle(0xc17864);
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
@@ -328,11 +344,15 @@ export class BattleScene extends Phaser.Scene {
       const direction = movementDirection.x || movementDirection.y ? movementDirection : this.aimDirection;
       dashPlayer(this.player, direction, isArenaPositionWalkable);
       this.dodgeCooldownMs = 800;
+      this.dodgeWindowMs = 250;
       this.playerHitWindow.invulnerableMs = 250;
+      this.fx?.flash('cool-flash', this.player.x, this.player.y, 'slash', 180);
     }
     this.dodgeWasDown = dodgeDown;
     if (this.playerVisual) {
       this.playerVisual.setPosition(this.player.x, this.player.y + 14);
+      this.playerVisual.setTint(this.dodgeWindowMs > 0 ? 0x9feefa
+        : this.playerHitWindow.invulnerableMs > 0 ? 0xffcb8f : 0xffffff);
       this.playerShadow?.setPosition(this.player.x, this.player.y + 14);
     }
     const aiPattern = enemyAiPatterns[this.context!.difficulty];
@@ -344,12 +364,15 @@ export class BattleScene extends Phaser.Scene {
       this.warningVisual.x = this.enemy.x;
       this.warningVisual.y = this.enemy.y;
       this.warningVisual.setVisible(this.enemyTelegraph.warningMs > 0);
+      if (telegraph.started) this.fx?.flash('warm-flash', this.enemy.x, this.enemy.y, 'charge',
+        aiPattern.warningMs);
       if (telegraph.fired) {
         const direction = calculateAimDirection(this.enemy, this.player);
         if (direction) {
           const state: ProjectileState = { x: this.enemy.x, y: this.enemy.y, direction, age: 0 };
           this.enemyProjectiles.push({ state,
-            sprite: this.add.rectangle(state.x, state.y, 6, 6, 0xf06c53) });
+            sprite: this.fx!.projectile('warm-flash', state.x, state.y,
+              Math.atan2(direction.y, direction.x)) });
         }
       }
     }
@@ -373,23 +396,39 @@ export class BattleScene extends Phaser.Scene {
       companion.dodgeCooldownMs = state.cooldownMs;
     }
     this.enemyProjectiles = this.enemyProjectiles.filter((projectile) => {
-      const expired = advanceProjectile(projectile.state, delta);
+      const expired = advanceProjectile(projectile.state, delta)
+        || !isArenaPositionWalkable(projectile.state.x, projectile.state.y, 2);
       projectile.sprite.x = projectile.state.x;
       projectile.sprite.y = projectile.state.y;
-      const hit = projectileHits(projectile.state, this.player!);
+      const hit = !expired && projectileHits(projectile.state, this.player!);
       if (hit && acceptHit(this.playerHitWindow)) {
         const damage = calculateDamage(this.enemyAttack, this.playerDefense,
           difficultyProfiles[this.context!.difficulty].enemyAttack * (this.bossPhase ? 1 + (this.bossPhase - 1) * 0.2 : 1));
+        const previous = this.playerHealth.current;
         this.playerHealth = applyDamage(this.playerHealth, damage);
+        const dealt = previous - this.playerHealth.current;
+        if (dealt > 0) {
+          this.fx?.flash('warm-flash', this.player!.x, this.player!.y, 'impact');
+          this.fx?.number(`-${dealt}`, this.player!.x, this.player!.y - 25);
+          this.cameras.main.shake(90, 0.002);
+        }
         this.emitBattleHud();
         this.finishIfNeeded();
+      } else if (hit && this.dodgeWindowMs > 0) {
+        this.fx?.number('회피', this.player!.x, this.player!.y - 25, 'dodge');
       }
       const companionHit = !hit && this.companions.find((companion) =>
         isCompanionCombatReady(companion.health) && projectileHits(projectile.state, companion.sprite));
       if (companionHit && acceptHit(companionHit.hitWindow)) {
         const damage = calculateDamage(this.enemyAttack, 2,
           difficultyProfiles[this.context!.difficulty].enemyAttack);
+        const previous = companionHit.health.current;
         companionHit.health = applyDamage(companionHit.health, damage);
+        const dealt = previous - companionHit.health.current;
+        if (dealt > 0) {
+          this.fx?.flash('warm-flash', companionHit.sprite.x, companionHit.sprite.y, 'impact');
+          this.fx?.number(`-${dealt}`, companionHit.sprite.x, companionHit.sprite.y - 22);
+        }
         if (!isCompanionCombatReady(companionHit.health)) {
           companionHit.targetId = null;
           companionHit.sprite.setFillStyle(0x626b73);
@@ -418,26 +457,30 @@ export class BattleScene extends Phaser.Scene {
       this.playerVisual.setFrame(digimonSpriteFrame(facing));
     }
     const attackDown = pointer.leftButtonDown();
-    if (attackDown && !this.attackWasDown && this.enemy
-      && isMeleeHit(this.player, this.enemy, this.aimDirection)
-      && acceptHit(this.enemyHitWindow)) {
-      this.applyEnemyDamage(10);
+    if (attackDown && !this.attackWasDown) {
+      this.fx?.flash('impact-flash', this.player.x + this.aimDirection.x * 38,
+        this.player.y + this.aimDirection.y * 38, 'slash');
+      if (this.enemy && isMeleeHit(this.player, this.enemy, this.aimDirection)
+        && acceptHit(this.enemyHitWindow)) {
+        this.applyEnemyDamage(10, 'player', 'impact-flash');
+      }
     }
     this.attackWasDown = attackDown;
     const secondaryDown = pointer.rightButtonDown();
     if (secondaryDown && !this.secondaryWasDown) {
-      const state: ProjectileState = { x: this.player.x, y: this.player.y,
-        direction: { ...this.aimDirection }, age: 0 };
-      this.projectiles.push({ state, sprite: this.add.rectangle(state.x, state.y, 6, 6, 0x8bd5e1) });
+      this.launchPlayerProjectile(6, 260, 234, 'cool-flash');
     }
     this.secondaryWasDown = secondaryDown;
     this.projectiles = this.projectiles.filter((projectile) => {
-      const expired = advanceProjectile(projectile.state, delta);
+      const expired = advanceProjectile(projectile.state, delta, projectile.speed, projectile.maxAgeMs)
+        || !isArenaPositionWalkable(projectile.state.x, projectile.state.y, 2);
       projectile.sprite.x = projectile.state.x;
       projectile.sprite.y = projectile.state.y;
-      const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
+      const hit = !expired && this.enemy ? projectileHits(projectile.state,
+        { x: this.enemy.x, y: this.enemy.y - (this.bossPhase ? 30 : 10) },
+        this.bossPhase ? 48 : 24) : false;
       if (hit && acceptHit(this.enemyHitWindow)) {
-        this.applyEnemyDamage(6);
+        this.applyEnemyDamage(projectile.attack, 'player', projectile.effectId);
       }
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
@@ -445,9 +488,18 @@ export class BattleScene extends Phaser.Scene {
     const completedSkill = advanceSkillTiming(this.skillTiming, delta);
     if (completedSkill) {
       const skill = this.skillCatalog.get(completedSkill);
-      if (skill && this.enemy && isMeleeHit(this.player, this.enemy, this.aimDirection, skill.range)
-        && acceptHit(this.enemyHitWindow)) {
-        this.applyEnemyDamage(skill.damage);
+      if (skill && isBattleEffectId(skill.effectId)) {
+        if (skill.type === 'projectile') {
+          this.launchPlayerProjectile(skill.damage, skill.projectileSpeed, skill.range, skill.effectId);
+        } else {
+          const x = this.player.x + this.aimDirection.x * 38;
+          const y = this.player.y - 12 + this.aimDirection.y * 38;
+          this.fx?.flash(skill.effectId, x, y, 'slash');
+          if (this.enemy && isMeleeHit(this.player, this.enemy, this.aimDirection, skill.range)
+            && acceptHit(this.enemyHitWindow)) {
+            this.applyEnemyDamage(skill.damage, 'player', skill.effectId);
+          }
+        }
       }
       this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
         skillId: completedSkill, phase: 'resolved' });
@@ -458,6 +510,11 @@ export class BattleScene extends Phaser.Scene {
       if (down && !this.skillWasDown[action]) {
         const skill = this.skillCatalog.get(this.equippedSkills[action]);
         if (skill && beginSkillCast(this.skillTiming, skill)) {
+          if (isBattleEffectId(skill.effectId)) {
+            this.fx?.flash(skill.effectId, this.player.x + this.aimDirection.x * 14,
+              this.player.y - (skill.effectId === 'mega-flame' ? 44 : 18)
+                + this.aimDirection.y * 14, 'charge', skill.castMs);
+          }
           this.bridge.emitEvent({ type: 'battle-skill', sceneId: BATTLE_SCENE_ID,
             skillId: skill.id, phase: 'casting' });
           this.emitBattleHud();
@@ -482,8 +539,11 @@ export class BattleScene extends Phaser.Scene {
         companion.sprite.y = state.y;
         companion.cooldownMs = state.cooldownMs;
         if (healing) {
+          const previous = this.playerHealth.current;
           this.playerHealth = applyHealing(this.playerHealth,
             healing + companionAffinityBonus(companion.affinity).healing);
+          const restored = this.playerHealth.current - previous;
+          if (restored > 0) this.fx?.number(`+${restored}`, this.player.x, this.player.y - 28, 'heal');
           this.emitBattleHud();
         }
         continue;
@@ -506,16 +566,20 @@ export class BattleScene extends Phaser.Scene {
         const projectile: ProjectileState = { x: state.x, y: state.y, direction: attack, age: 0 };
         this.companionProjectiles.push({ state: projectile,
           attack: 6 + companion.attackBonus + companionAffinityBonus(companion.affinity).attack,
-          sprite: this.add.rectangle(state.x, state.y, 5, 5, 0x9bd2ff) });
+          sprite: this.fx!.projectile('cool-flash', state.x, state.y,
+            Math.atan2(attack.y, attack.x)) });
       }
       if (this.outcome) break;
     }
     this.companionProjectiles = this.companionProjectiles.filter((projectile) => {
-      const expired = advanceProjectile(projectile.state, delta);
+      const expired = advanceProjectile(projectile.state, delta)
+        || !isArenaPositionWalkable(projectile.state.x, projectile.state.y, 2);
       projectile.sprite.x = projectile.state.x;
       projectile.sprite.y = projectile.state.y;
-      const hit = this.enemy ? projectileHits(projectile.state, this.enemy) : false;
-      if (hit && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(projectile.attack, 'companion');
+      const hit = !expired && this.enemy ? projectileHits(projectile.state,
+        { x: this.enemy.x, y: this.enemy.y - (this.bossPhase ? 30 : 10) },
+        this.bossPhase ? 48 : 24) : false;
+      if (hit && acceptHit(this.enemyHitWindow)) this.applyEnemyDamage(projectile.attack, 'companion', 'cool-flash');
       if (hit || expired) projectile.sprite.destroy();
       return !hit && !expired;
     });
@@ -559,12 +623,44 @@ export class BattleScene extends Phaser.Scene {
         current: health.current, max: health.max, level, formId, affinity })) });
   }
 
-  private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player'): void {
+  private launchPlayerProjectile(attack: number, speed: number, range: number,
+    effectId: BattleEffectId): void {
+    if (!this.player || !this.fx) return;
+    const x = this.player.x + this.aimDirection.x * 18;
+    const y = this.player.y - (effectId === 'mega-flame' ? 44 : 22) + this.aimDirection.y * 18;
+    const direction = calculateAimDirection({ x, y },
+      { x: this.aimMarker?.x ?? x + this.aimDirection.x * range,
+        y: this.aimMarker?.y ?? y + this.aimDirection.y * range }) ?? { ...this.aimDirection };
+    const state: ProjectileState = { x, y, direction, age: 0 };
+    this.projectiles.push({ state, attack, speed,
+      maxAgeMs: range / speed * 1000, effectId,
+      sprite: this.fx.projectile(effectId, state.x, state.y, Math.atan2(direction.y, direction.x)) });
+  }
+
+  private clearProjectiles(): void {
+    for (const projectile of [...this.projectiles, ...this.companionProjectiles, ...this.enemyProjectiles]) {
+      projectile.sprite.destroy();
+    }
+    this.projectiles = [];
+    this.companionProjectiles = [];
+    this.enemyProjectiles = [];
+  }
+
+  private applyEnemyDamage(attack: number, source: 'player' | 'companion' = 'player',
+    effectId: BattleEffectId = 'impact-flash'): void {
     if (this.outcome) return;
+    const previous = this.enemyHealth.current;
     this.enemyHealth = applyDamage(this.enemyHealth,
       calculateDamage(attack + (source === 'player' ? this.playerAttackBonus : 0), 2,
         source === 'player' ? this.damageMultiplier : 1));
     this.enemy?.setFillStyle(0xf7bb5a);
+    const dealt = previous - this.enemyHealth.current;
+    if (dealt > 0 && this.enemy) {
+      this.fx?.flash(effectId, this.enemy.x, this.enemy.y - (this.bossPhase ? 30 : 10), 'impact');
+      this.fx?.number(`-${dealt}`, this.enemy.x, this.enemy.y - (this.bossPhase ? 60 : 29));
+      this.cameras.main.shake(effectId === 'mega-flame' ? 150 : 80,
+        effectId === 'mega-flame' ? 0.004 : 0.002);
+    }
     if (this.bossPhase) {
       const next = phaseForHealth(this.enemyHealth.current, this.enemyHealth.max);
       if (next !== this.bossPhase) {
@@ -612,6 +708,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private clearReferences(): void {
+    this.clearProjectiles();
+    this.fx?.dispose();
+    this.fx = null;
     this.formTween?.stop();
     this.formEffect?.destroy();
     this.formTween = null;
@@ -640,9 +739,6 @@ export class BattleScene extends Phaser.Scene {
     this.companionOrder = 'auto';
     this.warningVisual = null;
     this.hudElapsedMs = 0;
-    this.projectiles = [];
-    this.companionProjectiles = [];
-    this.enemyProjectiles = [];
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
   }

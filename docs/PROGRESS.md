@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~10 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~11 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 11 — 완료 / 전투 타격·스킬 이펙트 (2026-12-04)
+
+- 변경 파일: `public/assets/effects/source/*-ai.png` 4장과 `*-frames.png` 4장, `public/assets/icons/mega-flame.svg`, `public/assets/licenses.csv`, `src/data/battleEffects.ts`, `src/data/skills.ts`·`forms.ts`·`evolutions.ts`, `src/domain/skillCatalog.ts`, `src/game/systems/battleFx.ts`·`projectile.ts`, `src/game/scenes/BattleScene.ts`, `src/components/BattleHud.tsx`, 관련 테스트, FX 생성·검사·화면 스크립트, `docs/refinement/ANIME-REFERENCES.md`·`day-11.md`, 캡처 10장.
+- 구현: 개별 64×64 투명 4프레임 이펙트로 시전→발사/근접 타격→충돌·소멸을 표현한다. 도에이 공식 소개에 맞춰 아구몬 베이비 플레임과 그레이몬 메가 플레임을 입에서 발사하며, 기존 근접 `mega-claw`를 대형 화염탄 기술로 교체했다. 투사체가 실제 적에게 닿을 때만 도메인 피해를 적용하고, 지형·사거리에서 소멸하면 HP는 유지된다. 피해/회복/회피 숫자, 피격 색상, 카메라 반응, 종료 정리와 FX ID 검증을 적용했다. 저장 버전·마이그레이션은 변경하지 않았다.
+- 검증: `npm run test` 99파일 205/205, `npm run build`, `npm run art:battle-fx-check`, `node scripts/refinement-day11-screen.mjs` 통과. 실제 Chrome에서 숲 일반전 Q·R 명중/빗나감 및 640×360 화면, 별도 보스 장면에서 메가 플레임·E 근접·기본 좌/우 공격·동료 방어·회피 무적·도주 후 FX 정리를 확인했다. 캡처 10장, 페이지 예외 0건. 최초 Scene 모형 실패 11건과 발사 위치가 바위에 닿아 소멸하는 화면 문제는 수정 후 재검증했다.
+- 남은 문제: 보스 필드 조우는 Day 15 전이라 장면 미리보기다. 원작 프레임의 세부 색·형상 및 사운드는 미검증이며 돌파·속사와 비아구몬 기술 구성은 임시다. Day 04~08의 디지몬 공격/피격 전용 자세·권리 문제, Vite 청크 경고가 남는다. 사용자 직접 테스트 항목은 [Day 11 체크리스트](refinement/day-11.md#사용자-직접-테스트-체크리스트)에 기록했다. 다음 작업은 Refinement Day 12 첫 진화 연출이다.
 
 ## Refinement Day 10 — 완료 / 전투 HUD (2026-12-04)
 

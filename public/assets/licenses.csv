@@ -56,4 +56,12 @@ sprites/garurumon-fan-views.png,composed-from-credited-Digimon-Pixels-day08-sour
 icons/ember-burst.svg,created-for-project,all-rights-reserved,32x32 original pixel skill icon for battle HUD
 icons/guard-break.svg,created-for-project,all-rights-reserved,32x32 original pixel skill icon for battle HUD
 icons/rapid-shot.svg,created-for-project,all-rights-reserved,32x32 original pixel skill icon for battle HUD
-icons/mega-claw.svg,created-for-project,all-rights-reserved,32x32 original pixel skill icon for battle HUD
+icons/mega-flame.svg,created-for-project,all-rights-reserved,32x32 original pixel skill icon for battle HUD
+effects/source/warm-flash-ai.png,created-for-project with OpenAI imagegen,all-rights-reserved,original transparent four-phase baby flame source; no extracted anime frame
+effects/warm-flash-frames.png,derived from warm-flash-ai.png by scripts/generate-battle-effects.mjs,all-rights-reserved,64x64 transparent pixel FX frames for Baby Flame
+effects/source/impact-flash-ai.png,created-for-project with OpenAI imagegen,all-rights-reserved,original transparent four-phase close impact source
+effects/impact-flash-frames.png,derived from impact-flash-ai.png by scripts/generate-battle-effects.mjs,all-rights-reserved,64x64 transparent pixel FX frames for melee impact
+effects/source/cool-flash-ai.png,created-for-project with OpenAI imagegen,all-rights-reserved,original transparent four-phase cyan shot source
+effects/cool-flash-frames.png,derived from cool-flash-ai.png by scripts/generate-battle-effects.mjs,all-rights-reserved,64x64 transparent pixel FX frames for rapid shot
+effects/source/mega-flame-ai.png,created-for-project with OpenAI imagegen,all-rights-reserved,original transparent four-phase large flame source; no extracted anime frame
+effects/mega-flame-frames.png,derived from mega-flame-ai.png by scripts/generate-battle-effects.mjs,all-rights-reserved,64x64 transparent pixel FX frames for Mega Flame

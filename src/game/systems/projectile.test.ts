@@ -13,3 +13,11 @@ it('moves toward the aim, hits the target, and expires after its lifetime', () =
   expect(projectile.age).toBe(900);
   expect(advanceProjectile(projectile, 16)).toBe(true);
 });
+
+it('uses a skill projectile speed and range lifetime', () => {
+  const projectile = { x: 20, y: 40, direction: { x: 1, y: 0 }, age: 0 };
+  expect(advanceProjectile(projectile, 50, 360, 100)).toBe(false);
+  expect(projectile.x).toBe(38);
+  expect(advanceProjectile(projectile, 50, 360, 100)).toBe(true);
+  expect(projectile.x).toBe(56);
+});
