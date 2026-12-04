@@ -20,7 +20,7 @@ import { resolveCompanionCandidates } from '../../domain/companionTeams';
 import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCompanionFollow';
 import { followFieldTrail, type TrailPoint } from '../systems/fieldTrailFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
-import { resolveSummerCampRoute } from '../../data/summerCamp';
+import { campPrologueCues, resolveSummerCampRoute } from '../../data/summerCamp';
 import { digimonSpriteFrame, digimonSpriteSheets, fieldDigimonScale,
   fieldWalkSpriteSheets } from '../../data/digimonSprites';
 import { encounters } from '../../data/encounters';
@@ -48,6 +48,11 @@ export class PrototypeScene extends Phaser.Scene {
   private waterLayer: Phaser.Tilemaps.TilemapLayer | null = null;
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
   private ambientParticles: Array<{ state: AmbientParticle; sprite: Phaser.GameObjects.Rectangle }> = [];
+  private campBackground: Phaser.GameObjects.Image | null = null;
+  private campRift: Phaser.GameObjects.Image | null = null;
+  private campSnow: Array<{ sprite: Phaser.GameObjects.Rectangle; x: number; y: number }> = [];
+  private campWeatherMs = 0;
+  private campStage: 'snow' | 'aurora' | 'crossing' | 'done' = 'done';
   private exits: Phaser.Types.Tilemaps.TiledObject[] = [];
   private landmarks: Array<{ id: FieldLandmarkId; x: number; y: number }> = [];
   private npcs: Array<{ roleId: string; x: number; y: number;
@@ -82,7 +87,7 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   init(data?: { mapId?: string; spawnX?: number; spawnY?: number }): void {
-    const checkpoint = data ? null : resolveCheckpoint(this.getCheckpointId());
+    const checkpoint = data?.mapId ? null : resolveCheckpoint(this.getCheckpointId());
     const requested = data?.mapId;
     this.mapId = requested === 'summer-camp' || requested === 'sample-field' || requested === 'sample-grove'
       ? requested : checkpoint?.mapId ?? this.getStartMap();
@@ -101,6 +106,8 @@ export class PrototypeScene extends Phaser.Scene {
     this.load.image('field-tiles', 'assets/tiles/environment-ground-32.png');
     for (const background of Object.values(fieldBackgrounds))
       this.load.image(background.key, background.path);
+    this.load.image('summer-camp-aurora', 'assets/backgrounds/summer-camp-aurora-v1.png');
+    this.load.image('summer-camp-rift', 'assets/effects/camp-rift-v1.png');
     this.load.spritesheet('environment-objects', 'assets/tiles/environment-objects-32.png',
       { frameWidth: 32, frameHeight: 32 });
     for (const team of roleTeams) {
@@ -139,7 +146,18 @@ export class PrototypeScene extends Phaser.Scene {
     }
     groundLayer.visible = false;
     const background = fieldBackgrounds[this.mapId];
-    this.add.image(background.x, background.y, background.key).setDepth(-1);
+    this.campBackground = this.add.image(background.x, background.y, background.key).setDepth(-1);
+    this.campRift = this.mapId === 'summer-camp'
+      ? this.add.image(400, 150, 'summer-camp-rift').setScale(0.75).setDepth(190).setAlpha(0)
+      : null;
+    this.campSnow = this.mapId === 'summer-camp' ? Array.from({ length: 18 }, (_, index) => {
+      const x = 28 + (index * 137) % 710;
+      const y = 25 + (index * 89) % 460;
+      return { x, y, sprite: this.add.rectangle(x, y, index % 3 === 0 ? 3 : 2, 2,
+        0xf4fcff, 0.75).setDepth(210) };
+    }) : [];
+    this.campWeatherMs = 0;
+    this.syncPrologueVisuals();
     this.waterLayer = map.createLayer('water', tiles);
     if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
     this.waterLayer.visible = false;
@@ -265,18 +283,20 @@ export class PrototypeScene extends Phaser.Scene {
     this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 2, 18, 5, 0x12291f, 0.55)
       .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
-    const sheet = digimonSpriteSheets[this.getPartnerId()];
-    const walkSheet = fieldWalkSpriteSheets[this.getPartnerId()];
-    const x = this.actor.x;
-    const y = this.actor.y - 56;
-    const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
-    const sprite = this.add.image(x, y, walkSheet.key, 0)
-      .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
-      .setScale(fieldDigimonScale[this.getPartnerId()])
-      .setDepth(y + 14);
-    this.partnerFollower = { x, y, sprite, shadow,
-      walk: { direction: 'down', elapsedMs: 0 } };
-    this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
+    if (this.mapId !== 'summer-camp') {
+      const sheet = digimonSpriteSheets[this.getPartnerId()];
+      const walkSheet = fieldWalkSpriteSheets[this.getPartnerId()];
+      const x = this.actor.x;
+      const y = this.actor.y - 56;
+      const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
+      const sprite = this.add.image(x, y, walkSheet.key, 0)
+        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+        .setScale(fieldDigimonScale[this.getPartnerId()])
+        .setDepth(y + 14);
+      this.partnerFollower = { x, y, sprite, shadow,
+        walk: { direction: 'down', elapsedMs: 0 } };
+      this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
+    }
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -288,6 +308,13 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    this.campWeatherMs += Math.min(Math.max(delta, 0), 50);
+    if (this.campStage === 'snow') for (const flake of this.campSnow) {
+      flake.sprite.x = flake.x + Math.sin(this.campWeatherMs / 420 + flake.x) * 5;
+      flake.sprite.y = (flake.y + this.campWeatherMs / 18) % 512;
+    }
+    if (this.campRift && (this.campStage === 'crossing' || this.campStage === 'done'))
+      this.campRift.setAlpha(0.8 + Math.sin(this.campWeatherMs / 270) * 0.12);
     updateAmbientParticles(this.ambientParticles.map((particle) => particle.state), delta);
     for (const particle of this.ambientParticles) {
       particle.sprite.x = particle.state.x;
@@ -383,6 +410,18 @@ export class PrototypeScene extends Phaser.Scene {
     }
     const interactionDown = this.interactKey?.isDown ?? false;
     if (interactionDown && !this.interactionWasDown) {
+      if (this.mapId === 'summer-camp') {
+        const cue = Object.entries(campPrologueCues).find(([id, point]) =>
+          (id === 'sky-light' && this.campStage === 'aurora'
+            || id === 'crossing' && this.campStage === 'crossing')
+          && Math.hypot(point.x - actor.x, point.y - actor.y) <= point.radius);
+        if (cue) {
+          this.bridge.emitEvent({ type: 'prologue-cue', sceneId: PROTOTYPE_SCENE_ID,
+            beatId: cue[0] as 'sky-light' | 'crossing' });
+          this.interactionWasDown = true;
+          return;
+        }
+      }
       const item = this.fieldItems.find((candidate) =>
         Math.hypot(candidate.x - actor.x, candidate.y - actor.y) <= 48);
       if (item) {
@@ -479,6 +518,10 @@ export class PrototypeScene extends Phaser.Scene {
       this.dialogueActive = command.active;
       return;
     }
+    if (command.type === 'sync-prologue-visuals') {
+      this.syncPrologueVisuals();
+      return;
+    }
     if (command.type === 'move-story-actor') {
       if (!Number.isFinite(command.x) || !Number.isFinite(command.y)) return;
       const playerRole = resolveActiveTeams(this.getPartnerId(), new Set(roleTeams.map((team) => team.roleId))).playerTeam.roleId;
@@ -540,6 +583,17 @@ export class PrototypeScene extends Phaser.Scene {
     this.interactionWasDown = false;
   }
 
+  private syncPrologueVisuals(): void {
+    if (this.mapId !== 'summer-camp' || !this.campBackground) return;
+    this.campStage = !this.hasStoryFlag('camp-snow-seen') ? 'snow'
+      : !this.hasStoryFlag('camp-light-seen') ? 'aurora'
+        : !this.hasStoryFlag('camp-party-arrived') ? 'crossing' : 'done';
+    this.campBackground.setTexture(this.campStage === 'snow'
+      ? fieldBackgrounds['summer-camp'].key : 'summer-camp-aurora');
+    for (const flake of this.campSnow) flake.sprite.setVisible(this.campStage === 'snow');
+    this.campRift?.setAlpha(this.campStage === 'crossing' || this.campStage === 'done' ? 0.8 : 0);
+  }
+
   private clearSceneReferences(): void {
     this.transitionTimer?.remove(false);
     this.transitionTimer = null;
@@ -552,6 +606,9 @@ export class PrototypeScene extends Phaser.Scene {
     if (this.interactKey) this.input.keyboard?.removeKey(this.interactKey, true, true);
     this.interactKey = null;
     this.npcs = [];
+    this.campBackground = null;
+    this.campRift = null;
+    this.campSnow = [];
     this.followers = [];
     this.fieldItems = [];
     this.playerEventTarget = null;

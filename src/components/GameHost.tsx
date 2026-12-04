@@ -48,7 +48,8 @@ import { CodexPanel } from './CodexPanel';
 import { WorldMapPanel } from './WorldMapPanel';
 import { PausePanel } from './PausePanel';
 import type { KeyboardKey } from '../domain/inputActions';
-import { completePrologueBeat, nextPrologueBeat } from '../domain/summerCampFlow';
+import { completePrologueBeat, nextPrologueBeat, triggeredPrologueBeat,
+  type PrologueTrigger } from '../domain/summerCampFlow';
 import type { FieldSnapshot } from '../domain/fieldSnapshot';
 import { PrologueTracker } from './PrologueTracker';
 import { GameMenu, type GameMenuTab } from './GameMenu';
@@ -203,8 +204,8 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
     let activeBattleDifficulty: Difficulty = 'normal';
     let activeBattleParty: CompanionRoleId[] = [];
-    const openPrologue = () => {
-      const beat = nextPrologueBeat(progress.player.partnerId, new Set(progress.flags));
+    const openPrologue = (trigger: PrologueTrigger = 'auto') => {
+      const beat = triggeredPrologueBeat(progress.player.partnerId, new Set(progress.flags), trigger);
       if (!beat) return;
       const lines = resolveDialogue(dialogues[beat.dialogueId], {
         playerName: profileRef.current.name,
@@ -372,9 +373,15 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
             setNpcMessage('숲 탐험 목표 완료');
           }
         }
-        if (event.mapId === 'summer-camp'
-          || (progress.player.partnerId === 'gatomon' && event.mapId === 'sample-field'
-            && !progress.flags.includes('light-intro-complete'))) openPrologue();
+        const pendingBeat = nextPrologueBeat(progress.player.partnerId, new Set(progress.flags));
+        if (event.mapId === 'summer-camp' && pendingBeat?.id === 'unexpected-snow'
+          || event.mapId === 'sample-field' && (pendingBeat?.id === 'home-light'
+            || pendingBeat?.id === 'first-arrival'))
+          openPrologue();
+        return;
+      }
+      if (event.type === 'prologue-cue') {
+        openPrologue(event.beatId);
         return;
       }
       if (event.type === 'prologue-beat-completed') {
@@ -384,8 +391,10 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
           persistProgress();
           setProgressView(progress);
         }
-        if (nextPrologueBeat(progress.player.partnerId, new Set(progress.flags))) openPrologue();
-        else bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+        bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
+        bridge.sendCommand({ type: 'sync-prologue-visuals', sceneId: PROTOTYPE_SCENE_ID });
+        if (event.beatId === 'crossing') bridge.sendCommand({ type: 'play-story-transition',
+          sceneId: PROTOTYPE_SCENE_ID, color: 'white', durationMs: 400 });
         return;
       }
       if (event.type === 'item-collected') {
@@ -533,9 +542,11 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       </header>
       <div className="game-hud">
         {status !== 'battle' && <GrowthHud progress={progressView} />}
-        {(currentMapId === 'summer-camp' || (currentMapId === 'sample-field'
-          && progressView.player.partnerId === 'gatomon'
-          && !progressView.flags.includes('light-intro-complete')))
+        {(currentMapId === 'summer-camp' && nextPrologueBeat(progressView.player.partnerId,
+          new Set(progressView.flags))?.id !== 'first-arrival'
+          || currentMapId === 'sample-field' && (progressView.player.partnerId === 'gatomon'
+            && !progressView.flags.includes('light-intro-complete')
+            || nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))?.id === 'first-arrival'))
           && <PrologueTracker progress={progressView} />}
       </div>
       {status === 'battle' && battleHud && <BattleHud view={battleHud} companions={companionHealth} />}
@@ -568,9 +579,11 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
             bridgeRef.current?.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: false });
           }} />}
         {!dialogue && (currentMapId === 'summer-camp'
-          || (currentMapId === 'sample-field' && progressView.player.partnerId === 'gatomon'
-            && !progressView.flags.includes('light-intro-complete')))
-          && nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))
+          && nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))?.id === 'unexpected-snow'
+          || currentMapId === 'sample-field' && (progressView.player.partnerId === 'gatomon'
+            && !progressView.flags.includes('light-intro-complete')
+            || nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))?.id === 'first-arrival'))
+          && triggeredPrologueBeat(progressView.player.partnerId, new Set(progressView.flags), 'auto')
           && <button type="button" onClick={() => openPrologueRef.current()}>프롤로그 계속</button>}
         {status === 'battle' && (battleResult
           ? <BattleResult summary={battleResult} onReturn={() => bridgeRef.current?.sendCommand({

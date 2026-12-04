@@ -45,7 +45,7 @@ export const dialogues = {
       { id: 'aurora-player-knowledge', speakerRoleId: 'knowledge', playerRoleId: 'knowledge',
         expression: 'curious', text: '저 빛은 평범한 오로라와 달라 보여. 거리를 유지하자.' },
       { id: 'aurora-player-other', speakerRoleId: 'courage', excludePlayerRoleId: 'knowledge',
-        text: '{{player.partner}}와 함께 빛이 움직이는 방향을 보자.' },
+        text: '일행과 함께 빛이 움직이는 방향을 보자.' },
     ],
   },
   'summer-camp-crossing': {
@@ -55,6 +55,17 @@ export const dialogues = {
         text: '{{player.name}}, 빛이 바로 앞까지 왔어. 손을 놓지 마.' },
       { id: 'crossing-player-courage', speakerRoleId: 'courage', playerRoleId: 'courage',
         text: '빛이 코앞이야. 다들 함께 움직여!' },
+    ],
+  },
+  'first-world-arrival': {
+    id: 'first-world-arrival',
+    lines: [
+      { id: 'arrival-courage-npc', speakerRoleId: 'courage', excludePlayerRoleId: 'courage',
+        expression: 'curious', text: '{{player.name}}, 캠프 길이 사라졌어. 저 친구가 우리를 기다렸대.' },
+      { id: 'arrival-courage-player', speakerRoleId: 'courage', playerRoleId: 'courage',
+        expression: 'curious', text: '캠프가 아니야. 너는 {{player.partner}}라고? 우리를 기다렸다고?' },
+      { id: 'arrival-knowledge', speakerRoleId: 'knowledge', expression: 'curious',
+        text: '나무도 하늘도 낯설어. 같은 곳으로 떨어졌는지 흔적을 따라가 보자.' },
     ],
   },
   'light-home-intro': {

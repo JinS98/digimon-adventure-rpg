@@ -22,6 +22,7 @@ export type GameEvent =
   | { type: 'scene-ready'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'map-entered'; sceneId: typeof PROTOTYPE_SCENE_ID; mapId: FieldSnapshot['mapId'] }
   | { type: 'prologue-beat-completed'; sceneId: typeof PROTOTYPE_SCENE_ID; beatId: string }
+  | { type: 'prologue-cue'; sceneId: typeof PROTOTYPE_SCENE_ID; beatId: 'sky-light' | 'crossing' }
   | { type: 'scene-stopped'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'npc-interaction'; sceneId: typeof PROTOTYPE_SCENE_ID; roleId: string }
   | { type: 'landmark-inspected'; sceneId: typeof PROTOTYPE_SCENE_ID; landmarkId: FieldLandmarkId }
@@ -46,6 +47,7 @@ export type GameCommand =
   | { type: 'restart-scene'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'sync-field-companions'; sceneId: typeof PROTOTYPE_SCENE_ID; joinedRoleIds: CompanionRoleId[] }
   | { type: 'set-dialogue-active'; sceneId: typeof PROTOTYPE_SCENE_ID; active: boolean }
+  | { type: 'sync-prologue-visuals'; sceneId: typeof PROTOTYPE_SCENE_ID }
   | { type: 'move-story-actor'; sceneId: typeof PROTOTYPE_SCENE_ID;
       actorRoleId: RoleId; actor: 'player' | 'npc'; x: number; y: number }
   | { type: 'focus-story-actor'; sceneId: typeof PROTOTYPE_SCENE_ID;

@@ -18,13 +18,23 @@ export const summerCampQuest = {
   beats: [
     { id: 'unexpected-snow', objective: '한여름의 눈을 보고 일행을 확인한다',
       dialogueId: 'summer-camp-snow', completionFlag: 'camp-snow-seen' },
-    { id: 'sky-light', objective: '하늘의 빛을 조사한다',
+    { id: 'sky-light', objective: '캠프 북쪽 길에서 하늘의 빛을 T로 조사한다',
       dialogueId: 'summer-camp-aurora', completionFlag: 'camp-light-seen' },
-    { id: 'crossing', objective: '일행과 함께 빛을 통과한다',
+    { id: 'crossing', objective: '빛의 중심으로 이동해 T로 일행을 모은다',
       dialogueId: 'summer-camp-crossing', completionFlag: 'camp-party-arrived' },
   ] as const satisfies readonly CampBeat[],
   completionFlag: 'camp-party-arrived' as StoryFlagId,
   nextEventId: 'first-encounter',
+} as const;
+
+export const firstArrivalBeat = {
+  id: 'first-arrival', objective: '낯선 숲길에서 파트너와 일행을 확인한다',
+  dialogueId: 'first-world-arrival', completionFlag: 'first-arrival-seen',
+} as const satisfies CampBeat;
+
+export const campPrologueCues = {
+  'sky-light': { x: 400, y: 224, radius: 48 },
+  crossing: { x: 400, y: 144, radius: 48 },
 } as const;
 
 export const lightIntroQuest = {

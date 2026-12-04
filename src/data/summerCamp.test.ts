@@ -35,6 +35,11 @@ describe('summer camp prologue data', () => {
       expect(lines.some((line) => line.speaker === 'player' && line.id.startsWith('snow-player-'))).toBe(true);
       expect(lines.every((line) => !line.text.includes('{{'))).toBe(true);
       expect(lines.every((line) => line.speaker !== 'light')).toBe(true);
+      const arrival = resolveDialogue(dialogues['first-world-arrival'], {
+        playerName: '테스터', partnerName: '파트너', partnerId: team.partnerId, flags: new Set(),
+      });
+      expect(arrival).toHaveLength(2);
+      expect(arrival.some((line) => line.text.includes('테스터') || line.text.includes('파트너'))).toBe(true);
     }
   });
 

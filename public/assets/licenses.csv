@@ -1,4 +1,8 @@
 file,source,license,usage_scope
+backgrounds/source/summer-camp-aurora-ai.png,created-for-project with OpenAI imagegen by editing project summer-camp-v2.png,original-fan-art-character-IP-separate,original aurora dusk camp source for 1999-inspired prologue; no extracted anime frame
+backgrounds/summer-camp-aurora-v1.png,derived from summer-camp-aurora-ai.png by scripts/generate-prologue-art.mjs,original-fan-art-character-IP-separate,768x512 aligned aurora camp background
+effects/source/camp-rift-ai.png,created-for-project with OpenAI imagegen using project aurora palette reference,original-fan-art-character-IP-separate,original transparent teal-violet crossing rift source; no extracted anime frame
+effects/camp-rift-v1.png,derived from camp-rift-ai.png by scripts/generate-prologue-art.mjs,original-fan-art-character-IP-separate,256x256 transparent camp portal effect
 samples/grass-tile-32.svg,created-for-project,all-rights-reserved,temporary art review sample for this project
 samples/explorer-48x64.svg,created-for-project,all-rights-reserved,temporary art review sample for this project
 tiles/field-tiles.svg,created-for-project,all-rights-reserved,temporary exploration tiles for this project

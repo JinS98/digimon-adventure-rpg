@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { enterFirstField } from './prologue-screen-route.mjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
@@ -33,9 +34,7 @@ try {
   await page.getByRole('button', { name: '확정하고 시작' }).click();
   const dialogue = page.getByRole('region', { name: '대화' });
   await dialogue.waitFor();
-  for (let step = 0; step < 100 && await dialogue.isVisible(); step++)
-    await dialogue.getByRole('button').first().click();
-  await hold(page, 'ArrowUp', 3800);
+  await enterFirstField(page);
   await page.getByText('타격검수 · 디지털 월드').waitFor();
   await hold(page, 'ArrowRight', 550);
   await page.getByText('타격검수 · 숲').waitFor();

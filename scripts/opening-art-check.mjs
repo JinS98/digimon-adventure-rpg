@@ -4,10 +4,23 @@ import { PNG } from 'pngjs';
 
 const art = [
   ['backgrounds/summer-camp-v2.png', 768, 512],
+  ['backgrounds/summer-camp-aurora-v1.png', 768, 512],
   ['backgrounds/first-field-v2.png', 960, 640],
   ['backgrounds/file-island-forest-v2.png', 1536, 1024],
 ];
 const licenses = readFileSync('public/assets/licenses.csv', 'utf8');
+const riftPath = 'effects/camp-rift-v1.png';
+const rift = PNG.sync.read(readFileSync(`public/assets/${riftPath}`));
+assert.deepEqual([rift.width, rift.height], [256, 256]);
+assert(licenses.includes(riftPath));
+assert(licenses.includes('effects/source/camp-rift-ai.png'));
+assert(licenses.includes('backgrounds/source/summer-camp-aurora-ai.png'));
+let transparent = 0, luminous = 0;
+for (let pixel = 0; pixel < rift.data.length; pixel += 4) {
+  if (rift.data[pixel + 3] < 20) transparent++;
+  if (rift.data[pixel + 3] > 180 && rift.data[pixel + 1] > 130) luminous++;
+}
+assert(transparent > 10000 && luminous > 1000, 'Camp rift must have transparent edges and bright core');
 for (const [path, width, height] of art) {
   const image = PNG.sync.read(readFileSync(`public/assets/${path}`));
   assert.deepEqual([image.width, image.height], [width, height], path);
@@ -99,4 +112,4 @@ for (const [index, role] of roles.entries()) {
 }
 for (const expression of ['curious', 'cheerful'])
   assert(licenses.includes(`sprites/source/adventure-children-${expression}-ai.png`));
-console.log('Opening art: three painted maps, Agumon, eight four-way NPCs, 24 portraits, role players and field walk sheets');
+console.log('Opening art: three painted maps and aurora variant, transparent rift, Agumon, eight four-way NPCs, 24 portraits, role players and field walk sheets');

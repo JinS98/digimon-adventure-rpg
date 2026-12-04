@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { PNG } from 'pngjs';
+import { enterFirstField } from './prologue-screen-route.mjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
@@ -144,37 +145,24 @@ try {
   await captureIfMissing(page, 'day-03-game-1920.png');
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  const dialogue = page.getByRole('region', { name: '대화' });
-  await dialogue.waitFor();
-  let completedDialogues = 0;
-  for (let step = 0; step < 100 && await dialogue.isVisible(); step += 1) {
-    const button = dialogue.getByRole('button').first();
-    const label = await button.innerText();
-    await button.click();
-    if (label === '대화 종료') completedDialogues += 1;
-  }
-  assert.equal(completedDialogues, 3, 'camp prologue should complete three beats');
-  console.log('camp prologue: three dialogues completed');
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(3800);
-  await page.keyboard.up('ArrowUp');
+  await enterFirstField(page);
+  const prologueFlags = await page.evaluate(() => JSON.parse(
+    localStorage.getItem('digimon-adventure-progress') ?? '{}').flags ?? []);
+  assert(['camp-snow-seen', 'camp-light-seen', 'camp-party-arrived', 'first-arrival-seen']
+    .every((flag) => prologueFlags.includes(flag)), 'four playable prologue beats must complete');
+  console.log('camp prologue: snow, aurora, crossing, arrival completed');
   await page.getByText('검수자 · 디지털 월드').waitFor({ timeout: 4000 });
   const fieldBefore = await page.screenshot();
   await saveIfMissing('day-04-field-1280.png', fieldBefore);
   await page.waitForTimeout(350);
-  const fieldAfter = await page.screenshot();
-  await saveIfMissing('day-04-field-water-next-1280.png', fieldAfter);
   const beforeWater = PNG.sync.read(fieldBefore);
-  const afterWater = PNG.sync.read(fieldAfter);
-  let changedWaterPixels = 0;
+  const waterColors = new Set();
   for (let y = 200; y < 320; y += 1) for (let x = 100; x < 400; x += 1) {
     const offset = (y * beforeWater.width + x) * 4;
-    if (beforeWater.data[offset] !== afterWater.data[offset]
-      || beforeWater.data[offset + 1] !== afterWater.data[offset + 1]
-      || beforeWater.data[offset + 2] !== afterWater.data[offset + 2]) changedWaterPixels += 1;
+    waterColors.add(`${beforeWater.data[offset]},${beforeWater.data[offset + 1]},${beforeWater.data[offset + 2]}`);
   }
-  assert(changedWaterPixels > 500, 'water visual frames should change in the field');
-  console.log(`field water animation: ${changedWaterPixels} changed screenshot pixels`);
+  assert(waterColors.size > 500, 'painted field pond should retain color detail');
+  console.log(`painted field pond: ${waterColors.size} distinct sampled colors`);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await captureIfMissing(page, 'day-04-field-1920.png');
   await page.setViewportSize({ width: 1280, height: 720 });

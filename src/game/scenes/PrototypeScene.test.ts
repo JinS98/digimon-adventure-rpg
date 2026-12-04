@@ -431,7 +431,7 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings(),
       () => 'normal', () => 'agumon', () => false, () => 'grove-entry');
     const view = scene as unknown as TestSceneView;
-    scene.init();
+    scene.init({});
     scene.create();
     expect(view.actors.at(-1)).toMatchObject({ x: 160, y: 180 });
     scene.init({ mapId: 'sample-field', spawnX: 320, spawnY: 180 });
@@ -1164,6 +1164,7 @@ it('loads the camp without the replaced NPC and guards its exit until the story 
   expect(view.images.some((image) => image.key === 'camp-tent-temp')).toBe(false);
   expect((scene as unknown as { npcs: Array<{ roleId: string }> }).npcs.map((npc) => npc.roleId))
     .toEqual(['friendship', 'love', 'knowledge', 'purity', 'sincerity', 'hope']);
+  expect((scene as unknown as { partnerFollower: unknown }).partnerFollower).toBeNull();
   expect(events).toHaveBeenCalledWith({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID,
     mapId: 'summer-camp' });
   const actor = view.actors.at(-1)!;

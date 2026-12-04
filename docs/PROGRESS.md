@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~13의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~14의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 14 — 프롤로그·디지털 월드 도착 완료 (2026-12-05)
+
+- 변경 파일: `src/data/summerCamp.ts`·`dialogues.ts`·`storyFlags.ts`, `src/domain/summerCampFlow.ts`와 테스트, `src/components/GameHost.tsx`·`PrologueTracker.tsx`, `src/game/gameBridge.ts`·`scenes/PrototypeScene.ts`와 테스트, 아트 원본·파생본 4장 및 생성·검사 스크립트, 브라우저 경로 스크립트, `public/assets/licenses.csv`, `docs/refinement/ANIME-REFERENCES.md`·`day-14.md`, 캡처 8장.
+- 구현: 1999년판 1화 공식 사건 순서에 맞춰 눈·오로라 관찰·빛의 틈 조사·이동·낯선 세계 도착을 실제 걷기와 `T` 상호작용으로 연결했다. 오로라 캠프와 투명 포털, 눈 입자, 흰 화면 전환을 적용했다. 캠프에는 인간 아이들만 보이고 디지털 월드에서 파트너가 등장한다. 순서·중복 방지 플래그를 저장하고 기존 스키마 버전은 유지했다.
+- 검증: `npm run test` 103파일 215/215, `npm run build`, `npm run art:opening-check`, `npm run test:screen`, `node scripts/opening-background-screen.mjs`, `node scripts/refinement-day14-screen.mjs` 통과. Chrome에서 잠긴 출구, 중간 저장·불러오기, 아구몬과 파피몬 역할, 캠프→첫 필드→숲→슬롯 복원, 0개 페이지 예외를 확인했다. 이전 화면 스크립트의 짧은 `T` 입력·숲 문구 타이밍·구형 물 애니메이션 검사를 수정했다. 빈 Scene 초기화 데이터가 저장 체크포인트를 무시하는 오류도 복원 캡처 검수에서 발견해 고친 뒤 재실행했다. [상세·캡처·사용자 체크리스트](refinement/day-14.md#2026-12-05-구현검수).
+- 남은 문제: 가트몬 집 분기 실제 화면, 모든 중간 플래그 복원, 슬롯 비동기 기록 도중 즉시 종료, 집단 이동 애니메이션·다른 여섯 디지몬의 첫 만남·파트너 첫 대사 초상화, 오로라 애니메이션·사운드는 미검증 또는 미구현이다. 빌드 청크 경고와 Day 04~08 그래픽 품질 과제가 남는다. 다음 작업은 Refinement Day 15 쿠가몬 보스·용기 진화 사건이다.
 
 ## Refinement Day 13 — 동료 아이 NPC 방향·표정 완료 (2026-12-05)
 

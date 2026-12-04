@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { enterFirstField } from './prologue-screen-route.mjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
@@ -34,10 +35,9 @@ try {
   await dialogue.waitFor();
   await dialogue.locator('img[src^="/assets/portraits/adventure-"]').first().waitFor();
   await page.screenshot({ path: resolve(evidence, 'opening-dialogue-v2.png') });
-  for (let step = 0; step < 100 && await dialogue.isVisible(); step++)
-    await dialogue.getByRole('button').first().click();
-  await page.screenshot({ path: resolve(evidence, 'opening-camp-v2.png') });
-  await hold(page, 'ArrowUp', 3800);
+  await enterFirstField(page, async () => {
+    await page.screenshot({ path: resolve(evidence, 'opening-camp-v2.png') });
+  });
   await page.getByText('배경검수 · 디지털 월드').waitFor({ timeout: 5000 });
   await page.screenshot({ path: resolve(evidence, 'opening-field-v2.png') });
   await hold(page, 'ArrowRight', 550);
