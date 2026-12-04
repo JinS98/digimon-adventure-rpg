@@ -58,6 +58,7 @@ import { AudioSettingsPanel } from './AudioSettingsPanel';
 import { AccessibilitySettingsPanel } from './AccessibilitySettingsPanel';
 import { SettingsPersistenceStatus } from './SettingsPersistenceStatus';
 import { matchesKeyboardKey } from '../domain/keyboardCode';
+import type { FormId } from '../data/forms';
 
 type HostStatus = 'starting' | 'ready' | 'battle' | 'stopped' | 'error';
 
@@ -97,6 +98,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   const [progressView, setProgressView] = useState(() => loadProgress(window.localStorage));
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
   const [battleHud, setBattleHud] = useState<BattleHudView | null>(null);
+  const [evolvingForm, setEvolvingForm] = useState<FormId | null>(null);
   const [storageError, setStorageError] = useState(false);
   const [paused, setPaused] = useState(false);
   const [activePanel, setActivePanel] = useState<GameMenuTab | null>(null);
@@ -225,12 +227,14 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         setDialogue(null);
         useSettings.getState().setBattleActive(true);
         setBattleHud(null);
+        setEvolvingForm(null);
         activeBattleDifficulty = event.difficulty;
         activeBattleParty = event.companionRoleIds;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
         if (progress.player.partnerId === 'agumon') bridge.sendCommand({ type: 'set-battle-form',
-          sceneId: BATTLE_SCENE_ID, formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon' });
+          sceneId: BATTLE_SCENE_ID, formId: progress.player.currentForm === 'greymon' ? 'greymon' : 'agumon',
+          mode: 'sync' });
         bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID, flags: [...progress.flags] });
         bridge.sendCommand({ type: 'set-companion-forms', sceneId: BATTLE_SCENE_ID, unlocked: progress.companions });
         bridge.sendCommand({ type: 'set-companion-affinity', sceneId: BATTLE_SCENE_ID, affinity: progress.affinity });
@@ -258,6 +262,10 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-phase') {
         setNpcMessage(`보스 ${event.phase}페이즈`);
+        return;
+      }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'form-transition') {
+        setEvolvingForm(event.phase === 'started' ? event.formId : null);
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ended') {
@@ -325,7 +333,9 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
           progress = next;
           persistProgress();
           setProgressView(progress);
-          bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: target });
+          const audio = useSettings.getState().audio;
+          bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
+            formId: target, mode: 'transition', volume: audio.muted ? 0 : audio.volume * 0.5 });
           setNpcMessage(`${target === 'greymon' ? '그레이몬' : '아구몬'} 형태 · Q ${skillsForForm(target)[0]}`);
         } catch (error) { setNpcMessage(error instanceof Error && error.message === 'Insufficient evolution energy'
           ? '진화 에너지가 부족합니다.' : '아직 해금되지 않은 형태입니다.'); }
@@ -341,6 +351,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         setBattleResult(null);
         setCompanionHealth([]);
         setBattleHud(null);
+        setEvolvingForm(null);
         setNpcMessage(event.reason === 'fled' ? '도주하여 필드로 돌아왔습니다.' : '필드로 돌아왔습니다.');
         return;
       }
@@ -527,6 +538,9 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
           && <PrologueTracker progress={progressView} />}
       </div>
       {status === 'battle' && battleHud && <BattleHud view={battleHud} companions={companionHealth} />}
+      {status === 'battle' && evolvingForm && <div className="evolution-banner" role="status">
+        {evolvingForm === 'greymon' ? '진화 중 · 그레이몬' : '퇴화 중 · 아구몬'}
+      </div>}
       {(storageError || saveError || status === 'error') && <div className="game-alerts" role="alert">
         {storageError && <p>진행 내용을 슬롯에 저장하지 못했습니다.</p>}
         {saveError && <p>난이도를 슬롯에 저장하지 못했습니다.</p>}

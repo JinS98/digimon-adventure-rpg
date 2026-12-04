@@ -119,7 +119,7 @@ try {
   await boss.evaluate(() => {
     const { game, bridge } = window.day11Boss;
     bridge.sendCommand({ type: 'set-battle-level', sceneId: 'Battle', level: 2 });
-    bridge.sendCommand({ type: 'set-battle-form', sceneId: 'Battle', formId: 'greymon' });
+    bridge.sendCommand({ type: 'set-battle-form', sceneId: 'Battle', formId: 'greymon', mode: 'sync' });
     const scene = game.scene.getScene('Battle');
     scene.player.x = 300;
     scene.enemyAttack = 0;

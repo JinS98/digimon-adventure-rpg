@@ -4,3 +4,5 @@ export const formSkillIds = {
 } as const;
 
 export type FormId = keyof typeof formSkillIds;
+
+export const formHealthBonus: Record<FormId, number> = { agumon: 0, greymon: 24 };

@@ -65,3 +65,6 @@ effects/source/cool-flash-ai.png,created-for-project with OpenAI imagegen,all-ri
 effects/cool-flash-frames.png,derived from cool-flash-ai.png by scripts/generate-battle-effects.mjs,all-rights-reserved,64x64 transparent pixel FX frames for rapid shot
 effects/source/mega-flame-ai.png,created-for-project with OpenAI imagegen,all-rights-reserved,original transparent four-phase large flame source; no extracted anime frame
 effects/mega-flame-frames.png,derived from mega-flame-ai.png by scripts/generate-battle-effects.mjs,all-rights-reserved,64x64 transparent pixel FX frames for Mega Flame
+effects/source/evolution-courage-ai.png,created-for-project with OpenAI imagegen,all-rights-reserved,original transparent four-phase evolution halo source; no extracted anime frame
+effects/evolution-courage-frames.png,derived from evolution-courage-ai.png by scripts/generate-evolution-fx.mjs,all-rights-reserved,128x128 transparent pixel frames for evolution and devolution
+audio/evolution-courage.wav,generated-for-project by scripts/generate-evolution-chime.mjs,all-rights-reserved,original synthesized ascending evolution chime

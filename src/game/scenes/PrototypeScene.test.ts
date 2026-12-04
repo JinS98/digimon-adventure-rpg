@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => {
-  type Listener = { callback: () => void; context: unknown };
+  type Listener = { callback: () => void; context: unknown; once: boolean };
 
   class SceneEvents {
     private listeners = new Map<string, Listener[]>();
 
     once(event: string, callback: () => void, context: unknown) {
-      this.listeners.set(event, [...(this.listeners.get(event) ?? []), { callback, context }]);
+      this.listeners.set(event, [...(this.listeners.get(event) ?? []), { callback, context, once: true }]);
+    }
+
+    on(event: string, callback: () => void, context: unknown) {
+      this.listeners.set(event, [...(this.listeners.get(event) ?? []), { callback, context, once: false }]);
     }
 
     off(event: string, callback: () => void, context: unknown) {
@@ -18,7 +22,7 @@ vi.mock('phaser', () => {
 
     emit(event: string) {
       const listeners = this.listeners.get(event) ?? [];
-      this.listeners.delete(event);
+      this.listeners.set(event, listeners.filter((listener) => !listener.once));
       for (const listener of listeners) listener.callback.call(listener.context);
     }
 
@@ -50,7 +54,8 @@ vi.mock('phaser', () => {
     restartData: unknown = null;
     scene = { restart: (data?: unknown) => { this.restartCount += 1; this.restartData = data; },
       pause: vi.fn(), launch: vi.fn(), stop: vi.fn(), resume: vi.fn() };
-    load = { tilemapTiledJSON: vi.fn(), image: vi.fn(), svg: vi.fn(), spritesheet: vi.fn() };
+    load = { tilemapTiledJSON: vi.fn(), image: vi.fn(), svg: vi.fn(), spritesheet: vi.fn(), audio: vi.fn() };
+    sound = { add: vi.fn(() => ({ play: vi.fn(), pause: vi.fn(), resume: vi.fn(), stop: vi.fn(), destroy: vi.fn() })) };
     anims = { exists: () => false, create: vi.fn(), generateFrameNumbers: () => [] };
     cameras = { main: { setBounds: vi.fn(), startFollow: vi.fn(), stopFollow: vi.fn(), pan: vi.fn(),
       resetFX: vi.fn(), fadeOut: vi.fn(), fadeIn: vi.fn(), shake: vi.fn() } };
@@ -164,7 +169,7 @@ vi.mock('phaser', () => {
   return {
     default: {
       Scene,
-      Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
+      Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy', PAUSE: 'pause', RESUME: 'resume' } },
       Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82, F: 70, G: 71, SPACE: 32,
         UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
       Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
@@ -197,7 +202,8 @@ type TestSceneView = {
   events: { emit: (event: string) => void; listenerCount: (event: string) => number };
   input: { keyboard: unknown; activePointer: { worldX: number; worldY: number; pressed: boolean; rightPressed: boolean } };
   load: { tilemapTiledJSON: ReturnType<typeof vi.fn>; image: ReturnType<typeof vi.fn>;
-    svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn> };
+    svg: ReturnType<typeof vi.fn>; spritesheet: ReturnType<typeof vi.fn>; audio: ReturnType<typeof vi.fn> };
+  sound: { add: ReturnType<typeof vi.fn> };
   make: { tilemap: () => { widthInPixels?: number; heightInPixels?: number; addTilesetImage: () => object | null; createLayer: (name?: string) => object | null; getObjectLayer: () => object | null } };
   cameras: { main: { setBounds: ReturnType<typeof vi.fn>; startFollow: ReturnType<typeof vi.fn>;
     stopFollow: ReturnType<typeof vi.fn>; pan: ReturnType<typeof vi.fn>;
@@ -768,16 +774,38 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
     view: expect.objectContaining({ player: { current: 108, max: 108, level: 2, formId: 'agumon' } }) }));
-  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon', mode: 'transition' });
+  const evolutionFx = view.actors.at(-1) as typeof view.actors[number] & { key: string; destroy: ReturnType<typeof vi.fn> };
+  expect(evolutionFx.key).toBe('fx-evolution-courage');
+  expect(onEvent).toHaveBeenCalledWith({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
+    formId: 'greymon', phase: 'started' });
+  const playerX = view.rectangles[0].x;
+  view.addedKeys.find((key) => key.code === 68)!.isDown = true;
+  scene.update(0, 50);
+  expect(view.rectangles[0].x).toBe(playerX);
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-agumon-fan'))
+    .toMatchObject({ key: 'partner-agumon-fan' });
+  for (let i = 0; i < 22; i++) scene.update(0, 50);
   expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
-  expect(view.actors.at(-1)).toMatchObject({ key: 'partner-greymon-fan', originY: 91 / 96 });
-  expect(view.tweenConfigs).toHaveLength(1);
-  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
-  expect(view.tweenConfigs).toHaveLength(1);
-  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'agumon' });
-  expect(view.tweenStops[0]).toHaveBeenCalledOnce();
-  expect(view.tweenConfigs).toHaveLength(2);
-  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon' });
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-greymon-fan'))
+    .toMatchObject({ key: 'partner-greymon-fan', originY: 91 / 96 });
+  expect(evolutionFx.destroy).toHaveBeenCalledOnce();
+  expect(onEvent).toHaveBeenCalledWith({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
+    formId: 'greymon', phase: 'completed' });
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ player: { current: 132, max: 132, level: 2, formId: 'greymon' } }) }));
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon', mode: 'transition' });
+  expect(view.sound.add).toHaveBeenCalledTimes(1);
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'agumon', mode: 'transition' });
+  view.events.emit('pause');
+  expect(view.sound.add.mock.results[1].value.pause).toHaveBeenCalledOnce();
+  view.events.emit('resume');
+  expect(view.sound.add.mock.results[1].value.resume).toHaveBeenCalledOnce();
+  for (let i = 0; i < 22; i++) scene.update(0, 50);
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ player: { current: 108, max: 108, level: 2, formId: 'agumon' } }) }));
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon', mode: 'sync' });
+  view.addedKeys.find((key) => key.code === 68)!.isDown = false;
   view.addedKeys.find((key) => key.code === 70)!.isDown = true;
   scene.update(0, 16);
   expect(onEvent).toHaveBeenCalledWith({ type: 'form-request', sceneId: BATTLE_SCENE_ID, action: 'evolve' });
@@ -799,7 +827,30 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
   expect(view.scene.resume).toHaveBeenCalledWith(PROTOTYPE_SCENE_ID);
   view.events.emit('shutdown');
-  expect(view.tweenStops.at(-1)).toHaveBeenCalledOnce();
+  expect(view.events.listenerCount('pause')).toBe(0);
+});
+
+it('cleans an unfinished evolution when leaving battle and restores the saved form without replay', () => {
+  const bridge = new GameBridge();
+  const scene = new BattleScene(bridge, createDefaultBindings());
+  const field = createFieldSnapshot('sample-field', { x: 320, y: 180 }, 'right', new Map(), new Map());
+  scene.init(createBattleContext('roamer-001', 'normal', field));
+  scene.create();
+  const view = scene as unknown as TestSceneView;
+  bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
+    formId: 'greymon', mode: 'transition', volume: 0.3 });
+  const effect = view.actors.at(-1) as typeof view.actors[number] & { destroy: ReturnType<typeof vi.fn> };
+  const sound = view.sound.add.mock.results[0].value;
+  expect(view.sound.add).toHaveBeenCalledWith('evolution-courage', { volume: 0.3 });
+  scene.update(0, 250);
+  bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'flee' });
+  view.events.emit('shutdown');
+  expect(effect.destroy).toHaveBeenCalledOnce();
+  expect(sound.stop).toHaveBeenCalledOnce();
+  expect(sound.destroy).toHaveBeenCalledOnce();
+  expect(view.events.listenerCount('pause')).toBe(0);
+  scene.update(0, 1200);
+  expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
 });
 
 it('creates one field follower for a joined NPC team and removes it on leave', () => {

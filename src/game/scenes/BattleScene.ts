@@ -41,6 +41,9 @@ import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprit
 import { digimonSpriteFrame, digimonSpriteSheets, type DigimonSpriteId } from '../../data/digimonSprites';
 import { battleEffects, battleEffectIds, isBattleEffectId, type BattleEffectId } from '../../data/battleEffects';
 import { BattleFx } from '../systems/battleFx';
+import { EvolutionSequence } from '../systems/evolutionSequence';
+import { maxHealthForForm, rescaleHealthForForm } from '../../domain/formHealth';
+import type { FormId } from '../../data/forms';
 
 type SkillAction = 'skillOne' | 'skillTwo' | 'skillThree';
 const baseSkillIds: Record<SkillAction, string> = {
@@ -52,8 +55,8 @@ export class BattleScene extends Phaser.Scene {
   private player: Phaser.GameObjects.Rectangle | null = null;
   private playerVisual: Phaser.GameObjects.Sprite | null = null;
   private playerShadow: Phaser.GameObjects.Ellipse | null = null;
-  private formEffect: Phaser.GameObjects.Ellipse | null = null;
-  private formTween: Phaser.Tweens.Tween | null = null;
+  private evolutionSequence: EvolutionSequence | null = null;
+  private evolutionSound: Phaser.Sound.BaseSound | null = null;
   private visibleForm: string = 'agumon';
   private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
@@ -122,6 +125,9 @@ export class BattleScene extends Phaser.Scene {
     for (const effect of Object.values(battleEffects)) {
       this.load.spritesheet(effect.key, effect.path, { frameWidth: 64, frameHeight: 64 });
     }
+    this.load.spritesheet('fx-evolution-courage', 'assets/effects/evolution-courage-frames.png',
+      { frameWidth: 128, frameHeight: 128 });
+    this.load.audio('evolution-courage', 'assets/audio/evolution-courage.wav');
   }
 
   create(): void {
@@ -135,6 +141,8 @@ export class BattleScene extends Phaser.Scene {
     this.playerHitWindow = { invulnerableMs: 0 };
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.once(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
+    this.events.on(Phaser.Scenes.Events.PAUSE, this.pauseEvolutionSound, this);
+    this.events.on(Phaser.Scenes.Events.RESUME, this.resumeEvolutionSound, this);
     this.cameras.main.setBounds(0, 0, sampleArena.width, sampleArena.height);
     this.add.image(0, 0, sampleArena.background.key).setOrigin(0, 0).setDepth(-10);
     this.add.image(0, 0, sampleArena.foreground.key).setOrigin(0, 0).setDepth(3);
@@ -252,38 +260,31 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
       if (command.type === 'set-battle-form' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
-        const [one, two, three] = skillsForForm(command.formId);
-        this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
-        this.skillTiming = { cooldowns: new Map(), casting: null };
-        this.player?.setFillStyle(command.formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
-        if (this.context?.playerPartnerId === 'agumon' && this.playerVisual
-          && (command.formId === 'agumon' || command.formId === 'greymon')) {
-          const sheet = partnerSpriteSheets[command.formId];
-          this.playerVisual.setTexture(sheet.key, partnerSpriteFrame('right'))
-            .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight);
+        if (this.context?.playerPartnerId !== 'agumon' || !this.playerVisual || !this.player) return;
+        if (command.mode === 'sync') {
+          this.clearEvolution();
+          this.applyForm(command.formId);
+          return;
         }
-        if (this.player && command.formId !== this.visibleForm) {
-          this.formTween?.stop();
-          this.formEffect?.destroy();
-          const effect = this.add.ellipse(this.player.x, this.player.y, 28, 32,
-            command.formId === 'greymon' ? 0xf4cf78 : 0x8bd5e1, 0.65);
-          this.formEffect = effect;
-          this.formTween = this.tweens.add({ targets: effect, scaleX: 3, scaleY: 3,
-            alpha: 0, duration: 360, ease: 'Cubic.Out', onComplete: () => {
-              effect.destroy();
-              if (this.formEffect === effect) {
-                this.formEffect = null;
-                this.formTween = null;
-              }
-            } });
-        }
-        this.visibleForm = command.formId;
-        this.emitBattleHud();
+        if (this.evolutionSequence || command.formId === this.visibleForm) return;
+        this.clearProjectiles();
+        this.fx?.dispose();
+        this.fx = new BattleFx(this);
+        this.skillTiming.casting = null;
+        this.evolutionSequence = new EvolutionSequence(this, this.playerVisual,
+          command.formId, this.player.x, this.player.y);
+        this.evolutionSound = this.sound.add('evolution-courage',
+          { volume: Math.min(1, Math.max(0, command.volume ?? 0.5)) });
+        this.evolutionSound.play();
+        this.bridge.emitEvent({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
+          formId: command.formId, phase: 'started' });
         return;
       }
       if (command.type === 'set-battle-level' && command.sceneId === BATTLE_SCENE_ID && !this.outcome) {
         const stats = statsForLevel(command.level);
-        this.playerHealth = { current: stats.maxHp, max: stats.maxHp };
+        const maxHp = this.context?.playerPartnerId === 'agumon'
+          ? maxHealthForForm(command.level, this.visibleForm as FormId) : stats.maxHp;
+        this.playerHealth = { current: maxHp, max: maxHp };
         this.playerLevel = command.level;
         this.playerAttackBonus = stats.attack - 10;
         this.playerDefense = stats.defense;
@@ -314,6 +315,20 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.evolutionSequence) {
+      const sequence = this.evolutionSequence;
+      if (sequence.update(delta)) {
+        this.evolutionSequence = null;
+        this.applyForm(sequence.targetForm);
+        this.playerHitWindow.invulnerableMs = Math.max(this.playerHitWindow.invulnerableMs, 250);
+        this.evolutionSound?.stop();
+        this.evolutionSound?.destroy();
+        this.evolutionSound = null;
+        this.bridge.emitEvent({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
+          formId: sequence.targetForm, phase: 'completed' });
+      }
+      return;
+    }
     this.fx?.update(delta);
     if (this.outcome) {
       this.clearProjectiles();
@@ -606,6 +621,34 @@ export class BattleScene extends Phaser.Scene {
     } });
   }
 
+  private applyForm(formId: FormId): void {
+    const [one, two, three] = skillsForForm(formId);
+    this.equippedSkills = { skillOne: one, skillTwo: two, skillThree: three };
+    this.skillTiming.casting = null;
+    this.player?.setFillStyle(formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
+    if (this.playerVisual) {
+      const sheet = partnerSpriteSheets[formId];
+      this.playerVisual.setTexture(sheet.key, partnerSpriteFrame('right'))
+        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+        .setScale(1).setAlpha(1);
+    }
+    if (formId !== this.visibleForm) this.playerHealth = rescaleHealthForForm(this.playerHealth, this.playerLevel, formId);
+    this.visibleForm = formId;
+    this.emitBattleHud();
+  }
+
+  private clearEvolution(): void {
+    this.evolutionSequence?.dispose();
+    this.evolutionSequence = null;
+    this.evolutionSound?.stop();
+    this.evolutionSound?.destroy();
+    this.evolutionSound = null;
+  }
+
+  private pauseEvolutionSound(): void { this.evolutionSound?.pause(); }
+
+  private resumeEvolutionSound(): void { this.evolutionSound?.resume(); }
+
   private syncCompanionVisuals(): void {
     for (const companion of this.companions) {
       const dx = companion.sprite.x - companion.visual.x;
@@ -711,10 +754,7 @@ export class BattleScene extends Phaser.Scene {
     this.clearProjectiles();
     this.fx?.dispose();
     this.fx = null;
-    this.formTween?.stop();
-    this.formEffect?.destroy();
-    this.formTween = null;
-    this.formEffect = null;
+    this.clearEvolution();
     this.unsubscribeCommand?.();
     this.unsubscribeCommand = null;
     this.movementInput?.dispose();
@@ -741,5 +781,7 @@ export class BattleScene extends Phaser.Scene {
     this.hudElapsedMs = 0;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);
+    this.events.off(Phaser.Scenes.Events.PAUSE, this.pauseEvolutionSound, this);
+    this.events.off(Phaser.Scenes.Events.RESUME, this.resumeEvolutionSound, this);
   }
 }

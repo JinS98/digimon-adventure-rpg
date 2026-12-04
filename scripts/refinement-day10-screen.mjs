@@ -104,7 +104,7 @@ try {
   await boss.evaluate(() => {
     const { game, bridge } = window.day10Boss;
     bridge.sendCommand({ type: 'set-battle-level', sceneId: 'Battle', level: 2 });
-    bridge.sendCommand({ type: 'set-battle-form', sceneId: 'Battle', formId: 'greymon' });
+    bridge.sendCommand({ type: 'set-battle-form', sceneId: 'Battle', formId: 'greymon', mode: 'sync' });
     const scene = game.scene.getScene('Battle');
     scene.applyEnemyDamage(50);
     scene.companions.find((member) => member.roleId === 'friendship').health = { current: 0, max: 60 };

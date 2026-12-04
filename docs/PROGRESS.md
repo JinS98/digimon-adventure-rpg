@@ -1,5 +1,11 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~11 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~12의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 12 — 진화 연출 구현 / 첫 스토리 해금 Day 15 연동 대기 (2026-12-04)
+
+- 변경: `BattleScene`의 전환/정리 경로, `EvolutionSequence`와 형태별 HP 규칙, `GameBridge`·`GameHost` 진화 이벤트와 표시, 생성 FX·상승음·라이선스, 테스트·화면 검증 스크립트, [Day 12 기록·사용자 체크리스트](refinement/day-12.md)를 추가했다. 저장 버전은 유지했다.
+- 검증: `npm run test` 100파일 208/208, `npm run build`, `npm run art:evolution-check`, 실제 Chrome 새 게임→미해금 거절→승리 해금→F/G 전환→일시정지→도주→슬롯 불러오기 후 형태 복원 통과. 화면 캡처 7장, 페이지 예외 0건. 첫 브라우저 시나리오에서 이어하기 후 숲 위치만 기대한 스크립트가 실패했으나 체크포인트 경로를 반영해 재실행 통과했다.
+- 남은 문제: 기존 `roamer-defeated` 첫 해금은 Day 15 보스 위기 사건으로 이관하고 구 저장을 검토해야 한다. 진화음의 실제 청취·기기별 음량 및 원작 프레임의 세부 시각 대조는 미검증이다. 팬 픽셀 권리/자세, Vite 청크 경고가 남는다. 다음 작업은 [Refinement Day 13](refinement/day-13.md) NPC 화풍·동선이다.
 
 ## Refinement Day 11 — 완료 / 전투 타격·스킬 이펙트 (2026-12-04)
 

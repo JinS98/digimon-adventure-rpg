@@ -31,6 +31,6 @@ export function AudioSettingsPanel() {
     <button type="button" disabled={audio.muted || audio.volume === 0} onClick={() => void preview()}>
       소리 미리 듣기</button>
     {previewError && <p role="alert">이 브라우저에서 소리를 재생할 수 없습니다.</p>}
-    <p>현재 효과음은 미리 듣기 소리만 제공됩니다.</p>
+    <p>진화 효과음과 미리 듣기 소리에 적용됩니다.</p>
   </fieldset>;
 }

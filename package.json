@@ -16,6 +16,7 @@
     "art:day08-check": "node scripts/day08-art-check.mjs",
     "art:forest-battle-check": "node scripts/forest-battle-art-check.mjs",
     "art:battle-fx-check": "node scripts/battle-effects-check.mjs",
+    "art:evolution-check": "node scripts/evolution-art-check.mjs",
     "art:check": "node scripts/art-sample-check.mjs",
     "verify": "npm run test && npm run build"
   },

@@ -34,6 +34,8 @@ export type GameEvent =
   | { type: 'battle-ended'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; outcome: BattleOutcome }
   | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }
   | { type: 'form-request'; sceneId: typeof BATTLE_SCENE_ID; action: 'evolve' | 'devolve' }
+  | { type: 'form-transition'; sceneId: typeof BATTLE_SCENE_ID;
+      formId: FormId; phase: 'started' | 'completed' }
   | { type: 'battle-skill'; sceneId: typeof BATTLE_SCENE_ID; skillId: string; phase: 'casting' | 'resolved' }
   | { type: 'companion-order'; sceneId: typeof BATTLE_SCENE_ID; mode: Exclude<CompanionOrder, 'auto'>; targetId: string | null }
   | { type: 'companion-health'; sceneId: typeof BATTLE_SCENE_ID;
@@ -52,7 +54,8 @@ export type GameCommand =
       color: 'black' | 'white'; durationMs: number }
   | { type: 'leave-battle'; sceneId: typeof BATTLE_SCENE_ID; mode: 'flee' | 'return' }
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
-  | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId }
+  | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId;
+      mode: 'sync' | 'transition'; volume?: number }
   | { type: 'set-companion-growth'; sceneId: typeof BATTLE_SCENE_ID; flags: string[] }
   | { type: 'set-companion-forms'; sceneId: typeof BATTLE_SCENE_ID; unlocked: Record<string, string[]> }
   | { type: 'set-companion-affinity'; sceneId: typeof BATTLE_SCENE_ID;
