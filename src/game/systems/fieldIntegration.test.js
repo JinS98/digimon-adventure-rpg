@@ -50,6 +50,7 @@ describe('field map integration', () => {
     const blocked = (x, y) => layers.collision.data[y * map.width + x] === 2;
     expect(blocked(3, 4)).toBe(true); // painted pond
     expect(blocked(8, 9)).toBe(true); // painted hedge
+    expect(blocked(8, 2)).toBe(true); // tree canopy joins the northern forest edge
     expect(blocked(24, 7)).toBe(true); // painted fallen log
     expect(blocked(12, 5)).toBe(false); // grove entrance trail
     const start = [10, 5];

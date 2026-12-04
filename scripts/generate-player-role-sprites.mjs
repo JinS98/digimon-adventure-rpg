@@ -26,8 +26,8 @@ function bounds(image, index) {
 
 for (const [index, role] of roles.entries()) {
   const sheet = new PNG({ width: 256, height: 256, colorType: 6 });
-  // Each row has an idle pose and three small stepping poses. Source views are original
-  // still drawings; the stepping offsets keep the source look without inventing limbs.
+  // Each row has an idle pose and three stepping poses. The source is still art;
+  // alternate the feet and counter-swing the arms at pixel scale.
   for (const [row, direction] of ['front', 'back', 'side', 'side'].entries()) {
     const source = views[direction];
     const { left, right, top, bottom } = bounds(source, index);
@@ -36,7 +36,7 @@ for (const [index, role] of roles.entries()) {
     const height = Math.round((bottom - top + 1) * scale);
     const mirror = row === 2;
     for (let frame = 0; frame < 4; frame++) {
-      const bob = frame === 2 ? 0 : frame === 0 ? 0 : -1;
+      const bob = frame === 2 ? 1 : frame === 0 ? 0 : -1;
       const lean = frame === 1 ? -1 : frame === 3 ? 1 : 0;
       const x0 = frame * 64 + Math.floor((64 - width) / 2) + lean;
       const y0 = row * 64 + 58 - height + bob;
@@ -45,8 +45,11 @@ for (const [index, role] of roles.entries()) {
         const sy = top + Math.min(bottom - top, Math.floor(y / scale));
         const from = at(source, sx, sy);
         if (source.data[from + 3] < 190) continue;
-        const footShift = frame === 1 && y > height * 0.78 ? -1
-          : frame === 3 && y > height * 0.78 ? 1 : 0;
+        const stride = frame === 1 ? -1 : frame === 3 ? 1 : 0;
+        const footShift = y > height * 0.76
+          ? (row < 2 ? (x < width / 2 ? stride * 3 : -stride * 3) : stride * 3)
+          : y > height * 0.3 && y < height * 0.63
+            ? (x < width / 2 ? -stride : stride) : 0;
         const dx = x0 + x + footShift;
         if (dx < frame * 64 || dx >= (frame + 1) * 64) continue;
         const to = at(sheet, dx, y0 + y);

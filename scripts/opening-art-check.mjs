@@ -35,6 +35,20 @@ for (let frame = 0; frame < 4; frame++) {
     if (agumon.data[(y * agumon.width + x) * 4 + 3] > 200) pixels++;
   assert(pixels > 120, `Agumon direction ${frame} empty`);
 }
+for (const id of ['agumon', 'gabumon', 'piyomon', 'tentomon', 'palmon',
+  'gomamon', 'patamon', 'gatomon', 'roamer']) {
+  const path = `sprites/${id}-field-walk-v1.png`;
+  const walk = PNG.sync.read(readFileSync(`public/assets/${path}`));
+  assert.deepEqual([walk.width, walk.height], [256, 256]);
+  assert(licenses.includes(path));
+  for (let direction = 0; direction < 4; direction++) {
+    let visible = 0;
+    for (let y = direction * 64; y < direction * 64 + 64; y++)
+      for (let x = 64; x < 128; x++)
+        if (walk.data[(y * walk.width + x) * 4 + 3] > 200) visible++;
+    assert(visible > 80, `${id} walk direction ${direction} empty`);
+  }
+}
 const roles = ['courage', 'friendship', 'love', 'knowledge',
   'purity', 'sincerity', 'hope', 'light'];
 for (const [index, role] of roles.entries()) {
@@ -58,4 +72,4 @@ for (const [index, role] of roles.entries()) {
     assert(visible > 120, `${role} direction ${row} empty`);
   }
 }
-console.log('Opening art: three painted maps, Agumon, eight NPCs, portraits and four-direction players');
+console.log('Opening art: three painted maps, Agumon, eight NPCs, portraits, role players and field walk sheets');

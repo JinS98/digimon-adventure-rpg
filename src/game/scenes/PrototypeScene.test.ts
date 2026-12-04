@@ -40,6 +40,7 @@ vi.mock('phaser', () => {
       setPosition: (x: number, y: number) => object }> = [];
     texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
+    graphicsObjects: Array<{ points: Array<{ x: number; y: number }>; destroyed: boolean }> = [];
     tweenConfigs: Array<{ onComplete?: () => void }> = [];
     tweenStops: Array<ReturnType<typeof vi.fn>> = [];
     tweens = { add: (config: { onComplete?: () => void }) => {
@@ -92,7 +93,19 @@ vi.mock('phaser', () => {
       },
     };
     add = {
-      graphics: () => ({ fillStyle: () => {}, fillRect: () => {} }),
+      graphics: () => {
+        const graphic = { points: [] as Array<{ x: number; y: number }>, destroyed: false,
+          setDepth: () => graphic,
+          clear: () => { graphic.points = []; return graphic; },
+          fillStyle: () => graphic,
+          fillRect: () => graphic,
+          fillPoints: (points: Array<{ x: number; y: number }>) => { graphic.points = points; return graphic; },
+          lineStyle: () => graphic,
+          strokePoints: () => graphic,
+          destroy: () => { graphic.destroyed = true; } };
+        this.graphicsObjects.push(graphic);
+        return graphic;
+      },
       rectangle: (x: number, y: number) => {
         const rectangle = { x, y, visible: true, setDepth: () => rectangle, setFillStyle: vi.fn(),
           setVisible: (visible: boolean) => { rectangle.visible = visible; return rectangle; }, destroy: vi.fn() };
@@ -126,11 +139,14 @@ vi.mock('phaser', () => {
       sprite: (x: number, y: number, key: string, frame = 0) => {
         const actor = { x, y, key, depth: 0, frame, originX: 0.5, originY: 0.5,
           played: [] as string[], stopped: 0,
-          alpha: 1, tint: 0xffffff, scale: 1, rotation: 0, flipX: false, destroy: vi.fn(),
+          alpha: 1, tint: 0xffffff, scale: 1, scaleX: 1, scaleY: 1,
+          rotation: 0, flipX: false, destroy: vi.fn(),
           anims: { play: (key: string) => { actor.played.push(key); }, stop: () => { actor.stopped += 1; } },
           setFrame: (nextFrame: number) => { actor.frame = nextFrame; return actor; },
           setDepth: (depth: number) => { actor.depth = depth; return actor; },
-          setScale: (scale: number) => { actor.scale = scale; return actor; },
+          setScale: (scaleX: number, scaleY = scaleX) => {
+            actor.scale = scaleX; actor.scaleX = scaleX; actor.scaleY = scaleY; return actor;
+          },
           setRotation: (rotation: number) => { actor.rotation = rotation; return actor; },
           setFlipX: (flipX: boolean) => { actor.flipX = flipX; return actor; },
           setAlpha: (alpha: number) => { actor.alpha = alpha; return actor; },
@@ -237,7 +253,7 @@ describe('PrototypeScene lifecycle', () => {
       getObjectLayer: () => ({ objects: [] }),
       addTilesetImage: () => ({}),
       createLayer: (name?: string) => name === 'collision'
-        ? { getTileAtWorldXY: (x: number) => x >= 330 ? { index: 1 } : null }
+        ? { getTileAtWorldXY: (x: number) => x >= 330 ? { index: 2 } : null }
         : { replaceByIndex: vi.fn() },
     });
     scene.create();
@@ -248,6 +264,40 @@ describe('PrototypeScene lifecycle', () => {
     scene.update(0, 16);
     expect(actor.x).toBe(320);
     expect(actor.y).toBeLessThan(180);
+  });
+
+  it('moves an old checkpoint off a painted tree collision tile before movement starts', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    view.make.tilemap = () => ({
+      widthInPixels: 960, heightInPixels: 640,
+      getObjectLayer: () => ({ objects: [] }),
+      addTilesetImage: () => ({}),
+      createLayer: (name?: string) => name === 'collision'
+        ? { getTileAtWorldXY: (x: number, y: number) =>
+          x >= 288 && x < 320 && y >= 160 && y < 416 ? { index: 2 } : null }
+        : { replaceByIndex: vi.fn() },
+    });
+    scene.create();
+    expect(view.actors[0]).toMatchObject({ x: 336, y: 180 });
+    expect((scene as unknown as { canOccupy: (x: number, y: number) => boolean })
+      .canOccupy(304, 200)).toBe(false);
+  });
+
+  it('uses the map entrance if an old saved position is deep inside water', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    scene.init({ mapId: 'sample-field', spawnX: 100, spawnY: 200 });
+    view.make.tilemap = () => ({
+      widthInPixels: 960, heightInPixels: 640,
+      getObjectLayer: () => ({ objects: [] }),
+      addTilesetImage: () => ({}),
+      createLayer: (name?: string) => name === 'collision'
+        ? { getTileAtWorldXY: (x: number) => x < 300 ? { index: 2 } : null }
+        : { replaceByIndex: vi.fn() },
+    });
+    scene.create();
+    expect(view.actors[0]).toMatchObject({ x: 336, y: 180 });
   });
 
   it('reports a missing collision layer', () => {
@@ -282,12 +332,12 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.preload();
-    expect(view.load.spritesheet).toHaveBeenCalledWith('partner-agumon-adventure',
-      'assets/sprites/agumon-adventure-views-v2.png', { frameWidth: 64, frameHeight: 64 });
+    expect(view.load.spritesheet).toHaveBeenCalledWith('field-walk-agumon',
+      'assets/sprites/agumon-field-walk-v1.png', { frameWidth: 64, frameHeight: 64 });
     scene.create();
     const actor = view.actors[0];
     const partner = (view as unknown as { images: Array<{ key: string; x: number; y: number;
-      frame: number; originY: number }> }).images.find((entry) => entry.key === 'partner-agumon-adventure')!;
+      frame: number; originY: number }> }).images.find((entry) => entry.key === 'field-walk-agumon')!;
     expect(actor).toMatchObject({ key: 'adventure-player-courage', originY: 58 / 64, frame: 0 });
     expect(partner).toMatchObject({ x: 320, y: 124, originY: 59 / 64, frame: 0 });
     expect(view.cameras.main.startFollow).toHaveBeenCalledWith(actor);
@@ -869,7 +919,7 @@ it('creates one field follower for a joined NPC team and removes it on leave', (
     joinedRoleIds: ['courage', 'friendship'] });
   const follower = view.images.find((sprite) => sprite.x === 288 && sprite.y === 180)!;
   expect(follower).toBeDefined();
-  expect(follower.key).toBe('digimon-gabumon-fan');
+  expect(follower.key).toBe('field-walk-gabumon');
   bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
     joinedRoleIds: ['friendship'] });
   expect(follower.destroy).not.toHaveBeenCalled();
@@ -898,7 +948,7 @@ it('keeps a joined partner following through stationary NPCs', () => {
     joinedRoleIds: ['friendship'] });
   view.actors.find((actor) => (actor as { key?: string }).key === 'adventure-player-courage')!.x = 686;
   for (let frame = 0; frame < 180; frame++) scene.update(0, 16);
-  expect(view.images.find((image) => image.key === 'digimon-gabumon-fan')?.x).toBeGreaterThan(550);
+  expect(view.images.find((image) => image.key === 'field-walk-gabumon')?.x).toBeGreaterThan(550);
   view.events.emit('shutdown');
 });
 
@@ -917,8 +967,8 @@ it('uses the selected partner and mapped enemy art without exposing collision re
   scene.create();
   expect(view.load.spritesheet).toHaveBeenCalledWith('digimon-guardian-fan',
     'assets/sprites/guardian-fan-views.png', { frameWidth: 160, frameHeight: 160 });
-  expect(view.images.some((image) => image.key === 'digimon-piyomon-fan')).toBe(true);
-  expect(view.images.some((image) => image.key === 'digimon-roamer-fan')).toBe(true);
+  expect(view.images.some((image) => image.key === 'field-walk-piyomon')).toBe(true);
+  expect(view.images.some((image) => image.key === 'field-walk-roamer')).toBe(true);
   expect(view.rectangles.some((rectangle) => rectangle.x === 500 && rectangle.y === 210)).toBe(false);
   view.events.emit('shutdown');
 });

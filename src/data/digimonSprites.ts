@@ -16,6 +16,16 @@ export const digimonSpriteSheets = {
 export type DigimonSpriteId = keyof typeof digimonSpriteSheets;
 export const digimonSpriteFrame = partnerSpriteFrame;
 
+const fieldWalkSheet = (id: string) => ({ key: `field-walk-${id}`,
+  path: `assets/sprites/${id}-field-walk-v1.png`, frameWidth: 64, frameHeight: 64 });
+export const fieldWalkSpriteSheets = {
+  agumon: fieldWalkSheet('agumon'), gabumon: fieldWalkSheet('gabumon'),
+  piyomon: fieldWalkSheet('piyomon'), tentomon: fieldWalkSheet('tentomon'),
+  palmon: fieldWalkSheet('palmon'), gomamon: fieldWalkSheet('gomamon'),
+  patamon: fieldWalkSheet('patamon'), gatomon: fieldWalkSheet('gatomon'),
+  roamer: fieldWalkSheet('roamer'),
+} as const;
+
 // Field sprites are read next to a 48x64 human sprite; keep Rookie forms at child height.
 export const fieldDigimonScale: Record<DigimonSpriteId, number> = {
   agumon: 0.78, gabumon: 0.78, piyomon: 0.78, tentomon: 0.78,

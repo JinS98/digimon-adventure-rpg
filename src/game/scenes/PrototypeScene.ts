@@ -21,7 +21,8 @@ import { advanceFieldCompanion, hasCompanionClearance } from '../systems/fieldCo
 import { followFieldTrail, type TrailPoint } from '../systems/fieldTrailFollow';
 import type { CompanionRoleId } from '../../data/companionTeams';
 import { resolveSummerCampRoute } from '../../data/summerCamp';
-import { digimonSpriteFrame, digimonSpriteSheets, fieldDigimonScale } from '../../data/digimonSprites';
+import { digimonSpriteFrame, digimonSpriteSheets, fieldDigimonScale,
+  fieldWalkSpriteSheets } from '../../data/digimonSprites';
 import { encounters } from '../../data/encounters';
 import { explorerAnimation, explorerIdleFrame, explorerWalkFrames } from '../../data/explorerAnimation';
 import { fieldLandmarks, type FieldLandmarkId } from '../../data/fieldLandmarks';
@@ -29,6 +30,7 @@ import { fieldBackgrounds } from '../../data/fieldBackgrounds';
 import { childNpcArt } from '../../data/childNpcArt';
 import { playerRoleSprite } from '../../data/playerRoleArt';
 import type { RoleId } from '../../domain/dialogue';
+import { advanceFieldWalk, type FieldWalkState } from '../systems/fieldWalkCycle';
 
 const environmentObjectFrames = { tree: 0, bush: 4, rock: 8, grass: 12,
   flower: 16, reeds: 20, stump: 24, shells: 28 } as const;
@@ -39,6 +41,7 @@ export class PrototypeScene extends Phaser.Scene {
   private actor: Phaser.GameObjects.Sprite | null = null;
   private actorShadow: Phaser.GameObjects.Ellipse | null = null;
   private partnerFollower: { x: number; y: number; sprite: Phaser.GameObjects.Image;
+    walk: FieldWalkState;
     shadow: Phaser.GameObjects.Ellipse } | null = null;
   private partnerTrail: TrailPoint[] = [];
   private collisionLayer: Phaser.Tilemaps.TilemapLayer | null = null;
@@ -52,11 +55,12 @@ export class PrototypeScene extends Phaser.Scene {
     target: { x: number; y: number } | null }> = [];
   private fieldItems: Array<{ id: ItemId; x: number; y: number; sprite: Phaser.GameObjects.Rectangle }> = [];
   private followers: Array<{ roleId: CompanionRoleId; x: number; y: number;
-    sprite: Phaser.GameObjects.Image }> = [];
+    sprite: Phaser.GameObjects.Image; walk: FieldWalkState }> = [];
   private playerEventTarget: { x: number; y: number } | null = null;
   private cameraCueTimer: Phaser.Time.TimerEvent | null = null;
   private transitionTimer: Phaser.Time.TimerEvent | null = null;
-  private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Image }> = [];
+  private monsters: Array<{ id: string; y: number; patrol: MonsterPatrol; sprite: Phaser.GameObjects.Image;
+    walk: FieldWalkState }> = [];
   private encounterCooldowns = new Map<string, number>();
   private interactKey: Phaser.Input.Keyboard.Key | null = null;
   private interactionWasDown = false;
@@ -110,6 +114,9 @@ export class PrototypeScene extends Phaser.Scene {
       this.load.spritesheet(sheet.key, sheet.path,
         { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
     }
+    for (const sheet of Object.values(fieldWalkSpriteSheets))
+      this.load.spritesheet(sheet.key, sheet.path,
+        { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
   }
 
   create(): void {
@@ -144,6 +151,8 @@ export class PrototypeScene extends Phaser.Scene {
     this.collisionLayer = map.createLayer('collision', tiles);
     if (!this.collisionLayer) throw new Error('Sample field map is missing the collision layer');
     this.collisionLayer.visible = false;
+    this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
+    this.spawn = this.findWalkableSpawn(this.spawn);
     const foreground = map.getObjectLayer('foreground');
     if (!foreground) throw new Error('Sample field map is missing the foreground layer');
     const triggers = map.getObjectLayer('triggers');
@@ -201,11 +210,14 @@ export class PrototypeScene extends Phaser.Scene {
       const enemyId = encounters[id as keyof typeof encounters]?.enemyId;
       if (!enemyId) return [];
       const sheet = digimonSpriteSheets[enemyId];
-      const sprite = this.add.image(object.x ?? minX, y, sheet.key, digimonSpriteFrame('right'))
+      const walkSheet = enemyId === 'roamer' ? fieldWalkSpriteSheets.roamer : null;
+      const sprite = this.add.image(object.x ?? minX, y, walkSheet?.key ?? sheet.key,
+        walkSheet ? 12 : digimonSpriteFrame('right'))
         .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
         .setScale(fieldDigimonScale[enemyId])
         .setDepth(y + 14);
-      return [{ id, y, patrol: { x: object.x ?? minX, minX, maxX, speed, direction: 1 as const }, sprite }];
+      return [{ id, y, patrol: { x: object.x ?? minX, minX, maxX, speed, direction: 1 as const }, sprite,
+        walk: { direction: 'right' as const, elapsedMs: 0 } }];
     });
     for (const object of foreground.objects) {
       // These prototype props are already painted into the new camp and meadow backgrounds.
@@ -234,7 +246,6 @@ export class PrototypeScene extends Phaser.Scene {
       this.add.rectangle(object.x! + width / 2, object.y! + height / 2, width, height, 0x77877a)
         .setDepth(object.y! + height);
     }
-    this.worldSize = { width: map.widthInPixels, height: map.heightInPixels };
     this.playerRoleId = resolveActiveTeams(this.getPartnerId(),
       new Set(roleTeams.map((team) => team.roleId))).playerTeam.roleId;
     const playerSprite = playerRoleSprite(this.playerRoleId);
@@ -253,14 +264,16 @@ export class PrototypeScene extends Phaser.Scene {
       .setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
     const sheet = digimonSpriteSheets[this.getPartnerId()];
+    const walkSheet = fieldWalkSpriteSheets[this.getPartnerId()];
     const x = this.actor.x;
     const y = this.actor.y - 56;
     const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
-    const sprite = this.add.image(x, y, sheet.key, digimonSpriteFrame('down'))
+    const sprite = this.add.image(x, y, walkSheet.key, 0)
       .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
       .setScale(fieldDigimonScale[this.getPartnerId()])
       .setDepth(y + 14);
-    this.partnerFollower = { x, y, sprite, shadow };
+    this.partnerFollower = { x, y, sprite, shadow,
+      walk: { direction: 'down', elapsedMs: 0 } };
     this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
@@ -325,11 +338,7 @@ export class PrototypeScene extends Phaser.Scene {
       partner.shadow.setPosition(partner.x, partner.y + 2).setDepth(partner.y + 13);
       const dx = partner.x - oldX;
       const dy = partner.y - oldY;
-      if (dx || dy) {
-        const direction = Math.abs(dx) > Math.abs(dy)
-          ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up';
-        partner.sprite.setFrame(digimonSpriteFrame(direction));
-      }
+      partner.sprite.setFrame(advanceFieldWalk(partner.walk, dx, dy, delta));
     }
     let leader: { x: number; y: number } = partner ?? actor;
     for (const follower of this.followers) {
@@ -343,14 +352,14 @@ export class PrototypeScene extends Phaser.Scene {
       follower.sprite.setDepth(follower.y + 14);
       const dx = follower.x - oldX;
       const dy = follower.y - oldY;
-      if (dx || dy) follower.sprite.setFrame(digimonSpriteFrame(Math.abs(dx) > Math.abs(dy)
-        ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'));
+      follower.sprite.setFrame(advanceFieldWalk(follower.walk, dx, dy, delta));
       leader = follower;
     }
     for (const monster of this.monsters) {
+      const oldX = monster.patrol.x;
       updateMonsterPatrol(monster.patrol, delta);
       monster.sprite.x = monster.patrol.x;
-      monster.sprite.setFrame(digimonSpriteFrame(monster.patrol.direction > 0 ? 'right' : 'left'));
+      monster.sprite.setFrame(advanceFieldWalk(monster.walk, monster.patrol.x - oldX, 0, delta));
     }
     const encounterId = findEncounter(actor,
       this.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
@@ -412,10 +421,28 @@ export class PrototypeScene extends Phaser.Scene {
     if (!layer) return false;
     for (const offsetX of [-9, 9]) {
       for (const offsetY of [5, 12]) {
-        if (layer.getTileAtWorldXY(x + offsetX, y + offsetY)?.index === 1) return false;
+        // Tiled JSON stores the solid tile as GID 2. Phaser keeps that GID as Tile.index.
+        if (layer.getTileAtWorldXY(x + offsetX, y + offsetY)?.index === 2) return false;
       }
     }
     return true;
+  }
+
+  private findWalkableSpawn(spawn: { x: number; y: number }): { x: number; y: number } {
+    if (this.canOccupy(spawn.x, spawn.y)) return spawn;
+    for (let radius = 8; radius <= 128; radius += 8) {
+      for (const [dx, dy] of [[radius, 0], [-radius, 0], [0, radius], [0, -radius]]) {
+        const x = spawn.x + dx;
+        const y = spawn.y + dy;
+        if (x < 12 || y < 14 || x > this.worldSize.width - 12
+          || y > this.worldSize.height - 14) continue;
+        if (this.canOccupy(x, y)) return { x, y };
+      }
+    }
+    const entrance = this.mapId === 'summer-camp' ? { x: 400, y: 368 }
+      : this.mapId === 'sample-field' ? { x: 336, y: 180 } : { x: 160, y: 180 };
+    if (this.canOccupy(entrance.x, entrance.y)) return entrance;
+    throw new Error(`No walkable entrance in ${this.mapId}`);
   }
 
   private handleCommand(command: GameCommand): void {
@@ -430,11 +457,13 @@ export class PrototypeScene extends Phaser.Scene {
         const x = this.actor.x - 32 - this.followers.length * 30;
         const y = this.actor.y;
         const sheet = digimonSpriteSheets[team.partnerId];
-        const sprite = this.add.image(x, y, sheet.key, digimonSpriteFrame('down'))
+        const walkSheet = fieldWalkSpriteSheets[team.partnerId];
+        const sprite = this.add.image(x, y, walkSheet.key, 0)
           .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
           .setScale(fieldDigimonScale[team.partnerId])
           .setDepth(y + 14);
-        this.followers.push({ roleId: team.roleId, x, y, sprite });
+        this.followers.push({ roleId: team.roleId, x, y, sprite,
+          walk: { direction: 'down', elapsedMs: 0 } });
       }
       return;
     }
