@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 04~08도 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 05 보완 — 숲 전경·연못 수면 움직임 / 부분 완료 (2026-12-07)
+
+- 변경 파일: `public/assets/maps/sample-grove.json`, `scripts/generate-demo-forest.mjs`, `src/game/scenes/PrototypeScene.ts`와 테스트 모형, `scripts/refinement-day05-depth-screen.mjs`, `docs/refinement/day-05.md`·`docs/refinement/PROJECT-VISION.md`·`docs/MANUAL-TEST-CHECKLIST.md`, 실제 화면 캡처 4장. 기존 숲 배경을 재사용했고 신규 에셋·저장 형식 변경은 없다.
+- 구현: Tiled ID 객체 3개와 막힌 충돌 셀로 길가 식생의 깊이 마스크를 배치하고 연못의 5개 위치에서 작은 빛 반짝임을 움직인다. 처음엔 전경이 NPC를 가려 화면에서 확인한 뒤 위치·마스크를 조정했다. 장면 종료 시 마스크·그래픽을 정리한다.
+- 검증: `npm run test` 105파일 222/222, `npm run build`, `npm run test:screen`, `node scripts/refinement-day05-depth-screen.mjs` 통과. Chrome에서 새 슬롯 캠프→첫 필드→실제 숲→연못 둔덕을 걷고, 연못 수면 304픽셀 변화를 확인했다. 페이지 예외 0건. [상세·캡처·사용자 직접 테스트](refinement/day-05.md#2026-12-07-보완-검수--숲-전경과-연못).
+- 남은 문제: 전경은 32px 충돌 셀 기반 시안이라 잎 윤곽 전체와 모든 캐릭터·경로 조합은 검수 전이다. 물결 전체·동쪽 잠긴 통로·카메라 네 귀퉁이, Day 04 타일 품질과 원작 시각 대조도 남았다. Vite의 500kB 초과 청크 경고가 유지된다. **Day 05는 부분 완료다.** 다음은 Day 05의 남은 전경·통로 검수와 Day 04 선행 그래픽 품질 보완이다.
 
 ## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
 

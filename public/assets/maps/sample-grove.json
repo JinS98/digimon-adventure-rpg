@@ -3174,7 +3174,62 @@
       "draworder": "topdown",
       "id": 4,
       "name": "foreground",
-      "objects": [],
+      "objects": [
+        {
+          "id": 13,
+          "name": "west-path-leaves",
+          "type": "canopy",
+          "x": 210,
+          "y": 280,
+          "width": 150,
+          "height": 150,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "depth",
+              "type": "int",
+              "value": 420
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "name": "pond-path-leaves",
+          "type": "canopy",
+          "x": 450,
+          "y": 255,
+          "width": 200,
+          "height": 170,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "depth",
+              "type": "int",
+              "value": 420
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "name": "east-path-leaves",
+          "type": "canopy",
+          "x": 865,
+          "y": 490,
+          "width": 165,
+          "height": 160,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "depth",
+              "type": "int",
+              "value": 660
+            }
+          ]
+        }
+      ],
       "opacity": 1,
       "type": "objectgroup",
       "visible": true,
@@ -3482,7 +3537,68 @@
       "draworder": "topdown",
       "id": 8,
       "name": "lighting",
-      "objects": [],
+      "objects": [
+        {
+          "id": 16,
+          "name": "pond-glint-1",
+          "type": "water-glint",
+          "x": 116,
+          "y": 599,
+          "width": 10,
+          "height": 2,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        },
+        {
+          "id": 17,
+          "name": "pond-glint-2",
+          "type": "water-glint",
+          "x": 302,
+          "y": 619,
+          "width": 10,
+          "height": 2,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        },
+        {
+          "id": 18,
+          "name": "pond-glint-3",
+          "type": "water-glint",
+          "x": 410,
+          "y": 654,
+          "width": 10,
+          "height": 2,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        },
+        {
+          "id": 19,
+          "name": "pond-glint-4",
+          "type": "water-glint",
+          "x": 535,
+          "y": 705,
+          "width": 10,
+          "height": 2,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        },
+        {
+          "id": 20,
+          "name": "pond-glint-5",
+          "type": "water-glint",
+          "x": 311,
+          "y": 739,
+          "width": 10,
+          "height": 2,
+          "rotation": 0,
+          "visible": true,
+          "properties": []
+        }
+      ],
       "opacity": 1,
       "type": "objectgroup",
       "visible": true,
@@ -3491,7 +3607,7 @@
     }
   ],
   "nextlayerid": 9,
-  "nextobjectid": 13,
+  "nextobjectid": 21,
   "tilesets": [
     {
       "columns": 12,

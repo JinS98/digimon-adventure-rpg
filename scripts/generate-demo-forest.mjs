@@ -52,13 +52,21 @@ const monsters = [object(11, 'forest-roamer', 'monster', 24 * cell + 16, 5 * cel
   object(12, 'forest-kuwagamon', 'monster', 34 * cell + 16, 11 * cell + 6, 20, 20,
     [property('monsterId', 'string', 'boss-001'), property('minX', 'int', 33 * cell + 16),
       property('maxX', 'int', 34 * cell + 16), property('speed', 'int', 18)])];
+const canopies = [
+  object(13, 'west-path-leaves', 'canopy', 210, 280, 150, 150, [property('depth', 'int', 420)]),
+  object(14, 'pond-path-leaves', 'canopy', 450, 255, 200, 170, [property('depth', 'int', 420)]),
+  object(15, 'east-path-leaves', 'canopy', 865, 490, 165, 160, [property('depth', 'int', 660)]),
+];
+const glints = [[116, 599], [302, 619], [410, 654], [535, 705], [311, 739]]
+  .map(([x, y], index) => object(16 + index, `pond-glint-${index + 1}`, 'water-glint',
+    x, y, 10, 2));
 const map = {
   compressionlevel: -1, height, width, infinite: false, orientation: 'orthogonal', renderorder: 'right-down',
   tiledversion: '1.11.0', tileheight: cell, tilewidth: cell, type: 'map', version: '1.10',
   layers: [tileLayer(1, 'ground', ground), tileLayer(2, 'water', water), tileLayer(3, 'collision', collision),
-    objectLayer(4, 'foreground', []), objectLayer(5, 'triggers', triggers),
-    objectLayer(6, 'actors', actors), objectLayer(7, 'monsters', monsters), objectLayer(8, 'lighting', [])],
-  nextlayerid: 9, nextobjectid: 13,
+    objectLayer(4, 'foreground', canopies), objectLayer(5, 'triggers', triggers),
+    objectLayer(6, 'actors', actors), objectLayer(7, 'monsters', monsters), objectLayer(8, 'lighting', glints)],
+  nextlayerid: 9, nextobjectid: 21,
   tilesets: [{ columns: 12, firstgid: 1, image: '../tiles/environment-ground-32.png', imageheight: 384,
     imagewidth: 384, margin: 0, name: 'field-tiles', spacing: 0, tilecount: 144,
     tileheight: cell, tilewidth: cell }],

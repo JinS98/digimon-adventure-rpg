@@ -50,6 +50,12 @@ export class PrototypeScene extends Phaser.Scene {
   private waterState: WaterAnimationState = { elapsed: 0, frame: 2 };
   private ambientParticles: Array<{ state: AmbientParticle; sprite: Phaser.GameObjects.Rectangle }> = [];
   private campBackground: Phaser.GameObjects.Image | null = null;
+  private forestForeground: Array<{ image: Phaser.GameObjects.Image;
+    shape: Phaser.GameObjects.Graphics; mask: Phaser.Display.Masks.GeometryMask }> = [];
+  private forestWater: Phaser.GameObjects.Graphics | null = null;
+  private forestWaterGlints: Array<{ x: number; y: number }> = [];
+  private forestWaterElapsed = 0;
+  private forestWaterFrame = -1;
   private campRift: Phaser.GameObjects.Image | null = null;
   private campSnow: Array<{ sprite: Phaser.GameObjects.Rectangle; x: number; y: number }> = [];
   private campWeatherMs = 0;
@@ -149,6 +155,11 @@ export class PrototypeScene extends Phaser.Scene {
     groundLayer.visible = false;
     const background = fieldBackgrounds[this.mapId];
     this.campBackground = this.add.image(background.x, background.y, background.key).setDepth(-1);
+    this.forestForeground = [];
+    this.forestWater = null;
+    this.forestWaterElapsed = 0;
+    this.forestWaterFrame = -1;
+    this.forestWaterGlints = [];
     this.campRift = this.mapId === 'summer-camp'
       ? this.add.image(400, 150, 'summer-camp-rift').setScale(0.75).setDepth(190).setAlpha(0)
       : null;
@@ -178,6 +189,28 @@ export class PrototypeScene extends Phaser.Scene {
     this.spawn = this.findWalkableSpawn(this.spawn);
     const foreground = map.getObjectLayer('foreground');
     if (!foreground) throw new Error('Sample field map is missing the foreground layer');
+    if (this.mapId === 'sample-grove') {
+      this.forestForeground = foreground.objects.flatMap((object) => {
+        if (object.type !== 'canopy' || !object.width || !object.height) return [];
+        const depth = object.properties?.find((property: { name: string; value: unknown }) =>
+          property.name === 'depth')?.value;
+        if (typeof depth !== 'number') return [];
+        const shape = this.make.graphics({}, false).fillStyle(0xffffff);
+        const left = Math.floor((object.x ?? 0) / 32);
+        const top = Math.floor((object.y ?? 0) / 32);
+        const right = Math.ceil(((object.x ?? 0) + object.width) / 32);
+        const bottom = Math.ceil(((object.y ?? 0) + object.height) / 32);
+        for (let row = top; row < bottom; row += 1) for (let column = left; column < right; column += 1) {
+          if (this.collisionLayer?.getTileAtWorldXY(column * 32 + 16, row * 32 + 16)?.index === 2)
+            shape.fillRect(column * 32, row * 32, 32, 32);
+        }
+        const mask = shape.createGeometryMask();
+        const image = this.add.image(background.x, background.y, background.key)
+          .setDepth(depth).setMask(mask);
+        return [{ image, shape, mask }];
+      });
+      this.forestWater = this.add.graphics().setDepth(0);
+    }
     const triggers = map.getObjectLayer('triggers');
     if (!triggers) throw new Error('Sample field map is missing the triggers layer');
     this.exits = triggers.objects.filter((object) => object.type === 'exit');
@@ -216,6 +249,10 @@ export class PrototypeScene extends Phaser.Scene {
     const lighting = map.getObjectLayer('lighting');
     if (!lighting) throw new Error('Sample field map is missing the lighting layer');
     for (const object of lighting.objects) {
+      if (this.mapId === 'sample-grove' && object.type === 'water-glint') {
+        this.forestWaterGlints.push({ x: object.x ?? 0, y: object.y ?? 0 });
+        continue;
+      }
       const radius = object.properties?.find((property: { name: string; value: unknown }) => property.name === 'radius')?.value;
       if (typeof radius !== 'number' || radius <= 0) continue;
       this.add.ellipse(object.x ?? 0, object.y ?? 0, radius * 2, radius * 2, 0xffe8ae, 0.12).setDepth(0.5);
@@ -242,6 +279,7 @@ export class PrototypeScene extends Phaser.Scene {
         walk: { direction: 'right' as const, elapsedMs: 0 } }];
     });
     for (const object of foreground.objects) {
+      if (object.type === 'canopy') continue;
       // These prototype props are already painted into the new camp and meadow backgrounds.
       if (this.mapId === 'summer-camp' || this.mapId === 'sample-field') continue;
       const width = object.width ?? 0;
@@ -310,6 +348,21 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.forestWater) {
+      this.forestWaterElapsed += Math.min(Math.max(delta, 0), 50);
+      const frame = Math.floor(this.forestWaterElapsed / 120);
+      if (frame !== this.forestWaterFrame) {
+        this.forestWaterFrame = frame;
+        this.forestWater.clear();
+        for (const [index, glint] of this.forestWaterGlints.entries()) {
+          const drift = Math.round(Math.sin(frame * 0.38 + index * 1.7) * 3);
+          const alpha = 0.14 + (Math.sin(frame * 0.4 + index) + 1) * 0.08;
+          this.forestWater.fillStyle(0xe2fff3, alpha)
+            .fillRect(glint.x + drift, glint.y, 10, 2)
+            .fillRect(glint.x + drift + 3, glint.y + 3, 6, 1);
+        }
+      }
+    }
     this.campWeatherMs += Math.min(Math.max(delta, 0), 50);
     if (this.campStage === 'snow') for (const flake of this.campSnow) {
       flake.sprite.x = flake.x + Math.sin(this.campWeatherMs / 420 + flake.x) * 5;
@@ -609,6 +662,15 @@ export class PrototypeScene extends Phaser.Scene {
   }
 
   private clearSceneReferences(): void {
+    for (const layer of this.forestForeground) {
+      layer.image.destroy();
+      layer.mask.destroy();
+      layer.shape.destroy();
+    }
+    this.forestForeground = [];
+    this.forestWater?.destroy();
+    this.forestWater = null;
+    this.forestWaterGlints = [];
     this.transitionTimer?.remove(false);
     this.transitionTimer = null;
     this.cameraCueTimer?.remove(false);

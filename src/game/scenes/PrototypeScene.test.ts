@@ -66,7 +66,7 @@ vi.mock('phaser', () => {
       this.delayedCalls.push(timer);
       return timer;
     } };
-    make = { tilemap: () => ({
+    make = { graphics: () => this.add.graphics(), tilemap: () => ({
       widthInPixels: 960,
       heightInPixels: 640,
       getObjectLayer: () => ({ objects: [{ x: 425, y: 210, width: 24, height: 40 }] }),
@@ -98,8 +98,10 @@ vi.mock('phaser', () => {
           setDepth: () => graphic,
           clear: () => { graphic.points = []; return graphic; },
           fillStyle: () => graphic,
+          fillEllipse: () => graphic,
           fillRect: () => graphic,
           fillPoints: (points: Array<{ x: number; y: number }>) => { graphic.points = points; return graphic; },
+          createGeometryMask: () => ({ destroy: vi.fn() }),
           lineStyle: () => graphic,
           lineBetween: () => graphic,
           strokePoints: () => graphic,
@@ -122,6 +124,7 @@ vi.mock('phaser', () => {
           setPosition: (nextX: number, nextY: number) => { image.x = nextX; image.y = nextY; return image; },
           setFrame: (nextFrame: number) => { image.frame = nextFrame; return image; },
           setTexture: (nextKey: string, nextFrame: number) => { image.key = nextKey; image.frame = nextFrame; return image; },
+          setMask: () => image,
           setAlpha: (alpha: number) => { image.alpha = alpha; return image; },
           setVisible: (visible: boolean) => { image.visible = visible; return image; },
           setScale: (scale: number) => { image.scale = scale; return image; },
