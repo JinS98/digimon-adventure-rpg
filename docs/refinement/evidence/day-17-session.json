@@ -1,0 +1,104 @@
+{
+  "startedAt": "2026-12-06T15:05:12.899Z",
+  "finishedAt": "2026-12-06T15:35:14.918Z",
+  "elapsedSeconds": 1802,
+  "stages": [
+    {
+      "number": 1,
+      "detail": "개발 서버와 Chrome 실행",
+      "elapsedSeconds": 3
+    },
+    {
+      "number": 2,
+      "detail": "타이틀 화면",
+      "elapsedSeconds": 3
+    },
+    {
+      "number": 3,
+      "detail": "빈 저장 슬롯",
+      "elapsedSeconds": 3
+    },
+    {
+      "number": 4,
+      "detail": "난이도와 이름",
+      "elapsedSeconds": 3
+    },
+    {
+      "number": 5,
+      "detail": "아구몬 선택",
+      "elapsedSeconds": 3
+    },
+    {
+      "number": 6,
+      "detail": "캠프 눈·오로라·빛의 틈 사건",
+      "elapsedSeconds": 9
+    },
+    {
+      "number": 7,
+      "detail": "인간 플레이어와 파트너의 디지털 월드 도착",
+      "elapsedSeconds": 9
+    },
+    {
+      "number": 8,
+      "detail": "숲 진입과 탐험 기록",
+      "elapsedSeconds": 10
+    },
+    {
+      "number": 9,
+      "detail": "우정 동료 NPC 대화와 합류",
+      "elapsedSeconds": 13
+    },
+    {
+      "number": 10,
+      "detail": "가즈몬 필드 접촉",
+      "elapsedSeconds": 20
+    },
+    {
+      "number": 11,
+      "detail": "별도 전투와 스킬 입력",
+      "elapsedSeconds": 25
+    },
+    {
+      "number": 12,
+      "detail": "가즈몬 승리",
+      "elapsedSeconds": 28
+    },
+    {
+      "number": 13,
+      "detail": "전투·퀘스트 경험치 68",
+      "elapsedSeconds": 28
+    },
+    {
+      "number": 14,
+      "detail": "첫 만남·우정 퀘스트와 숲의 위기 추적",
+      "elapsedSeconds": 28
+    },
+    {
+      "number": 15,
+      "detail": "쿠와가몬 접촉과 전용 아레나",
+      "elapsedSeconds": 43
+    },
+    {
+      "number": 16,
+      "detail": "용기 결단과 그레이몬 진화",
+      "elapsedSeconds": 57
+    },
+    {
+      "number": 17,
+      "detail": "보스 승리·퀘스트·슬롯 복원",
+      "elapsedSeconds": 79
+    }
+  ],
+  "inputCycles": 536,
+  "encountersDuringSoak": 80,
+  "pageErrors": [],
+  "viewports": [
+    "1280x720",
+    "1920x1080"
+  ],
+  "difficulties": [
+    "easy",
+    "normal",
+    "hard"
+  ]
+}

@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 04~08도 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
+
+- 변경 파일: `src/components/GrowthHud.tsx`와 테스트, `src/data/items.ts`, `src/game/scenes/PrototypeScene.ts`와 테스트, 자체 제작 수집물 SVG 2개·`public/assets/licenses.csv`, `scripts/refinement-day17-screen.mjs`, `docs/MANUAL-TEST-CHECKLIST.md`·`docs/refinement/day-17.md`와 캡처 12장·세션 JSON.
+- 구현·결함 수정: 필드 HUD의 `agumon` 내부 ID를 한국어 이름으로 바꾸고, 단색 사각형 수집물을 구별되는 아이콘으로 교체했다. NPC와 아이템이 함께 `T` 범위에 있으면 실제 가까운 대상을 선택하도록 고쳤다. 새 슬롯의 캠프→첫 필드→숲→NPC→일반전/퀘스트→쿠와가몬→용기 진화→승리/저장 복원 17단계를 Chrome에 보낸 키·마우스·버튼 입력으로 확인했다. 공용 사용자 직접 테스트 목록을 현재 흐름으로 교체했다. 저장 형식은 그대로다.
+- 검증: `npm run test` 105파일 222/222, `npm run build`, `npm run test:screen`, Day 14·15·17 Chrome 경로, 아트 검사 6종 통과. Day 17 세션은 1802초·입력 순환 536회·조우 복귀 80회·페이지 예외 0건이었다. 쉬움 신규 슬롯 보스 승리, 보통/어려움 일반전, 1280×720·1920×1080, 파피몬 역할 대체와 어려움 보스 패배·재입장을 분리 검수했다. 첫 30분 시도의 NPC 위치 오류와 테스트 모형 오류를 수정해 최종 재실행했다. [상세·캡처·실제 플레이 체크리스트](refinement/day-17.md#2026-12-07-구현검수-기록).
+- 남은 문제: Day 04~08의 임시 측면·전용 공격/피격 프레임, 원작 장소·디지몬·기술 시각 대조와 팬아트 권리 검토, 실제 모니터·스피커/전체 파트너·모바일 검수, Vite 청크 경고. **게임 전체 그래픽 품질을 완료로 판정하지 않는다.** 다음은 선행 그래픽 미완료 항목 보완 후 Refinement Day 18 PC 화면 품질이다.
 
 ## Refinement Day 16 — 첫 숲 퀘스트·저장 연결 완료 (2026-12-06)
 

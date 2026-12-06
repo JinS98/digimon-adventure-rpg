@@ -508,7 +508,8 @@ describe('PrototypeScene lifecycle', () => {
     const scene = new PrototypeScene(bridge, createDefaultBindings());
     const view = scene as unknown as TestSceneView;
     scene.create();
-    const item = view.rectangles.find((rectangle) => rectangle.x === 345)!;
+    const item = view.images.find((image) => image.key === 'item-field-signal')!;
+    expect(item).toMatchObject({ x: 345, y: 190 });
     const interact = view.addedKeys.find((key) => key.code === 84)!;
     interact.isDown = true;
     scene.update(0, 16);
@@ -524,7 +525,27 @@ describe('PrototypeScene lifecycle', () => {
       () => 'agumon', () => true);
     const ownedView = owned as unknown as TestSceneView;
     owned.create();
-    expect(ownedView.rectangles.some((rectangle) => rectangle.x === 345)).toBe(false);
+    expect(ownedView.images.some((image) => image.key === 'item-field-signal')).toBe(false);
+  });
+  it('talks to a closer NPC instead of taking an item behind them', () => {
+    const bridge = new GameBridge();
+    const onEvent = vi.fn();
+    bridge.onEvent(onEvent);
+    const scene = new PrototypeScene(bridge, createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const originalTilemap = view.make.tilemap;
+    view.make.tilemap = () => ({ ...originalTilemap(), getObjectLayer: (name?: string) => ({
+      objects: name === 'actors' ? [{ x: 320, y: 181, width: 20, height: 24,
+        type: 'npc', properties: [{ name: 'roleId', value: 'friendship' }] }] : [],
+    }) });
+    scene.create();
+    view.actors[1].y = 202;
+    const interact = view.addedKeys.find((key) => key.code === 84)!;
+    interact.isDown = true;
+    scene.update(0, 16);
+    expect(onEvent).toHaveBeenCalledWith({ type: 'npc-interaction', sceneId: PROTOTYPE_SCENE_ID,
+      roleId: 'friendship' });
+    expect(onEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'item-collected' }));
   });
   it('omits a replaced NPC and ignores commands for that inactive role', () => {
     const bridge = new GameBridge();
