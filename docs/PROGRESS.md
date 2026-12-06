@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~14의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~15의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 15 — 쿠가몬 보스·용기 진화 사건 완료 (2026-12-06)
+
+- 변경 파일: `src/domain/bossEncounter.ts`와 테스트, `src/data/evolutions.ts`·`storyFlags.ts`, `src/domain/arena.ts`, `src/game/scenes/PrototypeScene.ts`·`BattleScene.ts`·`gameBridge.ts`와 테스트, `src/components/GameHost.tsx`·`BossCrisisChoice.tsx`, `src/styles/main.scss`, 숲 지도 생성기·JSON, 보스 배경 원본·640×360 파생본, `public/assets/licenses.csv`, Day 12/15 화면 스크립트, `docs/refinement/ANIME-REFERENCES.md`·`day-15.md`, 캡처 9장.
+- 구현: 숲 탐험과 일반전 뒤 쿠가몬이 나타나며, 별도 절벽 숲 아레나·보스 HP·1/3/5발 공격과 반투명 경로 예고를 갖춘다. 2페이즈에 용기 결단 버튼으로 그레이몬을 해금·진화시킨다. 기존 일반전 단독 해금은 제거했고, 이미 해금된 구 저장은 유지한다. 패배 후 재전투와 승리 뒤 소멸·1회 보상을 확인했다. 공식 1·2화와의 사건 순서 차이를 각색으로 명시했다.
+- 검증: `npm run test` 104파일 218/218, `npm run build`, `npm run art:forest-battle-check`, `npm run test:screen`, `node scripts/refinement-day15-screen.mjs`, `node scripts/refinement-day12-screen.mjs` 통과. Chrome에서 보통의 결단→진화→3페이즈→승리→저장 복원, 어려움 패배·재도전, 쉬움 결단 거절·공격 예고를 확인했다. 페이지 예외 0건. 첫 단위 테스트의 구 조건·모형 실패와 Chrome의 미등록 플래그 오류는 수정 뒤 재실행 통과했다. [상세·캡처·사용자 직접 테스트 체크리스트](refinement/day-15.md#2026-12-06-구현검수).
+- 남은 문제: 쿠가몬 팬 시트의 전용 공격·피격 프레임, 원작 2화와 다른 진화 순서의 후속 서사 정리, 일반전부터 보스까지 상태 주입 없는 전체 자연 플레이, 모든 파트너 경로·소형 화면 수동 검수, Vite 청크 경고. Day 08 아트 작업은 부분 완료로 유지한다. 다음 작업은 Refinement Day 16.
 
 ## Refinement Day 14 — 프롤로그·디지털 월드 도착 완료 (2026-12-05)
 

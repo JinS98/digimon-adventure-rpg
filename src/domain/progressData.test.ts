@@ -7,12 +7,14 @@ it('migrates v0 and keeps player and companion unlocks separate', () => {
   const player = defaultProgress();
   player.experience = 25;
   player.flags = ['roamer-defeated'];
+  expect(unlockEligibleForm(player, 'agumon-greymon')).toBe(player);
+  player.flags.push('courage-crisis-resolved');
   const unlocked = unlockEligibleForm(player, 'agumon-greymon');
   expect(unlocked.player.unlockedForms).toEqual(['agumon', 'greymon']);
   expect(unlockEligibleForm(unlocked, 'agumon-greymon')).toBe(unlocked);
   const npc = defaultProgress('gabumon');
   npc.experience = 25;
-  npc.flags = ['roamer-defeated'];
+  npc.flags = ['roamer-defeated', 'courage-crisis-resolved'];
   expect(unlockEligibleForm(npc, 'agumon-greymon').companions.agumon).toEqual(['agumon', 'greymon']);
   expect(decodeProgress({ ...unlocked, companions: { agumon: ['agumon'] } })).toBeNull();
   expect(decodeProgress({ ...unlocked, player: { ...unlocked.player, unlockedForms: ['agumon', 'unknown'] } })).toBeNull();

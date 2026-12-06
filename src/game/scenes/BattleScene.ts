@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { parseBattleContext, type BattleContext } from '../../domain/battleContext';
 import { BATTLE_SCENE_ID, PROTOTYPE_SCENE_ID, type BattleHudView, type GameBridge } from '../gameBridge';
-import { sampleArena } from '../../domain/arena';
+import { bossArena, sampleArena } from '../../domain/arena';
 import type { BindingMap } from '../../domain/keyBindings';
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer, readMovementDirection } from '../systems/playerMovement';
@@ -22,6 +22,7 @@ import { moveEnemyToward } from '../systems/enemyChase';
 import { advanceEnemyTelegraph, type EnemyTelegraph } from '../systems/enemyTelegraph';
 import type { Skill } from '../../domain/skillCatalog';
 import { phaseForHealth, type BossPhase } from '../../domain/bossPhase';
+import { kuwagamonPatterns } from '../../domain/bossEncounter';
 import { decideBattleOutcome, type BattleOutcome } from '../../domain/battleOutcome';
 import { statsForLevel } from '../../domain/levelStats';
 import { skillsForForm } from '../../domain/formSwitch';
@@ -71,6 +72,11 @@ export class BattleScene extends Phaser.Scene {
   private focusTargetId: string | null = null;
   private companionOrder: CompanionOrder = 'auto';
   private warningVisual: Phaser.GameObjects.Ellipse | null = null;
+  private bossWarningVisual: Phaser.GameObjects.Graphics | null = null;
+  private bossAimDirection: AimDirection = { x: -1, y: 0 };
+  private bossMotionMs = 0;
+  private crisisPending = false;
+  private crisisSeen = false;
   private enemyTelegraph: EnemyTelegraph = { warningMs: 0, cooldownMs: 0 };
   private enemyHealth: Health = { current: 30, max: 30 };
   private playerHealth: Health = { current: 100, max: 100 };
@@ -123,6 +129,7 @@ export class BattleScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image(sampleArena.background.key, sampleArena.background.path);
+    this.load.image(bossArena.background.key, bossArena.background.path);
     this.load.image(sampleArena.foreground.key, sampleArena.foreground.path);
     for (const sheet of Object.values(digimonSpriteSheets)) {
       this.load.spritesheet(sheet.key, sheet.path,
@@ -155,7 +162,8 @@ export class BattleScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.PAUSE, this.pauseEvolutionSound, this);
     this.events.on(Phaser.Scenes.Events.RESUME, this.resumeEvolutionSound, this);
     this.cameras.main.setBounds(0, 0, sampleArena.width, sampleArena.height);
-    this.add.image(0, 0, sampleArena.background.key).setOrigin(0, 0).setDepth(-10);
+    this.add.image(0, 0, this.context.encounterId === 'boss-001'
+      ? bossArena.background.key : sampleArena.background.key).setOrigin(0, 0).setDepth(-10);
     this.add.image(0, 0, sampleArena.foreground.key).setOrigin(0, 0).setDepth(3);
     const { playerSpawn, enemySpawn } = sampleArena;
     this.player = this.add.rectangle(playerSpawn.x, playerSpawn.y, 24, 28, 0xe8b75a);
@@ -169,6 +177,7 @@ export class BattleScene extends Phaser.Scene {
     this.enemy = this.add.rectangle(enemySpawn.x, enemySpawn.y, 24, 28, 0xc17864);
     this.enemy.setVisible(false);
     this.warningVisual = this.add.ellipse(enemySpawn.x, enemySpawn.y, 100, 100, 0xf06c53, 0.2).setVisible(false);
+    this.bossWarningVisual = this.add.graphics().setDepth(1);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
     this.aimMarker = this.add.rectangle(enemySpawn.x, enemySpawn.y, 5, 5, 0xf3d481);
     const enemyId = this.context.enemyIds[0];
@@ -186,6 +195,9 @@ export class BattleScene extends Phaser.Scene {
     this.enemySpeed = enemyData.chaseSpeed;
     this.enemyAttack = enemyData.attack;
     this.bossPhase = enemyId === 'guardian' ? 1 : null;
+    this.crisisPending = false;
+    this.crisisSeen = false;
+    this.bossMotionMs = 0;
     this.outcome = null;
     this.playerAttackBonus = 0;
     this.playerDefense = 2;
@@ -219,6 +231,10 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
     this.bindSkillKeys();
     this.unsubscribeCommand = this.bridge.onCommand((command) => {
+      if (command.type === 'resolve-boss-crisis' && command.sceneId === BATTLE_SCENE_ID) {
+        this.crisisPending = false;
+        return;
+      }
       if (command.type === 'set-companion-affinity' && command.sceneId === BATTLE_SCENE_ID) {
         if (this.outcome) return;
         for (const companion of this.companions) {
@@ -328,6 +344,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (this.crisisPending) return;
+    this.bossMotionMs = Math.max(0, this.bossMotionMs - Math.max(0, delta));
     if (this.evolutionSequence) {
       const sequence = this.evolutionSequence;
       if (sequence.update(delta)) {
@@ -388,7 +406,12 @@ export class BattleScene extends Phaser.Scene {
         : this.playerHitWindow.invulnerableMs > 0 ? 0xffcb8f : 0xffffff);
       this.playerShadow?.setPosition(this.player.x, this.player.y + 14);
     }
-    const aiPattern = enemyAiPatterns[this.context!.difficulty];
+    const basePattern = enemyAiPatterns[this.context!.difficulty];
+    const phasePattern = this.bossPhase ? kuwagamonPatterns[this.bossPhase] : null;
+    const aiPattern = phasePattern ? { ...basePattern,
+      warningMs: Math.round(basePattern.warningMs * phasePattern.warningMultiplier),
+      cooldownMs: Math.round(basePattern.cooldownMs * phasePattern.cooldownMultiplier),
+      attackRange: Math.max(basePattern.attackRange, 210) } : basePattern;
     if (this.enemy) moveEnemyToward(this.enemy, this.player, delta, isArenaPositionWalkable,
       this.enemySpeed * aiPattern.chaseMultiplier * (this.bossPhase ?? 1));
     if (this.enemy && this.warningVisual) {
@@ -396,16 +419,30 @@ export class BattleScene extends Phaser.Scene {
         Math.hypot(this.enemy.x - this.player.x, this.enemy.y - this.player.y), delta, aiPattern);
       this.warningVisual.x = this.enemy.x;
       this.warningVisual.y = this.enemy.y;
-      this.warningVisual.setVisible(this.enemyTelegraph.warningMs > 0);
-      if (telegraph.started) this.fx?.flash('warm-flash', this.enemy.x, this.enemy.y, 'charge',
-        aiPattern.warningMs);
+      this.warningVisual.setVisible(!this.bossPhase && this.enemyTelegraph.warningMs > 0);
+      if (telegraph.started) {
+        this.bossAimDirection = calculateAimDirection(this.enemy, this.player) ?? { x: -1, y: 0 };
+        this.fx?.flash(this.bossPhase ? 'impact-flash' : 'warm-flash',
+          this.enemy.x, this.enemy.y, 'charge', aiPattern.warningMs);
+      }
+      this.bossWarningVisual?.clear();
+      if (this.bossPhase && this.enemyTelegraph.warningMs > 0) {
+        for (const angle of kuwagamonPatterns[this.bossPhase].angles) {
+          const direction = this.rotateBossAim(this.bossAimDirection, angle);
+          this.bossWarningVisual?.lineStyle(32, 0xf54b36, 0.27)
+            .lineBetween(this.enemy.x, this.enemy.y,
+              this.enemy.x + direction.x * 234, this.enemy.y + direction.y * 234);
+        }
+      }
       if (telegraph.fired) {
-        const direction = calculateAimDirection(this.enemy, this.player);
-        if (direction) {
-          const state: ProjectileState = { x: this.enemy.x, y: this.enemy.y, direction, age: 0 };
+        if (this.bossPhase) this.bossMotionMs = 180;
+        const direction = this.bossPhase ? this.bossAimDirection : calculateAimDirection(this.enemy, this.player);
+        if (direction) for (const angle of phasePattern?.angles ?? [0]) {
+          const shot = this.rotateBossAim(direction, angle);
+          const state: ProjectileState = { x: this.enemy.x, y: this.enemy.y, direction: shot, age: 0 };
           this.enemyProjectiles.push({ state,
-            sprite: this.fx!.projectile('warm-flash', state.x, state.y,
-              Math.atan2(direction.y, direction.x)) });
+            sprite: this.fx!.projectile(this.bossPhase ? 'impact-flash' : 'warm-flash', state.x, state.y,
+              Math.atan2(shot.y, shot.x)) });
         }
       }
     }
@@ -415,7 +452,9 @@ export class BattleScene extends Phaser.Scene {
       const facing = Math.abs(dx) >= Math.abs(dy)
         ? dx >= 0 ? 'right' : 'left' : dy >= 0 ? 'down' : 'up';
       this.enemyVisual.setPosition(this.enemy.x, this.enemy.y + 14)
-        .setFrame(digimonSpriteFrame(facing));
+        .setFrame(digimonSpriteFrame(facing))
+        .setScale(this.bossPhase ? this.bossMotionMs > 0 ? 1.16
+          : this.enemyTelegraph.warningMs > 0 ? 1.04 + 0.03 * Math.sin(_time / 65) : 1 : 1);
       this.enemyVisual.setTint(this.enemyHitWindow.invulnerableMs > 0 ? 0xffcf74
         : this.enemyTelegraph.warningMs > 0 ? 0xff7373 : 0xffffff);
     }
@@ -750,6 +789,12 @@ export class BattleScene extends Phaser.Scene {
       if (next !== this.bossPhase) {
         this.bossPhase = next;
         this.bridge.emitEvent({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: next });
+        if (next === 2 && this.enemyHealth.current > 0 && !this.crisisSeen
+          && this.context?.playerPartnerId === 'agumon') {
+          this.crisisSeen = true;
+          this.crisisPending = true;
+          this.bridge.emitEvent({ type: 'boss-crisis', sceneId: BATTLE_SCENE_ID });
+        }
       }
     }
     this.emitBattleHud();
@@ -765,6 +810,13 @@ export class BattleScene extends Phaser.Scene {
     this.castMotion.clear();
     this.bridge.emitEvent({ type: 'battle-ended', sceneId: BATTLE_SCENE_ID,
       encounterId: this.context.encounterId, outcome });
+  }
+
+  private rotateBossAim(direction: AimDirection, angle: number): AimDirection {
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    return { x: direction.x * cosine - direction.y * sine,
+      y: direction.x * sine + direction.y * cosine };
   }
 
   private bindSkillKeys(): void {
@@ -824,6 +876,10 @@ export class BattleScene extends Phaser.Scene {
     this.focusTargetId = null;
     this.companionOrder = 'auto';
     this.warningVisual = null;
+    this.bossWarningVisual = null;
+    this.crisisPending = false;
+    this.crisisSeen = false;
+    this.bossMotionMs = 0;
     this.hudElapsedMs = 0;
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.clearReferences, this);
     this.events.off(Phaser.Scenes.Events.DESTROY, this.clearReferences, this);

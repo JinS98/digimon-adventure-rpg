@@ -64,6 +64,11 @@ it('carries all eight partner routes through event, dialogue, quests, evolution,
     expect(progress.flags).toContain('first-contact-complete');
     expect(evaluateEvolution('agumon-greymon', {
       partnerId: team.partnerId, roleId: team.roleId, crestId: team.roleId,
+    }, 2, new Set(progress.flags)).eligible).toBe(false);
+    progress = unlockEligibleForm({ ...progress,
+      flags: [...progress.flags, 'courage-crisis-resolved'] }, 'agumon-greymon');
+    expect(evaluateEvolution('agumon-greymon', {
+      partnerId: team.partnerId, roleId: team.roleId, crestId: team.roleId,
     }, 2, new Set(progress.flags))).toMatchObject({ eligible: true,
       subject: team.partnerId === 'agumon' ? 'player' : 'npc' });
     if (team.partnerId === 'agumon') expect(progress.player.unlockedForms).toContain('greymon');

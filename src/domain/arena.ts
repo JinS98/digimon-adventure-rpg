@@ -12,6 +12,12 @@ export const sampleArena = {
   ],
 } as const;
 
+export const bossArena = {
+  ...sampleArena,
+  id: 'forest-boss-arena',
+  background: { key: 'forest-boss-clearing', path: 'assets/backgrounds/forest-boss-clearing-v1.png' },
+} as const;
+
 export function isArenaPositionWalkable(x: number, y: number, radius = 10): boolean {
   const bounds = sampleArena.walkableBounds;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 0

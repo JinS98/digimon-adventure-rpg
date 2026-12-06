@@ -5,6 +5,7 @@ import { PROTOTYPE_SCENE_ID, type GameBridge, type GameCommand } from '../gameBr
 import { createMovementInput, type MovementInput } from '../systems/movementInput';
 import { movePlayer } from '../systems/playerMovement';
 import { updateMonsterPatrol, type MonsterPatrol } from '../systems/monsterPatrol';
+import { bossEncounterAvailable } from '../../domain/bossEncounter';
 import { findEncounter } from '../systems/encounterContact';
 import { createFieldSnapshot, type FieldSnapshot } from '../../domain/fieldSnapshot';
 import { createBattleContext } from '../../domain/battleContext';
@@ -391,13 +392,20 @@ export class PrototypeScene extends Phaser.Scene {
       leader = follower;
     }
     for (const monster of this.monsters) {
+      const available = monster.id !== 'boss-001' || bossEncounterAvailable(new Set(
+        ['roamer-defeated', 'grove-survey-complete', 'boss-defeated'].filter(this.hasStoryFlag)));
+      monster.sprite.visible = available;
+      if (!available) continue;
       const oldX = monster.patrol.x;
       updateMonsterPatrol(monster.patrol, delta);
       monster.sprite.x = monster.patrol.x;
-      monster.sprite.setFrame(advanceFieldWalk(monster.walk, monster.patrol.x - oldX, 0, delta));
+      if (monster.id === 'roamer-001')
+        monster.sprite.setFrame(advanceFieldWalk(monster.walk, monster.patrol.x - oldX, 0, delta));
+      else monster.sprite.setFrame(digimonSpriteFrame(monster.patrol.x >= oldX ? 'right' : 'left'));
     }
     const encounterId = findEncounter(actor,
-      this.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
+      this.monsters.filter((monster) => monster.sprite.visible)
+        .map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })),
       this.encounterCooldowns, delta);
     if (encounterId) {
       const snapshot = createFieldSnapshot(this.mapId, actor, this.facing,

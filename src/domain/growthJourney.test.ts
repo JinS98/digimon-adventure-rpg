@@ -14,6 +14,8 @@ it('carries a first victory through level, unlock, evolution, recovery, and relo
     experienceForDifficulty(battleRewards['roamer-001'], 'easy'));
   progress = { ...progress, experience: reward.experience,
     claimedBattleIds: [...reward.claimedIds], flags: ['roamer-defeated'] };
+  expect(unlockEligibleForm(progress, 'agumon-greymon')).toBe(progress);
+  progress.flags.push('courage-crisis-resolved');
   progress = unlockEligibleForm(progress, 'agumon-greymon');
   expect(experienceProgress(progress.experience).level).toBe(2);
   expect(progress.player.unlockedForms).toContain('greymon');
@@ -31,7 +33,7 @@ it('carries a first victory through level, unlock, evolution, recovery, and relo
 it('keeps progression valid when evolution energy runs out', () => {
   let progress = defaultProgress();
   progress.experience = 25;
-  progress.flags = ['roamer-defeated'];
+  progress.flags = ['roamer-defeated', 'courage-crisis-resolved'];
   progress = unlockEligibleForm(progress, 'agumon-greymon');
   progress = switchForm(progress, 'greymon');
   progress = switchForm(progress, 'agumon');

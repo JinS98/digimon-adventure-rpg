@@ -101,6 +101,7 @@ vi.mock('phaser', () => {
           fillRect: () => graphic,
           fillPoints: (points: Array<{ x: number; y: number }>) => { graphic.points = points; return graphic; },
           lineStyle: () => graphic,
+          lineBetween: () => graphic,
           strokePoints: () => graphic,
           destroy: () => { graphic.destroyed = true; } };
         this.graphicsObjects.push(graphic);
@@ -821,7 +822,9 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
     'assets/backgrounds/forest-battle-arena-v2.png');
   expect(view.load.image).toHaveBeenCalledWith('forest-battle-foreground',
     'assets/backgrounds/forest-battle-foreground-v2.png');
-  expect(view.images.find((image) => image.key === 'forest-battle-arena'))
+  expect(view.load.image).toHaveBeenCalledWith('forest-boss-clearing',
+    'assets/backgrounds/forest-boss-clearing-v1.png');
+  expect(view.images.find((image) => image.key === 'forest-boss-clearing'))
     .toMatchObject({ x: 0, y: 0, depth: -10 });
   expect(view.images.find((image) => image.key === 'forest-battle-foreground'))
     .toMatchObject({ x: 0, y: 0, depth: 3 });
@@ -875,6 +878,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
     skillId: 'mega-flame', phase: 'casting' });
   view.applyEnemyDamage(50);
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 2 });
+  expect(onEvent).toHaveBeenCalledWith({ type: 'boss-crisis', sceneId: BATTLE_SCENE_ID });
+  bridge.sendCommand({ type: 'resolve-boss-crisis', sceneId: BATTLE_SCENE_ID });
   view.applyEnemyDamage(50);
   view.applyEnemyDamage(50);
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 3 });

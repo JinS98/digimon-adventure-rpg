@@ -1,4 +1,6 @@
 file,source,license,usage_scope
+backgrounds/source/forest-boss-clearing-ai.png,created-for-project with OpenAI imagegen by editing project forest-battle-arena-v2.png,original-fan-art-character-IP-separate,original Kuwagamon forest clearing source with two aligned stone obstacles; no extracted anime frame
+backgrounds/forest-boss-clearing-v1.png,derived from forest-boss-clearing-ai.png by sips resize,original-fan-art-character-IP-separate,640x360 dedicated boss battle background
 backgrounds/source/summer-camp-aurora-ai.png,created-for-project with OpenAI imagegen by editing project summer-camp-v2.png,original-fan-art-character-IP-separate,original aurora dusk camp source for 1999-inspired prologue; no extracted anime frame
 backgrounds/summer-camp-aurora-v1.png,derived from summer-camp-aurora-ai.png by scripts/generate-prologue-art.mjs,original-fan-art-character-IP-separate,768x512 aligned aurora camp background
 effects/source/camp-rift-ai.png,created-for-project with OpenAI imagegen using project aurora palette reference,original-fan-art-character-IP-separate,original transparent teal-violet crossing rift source; no extracted anime frame

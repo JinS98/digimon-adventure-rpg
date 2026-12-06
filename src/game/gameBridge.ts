@@ -32,6 +32,7 @@ export type GameEvent =
       companionRoleIds: CompanionRoleId[] }
   | { type: 'battle-hud'; sceneId: typeof BATTLE_SCENE_ID; view: BattleHudView }
   | { type: 'boss-phase'; sceneId: typeof BATTLE_SCENE_ID; phase: 1 | 2 | 3 }
+  | { type: 'boss-crisis'; sceneId: typeof BATTLE_SCENE_ID }
   | { type: 'battle-ended'; sceneId: typeof BATTLE_SCENE_ID; encounterId: string; outcome: BattleOutcome }
   | { type: 'battle-left'; sceneId: typeof BATTLE_SCENE_ID; reason: BattleOutcome | 'fled' }
   | { type: 'form-request'; sceneId: typeof BATTLE_SCENE_ID; action: 'evolve' | 'devolve' }
@@ -58,6 +59,7 @@ export type GameCommand =
   | { type: 'set-battle-level'; sceneId: typeof BATTLE_SCENE_ID; level: number }
   | { type: 'set-battle-form'; sceneId: typeof BATTLE_SCENE_ID; formId: FormId;
       mode: 'sync' | 'transition'; volume?: number }
+  | { type: 'resolve-boss-crisis'; sceneId: typeof BATTLE_SCENE_ID }
   | { type: 'set-companion-growth'; sceneId: typeof BATTLE_SCENE_ID; flags: string[] }
   | { type: 'set-companion-forms'; sceneId: typeof BATTLE_SCENE_ID; unlocked: Record<string, string[]> }
   | { type: 'set-companion-affinity'; sceneId: typeof BATTLE_SCENE_ID;

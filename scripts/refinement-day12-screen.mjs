@@ -63,6 +63,27 @@ try {
   await result.getByRole('heading', { name: '승리' }).waitFor({ timeout: 5000 });
   await result.getByRole('button', { name: '필드 복귀' }).click();
   await page.getByText('진화검수 · 숲').waitFor();
+  // Day 15 moved the first unlock to the boss crisis. Keep this Day 12 animation
+  // regression on a valid pre-Day-15 save that already owns Greymon.
+  await page.waitForTimeout(400);
+  await page.evaluate(async () => {
+    const [{ openSaveDatabase, putSaveSlot }, { loadSave, saveSnapshot }, { saveProgress }] = await Promise.all([
+      import('/src/storage/indexedDbSaveStorage.ts'), import('/src/storage/saveDataStorage.ts'),
+      import('/src/storage/progressStorage.ts'),
+    ]);
+    const save = loadSave(localStorage);
+    if (!save) throw new Error('Missing Day 12 save');
+    save.progress.player.unlockedForms = ['agumon', 'greymon'];
+    saveProgress(localStorage, save.progress);
+    saveSnapshot(localStorage, save);
+    const database = await openSaveDatabase();
+    try { await putSaveSlot(database, 1, save); } finally { database.close(); }
+  });
+  await page.reload();
+  await page.getByRole('button', { name: '이어하기' }).click();
+  await page.getByRole('button', { name: '불러오기' }).first().click();
+  await page.getByText('진화검수 · 숲').waitFor();
+  await hold(page, 'ArrowRight', 4000);
   await seekEncounter(page);
   await hold(page, 'f', 60);
   await page.getByText('진화 중 · 그레이몬').waitFor({ timeout: 3000 });
@@ -109,7 +130,7 @@ try {
   await hud.getByText(/그레이몬 · Lv/).waitFor();
   await page.screenshot({ path: resolve(evidence, 'day-12-save-restore.png') });
   assert.deepEqual(errors, [], 'browser page errors');
-  console.log('Day 12 Chrome: locked input, win/unlock, evolution, devolution, pause, flee, reload restore; 0 page errors');
+  console.log('Day 12 Chrome: locked input, legacy unlock restore, evolution, devolution, pause, flee, reload restore; 0 page errors');
 } finally {
   await browser?.close();
   await server.close();

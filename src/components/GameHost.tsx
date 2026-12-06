@@ -9,6 +9,7 @@ import { battleRewards } from '../data/battleRewards';
 import { levelForExperience } from '../domain/experience';
 import { loadProgress, saveProgress } from '../storage/progressStorage';
 import { unlockEligibleForm } from '../domain/progressData';
+import { canResolveCourageCrisis, courageCrisisFlag } from '../domain/bossEncounter';
 import { switchForm, skillsForForm, recoverBattleEnergy } from '../domain/formSwitch';
 import { experienceForDifficulty, type Difficulty } from '../domain/difficulty';
 import { GrowthHud } from './GrowthHud';
@@ -35,6 +36,7 @@ import { awardCompanionAffinity } from '../domain/companionAffinity';
 import { claimFriendshipPatrolReward } from '../domain/companionQuest';
 import type { CompanionHealthView } from './CompanionHealthHud';
 import { BattleHud } from './BattleHud';
+import { BossCrisisChoice } from './BossCrisisChoice';
 import type { PlayerProfile } from '../domain/saveData';
 import { saveSnapshot } from '../storage/saveDataStorage';
 import { openSaveDatabase, putSaveSlot } from '../storage/indexedDbSaveStorage';
@@ -82,6 +84,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   const togglePauseRef = useRef<() => void>(() => {});
   const menuPausedSceneRef = useRef(false);
   const openPrologueRef = useRef<() => void>(() => {});
+  const resolveBossCrisisRef = useRef<(protect: boolean) => void>(() => {});
   const bindings = useSettings((state) => state.bindings);
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
@@ -101,6 +104,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   const [companionHealth, setCompanionHealth] = useState<CompanionHealthView[]>([]);
   const [battleHud, setBattleHud] = useState<BattleHudView | null>(null);
   const [evolvingForm, setEvolvingForm] = useState<FormId | null>(null);
+  const [bossCrisisOpen, setBossCrisisOpen] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [paused, setPaused] = useState(false);
   const [activePanel, setActivePanel] = useState<GameMenuTab | null>(null);
@@ -204,6 +208,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
     let rewards: RewardClaim = { claimedIds: new Set(progress.claimedBattleIds), experience: progress.experience };
     let activeBattleDifficulty: Difficulty = 'normal';
     let activeBattleParty: CompanionRoleId[] = [];
+    let crisisUnlockedThisBattle = false;
     const openPrologue = (trigger: PrologueTrigger = 'auto') => {
       const beat = triggeredPrologueBeat(progress.player.partnerId, new Set(progress.flags), trigger);
       if (!beat) return;
@@ -218,6 +223,24 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       bridge.sendCommand({ type: 'set-dialogue-active', sceneId: PROTOTYPE_SCENE_ID, active: true });
     };
     openPrologueRef.current = openPrologue;
+    resolveBossCrisisRef.current = (protect) => {
+      if (protect && canResolveCourageCrisis(progress)) {
+        const next = unlockEligibleForm({ ...progress,
+          flags: addStoryFlag(progress.flags, courageCrisisFlag) }, 'agumon-greymon');
+        if (next.player.unlockedForms.includes('greymon')) {
+          progress = switchForm(next, 'greymon');
+          crisisUnlockedThisBattle = true;
+          persistProgress();
+          setProgressView(progress);
+          const audio = useSettings.getState().audio;
+          bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID,
+            formId: 'greymon', mode: 'transition', volume: audio.muted ? 0 : audio.volume * 0.5 });
+          setNpcMessage('동료를 지킨다는 결단 · 그레이몬 진화');
+        }
+      }
+      setBossCrisisOpen(false);
+      bridge.sendCommand({ type: 'resolve-boss-crisis', sceneId: BATTLE_SCENE_ID });
+    };
 
     const unsubscribe = bridge.onEvent((event) => {
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ready') {
@@ -230,8 +253,10 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         useSettings.getState().setBattleActive(true);
         setBattleHud(null);
         setEvolvingForm(null);
+        setBossCrisisOpen(false);
         activeBattleDifficulty = event.difficulty;
         activeBattleParty = event.companionRoleIds;
+        crisisUnlockedThisBattle = false;
         bridge.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings: bindingsRef.current });
         bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: levelForExperience(rewards.experience) });
         if (progress.player.partnerId === 'agumon') bridge.sendCommand({ type: 'set-battle-form',
@@ -266,13 +291,19 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         setNpcMessage(`보스 ${event.phase}페이즈`);
         return;
       }
+      if (event.sceneId === BATTLE_SCENE_ID && event.type === 'boss-crisis') {
+        if (progress.player.unlockedForms.includes('greymon'))
+          bridge.sendCommand({ type: 'resolve-boss-crisis', sceneId: BATTLE_SCENE_ID });
+        else setBossCrisisOpen(true);
+        return;
+      }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'form-transition') {
         setEvolvingForm(event.phase === 'started' ? event.formId : null);
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ended') {
         let experienceGained = 0;
-        let unlockedForm: string | null = null;
+        const unlockedForm: string | null = crisisUnlockedThisBattle ? 'greymon' : null;
         let alreadyClaimed = false;
         if (event.outcome === 'victory') {
           const previous = rewards;
@@ -283,11 +314,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
               claimedBattleIds: [...rewards.claimedIds],
               flags: addStoryFlag(progress.flags, event.encounterId === 'roamer-001'
                 ? 'roamer-defeated' : 'boss-defeated') };
-            const unlocked = unlockEligibleForm(progress, 'agumon-greymon');
-            const newForm = unlocked !== progress;
             experienceGained = rewards.experience - previous.experience;
-            unlockedForm = newForm ? 'greymon' : null;
-            progress = unlocked;
             if (event.encounterId === 'roamer-001') {
               progress = applyQuestStep(progress, 'first-contact',
                 { kind: 'defeat', targetId: 'roamer-001' });
@@ -300,7 +327,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
             persistProgress();
             setProgressView(progress);
             setNpcMessage(`승리 · 경험치 +${rewards.experience - previous.experience} · Lv${levelForExperience(rewards.experience)}`
-              + (newForm ? ' · 그레이몬 해금' : ''));
+              + (event.encounterId === 'boss-001' ? ' · 쿠와가몬 격퇴' : ''));
           } else {
             alreadyClaimed = true;
             setNpcMessage('승리 · 이미 받은 보상');
@@ -354,6 +381,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         setCompanionHealth([]);
         setBattleHud(null);
         setEvolvingForm(null);
+        setBossCrisisOpen(false);
         setNpcMessage(event.reason === 'fled' ? '도주하여 필드로 돌아왔습니다.' : '필드로 돌아왔습니다.');
         return;
       }
@@ -508,6 +536,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       cancelled = true;
       togglePauseRef.current = () => {};
       openPrologueRef.current = () => {};
+      resolveBossCrisisRef.current = () => {};
       useItemRef.current = () => {};
       useSettings.getState().setBattleActive(false);
       unsubscribe();
@@ -553,6 +582,10 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
       {status === 'battle' && evolvingForm && <div className="evolution-banner" role="status">
         {evolvingForm === 'greymon' ? '진화 중 · 그레이몬' : '퇴화 중 · 아구몬'}
       </div>}
+      {status === 'battle' && bossCrisisOpen && <BossCrisisChoice
+        eligible={canResolveCourageCrisis(progressView)}
+        onProtect={() => resolveBossCrisisRef.current(true)}
+        onContinue={() => resolveBossCrisisRef.current(false)} />}
       {(storageError || saveError || status === 'error') && <div className="game-alerts" role="alert">
         {storageError && <p>진행 내용을 슬롯에 저장하지 못했습니다.</p>}
         {saveError && <p>난이도를 슬롯에 저장하지 못했습니다.</p>}

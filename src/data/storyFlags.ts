@@ -5,6 +5,7 @@ export const storyFlags = {
   'first-arrival-seen': true,
   'light-intro-complete': true,
   'roamer-defeated': true,
+  'courage-crisis-resolved': true,
   'boss-defeated': true,
   'friendship-met': true,
   'companion-met:courage': true,
