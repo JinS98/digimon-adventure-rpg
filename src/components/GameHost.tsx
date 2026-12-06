@@ -19,11 +19,13 @@ import { dialogues } from '../data/dialogues';
 import { resolveDialogue, type ResolvedLine, type RoleId } from '../domain/dialogue';
 import { storyEvents, eventByRole } from '../data/storyEvents';
 import { executeStoryEvent } from '../domain/storyEvent';
-import { applyQuestStep } from '../domain/questState';
+import { applyQuestStep, reconcileMetRoleQuestSteps } from '../domain/questState';
+import { quests, type QuestId } from '../data/quests';
 import { collectItem } from '../domain/itemCollection';
 import { items } from '../data/items';
 import { fieldLandmarks } from '../data/fieldLandmarks';
 import { claimQuestReward } from '../domain/questReward';
+import { reconcileForestQuestForLegacyWin } from '../domain/forestQuestMigration';
 import { QuestTracker } from './QuestTracker';
 import { checkpointByMap } from '../data/checkpoints';
 import { setCheckpoint } from '../domain/checkpoint';
@@ -209,6 +211,16 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
     let activeBattleDifficulty: Difficulty = 'normal';
     let activeBattleParty: CompanionRoleId[] = [];
     let crisisUnlockedThisBattle = false;
+    const beforeReconciliation = progress;
+    progress = reconcileMetRoleQuestSteps(progress);
+    progress = claimQuestReward(progress, 'first-contact');
+    progress = claimFriendshipPatrolReward(progress);
+    progress = reconcileForestQuestForLegacyWin(progress);
+    if (progress !== beforeReconciliation) {
+      rewards = { ...rewards, experience: progress.experience };
+      persistProgress();
+      setProgressView(progress);
+    }
     const openPrologue = (trigger: PrologueTrigger = 'auto') => {
       const beat = triggeredPrologueBeat(progress.player.partnerId, new Set(progress.flags), trigger);
       if (!beat) return;
@@ -302,7 +314,8 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'battle-ended') {
-        let experienceGained = 0;
+        const experienceBeforeBattle = rewards.experience;
+        const progressBeforeBattle = progress;
         const unlockedForm: string | null = crisisUnlockedThisBattle ? 'greymon' : null;
         let alreadyClaimed = false;
         if (event.outcome === 'victory') {
@@ -314,11 +327,14 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
               claimedBattleIds: [...rewards.claimedIds],
               flags: addStoryFlag(progress.flags, event.encounterId === 'roamer-001'
                 ? 'roamer-defeated' : 'boss-defeated') };
-            experienceGained = rewards.experience - previous.experience;
             if (event.encounterId === 'roamer-001') {
               progress = applyQuestStep(progress, 'first-contact',
                 { kind: 'defeat', targetId: 'roamer-001' });
               progress = claimQuestReward(progress, 'first-contact');
+              rewards = { ...rewards, experience: progress.experience };
+            } else if (event.encounterId === 'boss-001') {
+              progress = claimQuestReward(applyQuestStep(progress, 'forest-crisis',
+                { kind: 'defeat', targetId: 'boss-001' }), 'forest-crisis');
               rewards = { ...rewards, experience: progress.experience };
             }
             for (const roleId of activeBattleParty) {
@@ -340,7 +356,6 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
               const questExperience = next.experience - progress.experience;
               progress = next;
               rewards = { ...rewards, experience: progress.experience };
-              experienceGained += questExperience;
               if (questExperience > 0) {
                 alreadyClaimed = false;
                 setNpcMessage('우정 동료 공동 퀘스트 완료 · 경험치 +10 · 친밀도 +20');
@@ -350,8 +365,15 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
             }
           }
         } else setNpcMessage('패배');
+        const experienceGained = rewards.experience - experienceBeforeBattle;
+        const completedQuestNames = (Object.keys(quests) as QuestId[]).filter((id) =>
+          progressBeforeBattle.questStates[id]?.status !== 'completed'
+          && progress.questStates[id]?.status === 'completed').map((id) => quests[id].title);
         setBattleResult({ outcome: event.outcome, experienceGained,
-          level: levelForExperience(rewards.experience), unlockedForm, alreadyClaimed });
+          level: levelForExperience(rewards.experience), unlockedForm,
+          alreadyClaimed: alreadyClaimed && experienceGained === 0,
+          encounterName: encounters[event.encounterId as keyof typeof encounters]?.label ?? '상대 디지몬',
+          completedQuestNames });
         return;
       }
       if (event.sceneId === BATTLE_SCENE_ID && event.type === 'form-request') {

@@ -115,6 +115,7 @@ vi.mock('phaser', () => {
       },
       image: (x: number, y: number, key: string, frame = 0) => {
         const image = { x, y, key, frame, originY: 0.5, depth: 0, alpha: 1, tint: 0xffffff, scale: 1,
+          visible: true,
           destroy: vi.fn(),
           setDepth: (depth: number) => { image.depth = depth; return image; },
           setOrigin: (_originX: number, originY: number) => { image.originY = originY; return image; },
@@ -122,6 +123,7 @@ vi.mock('phaser', () => {
           setFrame: (nextFrame: number) => { image.frame = nextFrame; return image; },
           setTexture: (nextKey: string, nextFrame: number) => { image.key = nextKey; image.frame = nextFrame; return image; },
           setAlpha: (alpha: number) => { image.alpha = alpha; return image; },
+          setVisible: (visible: boolean) => { image.visible = visible; return image; },
           setScale: (scale: number) => { image.scale = scale; return image; },
           setTint: (tint: number) => { image.tint = tint; return image; } };
         this.images.push(image);
@@ -888,6 +890,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(onEvent.mock.calls.filter(([event]) => event.type === 'battle-ended')).toEqual([
     [{ type: 'battle-ended', sceneId: BATTLE_SCENE_ID, encounterId: 'boss-001', outcome: 'victory' }],
   ]);
+  expect(view.images.find((image) => image.key === 'digimon-guardian-fan'))
+    .toMatchObject({ visible: false });
   bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return' });
   expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
   expect(view.scene.resume).toHaveBeenCalledWith(PROTOTYPE_SCENE_ID);

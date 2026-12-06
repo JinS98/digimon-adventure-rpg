@@ -808,6 +808,12 @@ export class BattleScene extends Phaser.Scene {
     this.outcome = outcome;
     this.rangeIndicator?.clear();
     this.castMotion.clear();
+    if (outcome === 'victory') {
+      this.fx?.flash('impact-flash', this.enemy?.x ?? 460, this.enemy?.y ?? 180, 'impact');
+      this.enemyVisual?.setVisible(false);
+      this.warningVisual?.setVisible(false);
+      this.bossWarningVisual?.clear();
+    }
     this.bridge.emitEvent({ type: 'battle-ended', sceneId: BATTLE_SCENE_ID,
       encounterId: this.context.encounterId, outcome });
   }

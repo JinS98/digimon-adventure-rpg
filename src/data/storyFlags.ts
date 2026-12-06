@@ -24,6 +24,8 @@ export const storyFlags = {
   'quest-reward:grove-survey': true,
   'friendship-patrol-complete': true,
   'quest-reward:friendship-patrol': true,
+  'forest-crisis-complete': true,
+  'quest-reward:forest-crisis': true,
 } as const;
 
 export type StoryFlagId = keyof typeof storyFlags;

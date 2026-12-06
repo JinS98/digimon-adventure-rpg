@@ -1,4 +1,7 @@
 file,source,license,usage_scope
+icons/experience.svg,created-for-project,all-rights-reserved,experience reward icon in battle result
+icons/quest-seal.svg,created-for-project,all-rights-reserved,completed quest icon in battle result
+icons/evolution.svg,created-for-project,all-rights-reserved,evolution unlock icon in battle result
 backgrounds/source/forest-boss-clearing-ai.png,created-for-project with OpenAI imagegen by editing project forest-battle-arena-v2.png,original-fan-art-character-IP-separate,original Kuwagamon forest clearing source with two aligned stone obstacles; no extracted anime frame
 backgrounds/forest-boss-clearing-v1.png,derived from forest-boss-clearing-ai.png by sips resize,original-fan-art-character-IP-separate,640x360 dedicated boss battle background
 backgrounds/source/summer-camp-aurora-ai.png,created-for-project with OpenAI imagegen by editing project summer-camp-v2.png,original-fan-art-character-IP-separate,original aurora dusk camp source for 1999-inspired prologue; no extracted anime frame

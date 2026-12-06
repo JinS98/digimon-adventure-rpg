@@ -11,6 +11,7 @@ export type QuestTarget = 'enemy' | 'item' | 'map' | 'player' | 'npc' | 'unavail
 
 export function validateQuestDefinition(quest: QuestDefinition): void {
   if (!quest.id.trim() || !quest.chapterId.trim() || !isStoryFlag(quest.completionFlag)
+    || quest.requiresFlags?.some((flag) => !isStoryFlag(flag))
     || !Number.isSafeInteger(quest.reward.experience) || quest.reward.experience < 0
     || !Number.isSafeInteger(quest.reward.energy) || quest.reward.energy < 0
     || !quest.steps.length || new Set(quest.steps.map((step) => step.id)).size !== quest.steps.length) {

@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~15의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 16 — 첫 숲 퀘스트·저장 연결 완료 (2026-12-06)
+
+- 변경 파일: `src/data/quests.ts`·`storyFlags.ts`·`encounters.ts`, `src/domain/questState.ts`·`questCondition.ts`·`forestQuestMigration.ts`와 테스트, `src/components/GameHost.tsx`·`QuestTracker.tsx`·`BattleResult.tsx`와 테스트, `src/game/scenes/BattleScene.ts`와 테스트, `src/styles/main.scss`, 자체 제작 결과 아이콘 3개·`public/assets/licenses.csv`, `scripts/refinement-day16-screen.mjs`, `docs/refinement/day-16.md`와 캡처 9장.
+- 구현: 새 슬롯의 NPC 선접촉→숲 탐험→일반전→첫 만남·우정 퀘스트→쿠가몬 도주·재전투→용기 결단·진화→숲의 위기 완료를 한 진행 상태로 연결했다. 퀘스트 조건·1회 보상·구 저장 이관을 순수 TS 규칙으로 처리하고, 전투 결과에 한국어 상대명·총 경험치·완료 퀘스트·아이콘을 표시했다. 보스 승리 뒤 적 그림이 결과 화면을 가리는 문제도 고쳤다. 저장 버전 8 유지.
+- 검증: `npm run test` 105파일 221/221, `npm run build`, `npm run test:screen`, `node scripts/refinement-day16-screen.mjs`, `node scripts/refinement-day15-screen.mjs` 통과. Chrome 1280×720에서 상태 주입 없는 새 슬롯 전체 경로, 단계별 저장 복원, 일반전 반복 보상 차단, 보스 도주·재입장·승리, 15일차 구 슬롯 이관과 15일차 난이도·패배 회귀를 확인했다. 페이지 예외 0건. [상세·캡처·사용자 직접 테스트 체크리스트](refinement/day-16.md#2026-12-06-구현검수).
+- 남은 문제: 모든 파트너·난이도·저장 단계 조합과 소형 화면 미검증, 첫 필드 `T` 입력의 신호 아이템 우선순위, 쿠가몬 전용 동작·원작 대조, Day 04~08의 아트 문제, Vite 청크 경고. 다음 작업은 Refinement Day 17의 30분 데모 전 구간 검수.
 
 ## Refinement Day 15 — 쿠가몬 보스·용기 진화 사건 완료 (2026-12-06)
 

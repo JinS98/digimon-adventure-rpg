@@ -163,6 +163,9 @@ html.high-contrast input:focus-visible { outline: 3px solid #ffdf00; outline-off
 .battle-result { margin: 12px 0; padding: 16px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }
 .battle-result h2 { margin: 0 0 8px; }
 .battle-result p { margin: 4px 0; }
+.battle-result__enemy { color: #ffd2a0; font-weight: 800; }
+.battle-result__reward { display: flex; align-items: center; gap: 7px; }
+.battle-result__reward img { width: 22px; height: 22px; flex: none; }
 .battle-result button { margin-top: 10px; padding: 8px 14px; }
 
 .dialogue-panel { margin: 12px 0; padding: 16px; max-width: 640px; border: 2px solid #c0d9a4; border-radius: 8px; background: #253b35; }

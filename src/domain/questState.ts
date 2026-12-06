@@ -2,6 +2,7 @@ import { quests, type QuestDefinition, type QuestId } from '../data/quests';
 import type { ProgressData } from './progressData';
 import { questSignalMatches, resolveQuestTarget, validateQuestDefinition, type QuestSignal } from './questCondition';
 import { roleTeams } from './characterResolver';
+import { companionTeams } from '../data/companionTeams';
 import { addStoryFlag } from './storyFlag';
 
 export type QuestState = { status: 'available' | 'active' | 'completed'; stepIndex: number; stepProgress?: number };
@@ -41,6 +42,8 @@ export function advanceQuest(definition: QuestDefinition, state: QuestState, ste
 export function applyQuestStep(progress: ProgressData, questId: QuestId, signal: QuestSignal,
   joinedRoleIds: ReadonlySet<string> = new Set(roleTeams.map((team) => team.roleId))): ProgressData {
   const definition = quests[questId];
+  if ('requiresFlags' in definition && definition.requiresFlags.some((flag) => !progress.flags.includes(flag)))
+    return progress;
   const current = progress.questStates[questId] ?? { status: 'available', stepIndex: 0 };
   const active = startQuest(definition, current);
   const step = definition.steps[active.stepIndex];
@@ -49,12 +52,29 @@ export function applyQuestStep(progress: ProgressData, questId: QuestId, signal:
   let next = advanceQuest(definition, active, step.id);
   while (next.status === 'active') {
     const following = definition.steps[next.stepIndex];
-    if (!following || following.kind !== 'meet-role'
-      || resolveQuestTarget(following, progress.player.partnerId, joinedRoleIds) !== 'player') break;
+    if (!following || following.kind !== 'meet-role') break;
+    const target = resolveQuestTarget(following, progress.player.partnerId, joinedRoleIds);
+    const team = companionTeams.find((entry) => entry.roleId === following.targetId);
+    if (target !== 'player' && !(target === 'npc' && team
+      && progress.joinedRoleIds.includes(team.roleId) && progress.flags.includes(team.contactFlag))) break;
     next = advanceQuest(definition, next, following.id);
   }
   if (next === current || next === active && active !== current) return progress;
   const flags = next.status === 'completed'
     ? addStoryFlag(progress.flags, definition.completionFlag) : progress.flags;
   return { ...progress, questStates: { ...progress.questStates, [questId]: next }, flags };
+}
+
+export function reconcileMetRoleQuestSteps(progress: ProgressData): ProgressData {
+  let next = progress;
+  for (const id of Object.keys(quests) as QuestId[]) {
+    const state = next.questStates[id];
+    const step = state?.status === 'active' ? quests[id].steps[state.stepIndex] : null;
+    if (!step || step.kind !== 'meet-role') continue;
+    const team = companionTeams.find((entry) => entry.roleId === step.targetId);
+    if (!team || !next.joinedRoleIds.includes(team.roleId)
+      || !next.flags.includes(team.contactFlag)) continue;
+    next = applyQuestStep(next, id, { kind: 'meet-role', targetId: team.roleId });
+  }
+  return next;
 }

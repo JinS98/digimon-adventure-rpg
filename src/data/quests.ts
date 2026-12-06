@@ -31,11 +31,20 @@ export const quests = {
     completionFlag: 'friendship-patrol-complete',
     reward: { experience: 10, energy: 10 },
   },
+  'forest-crisis': {
+    id: 'forest-crisis', title: '숲의 위기', chapterId: 'prototype',
+    requiresFlags: ['roamer-defeated', 'grove-survey-complete'],
+    steps: [{ id: 'defeat-kuwagamon', kind: 'defeat' as const,
+      targetId: 'boss-001', count: 1, label: '쿠와가몬을 멈추기' }],
+    completionFlag: 'forest-crisis-complete',
+    reward: { experience: 30, energy: 20 },
+  },
 } as const;
 
 export type QuestId = keyof typeof quests;
 export type QuestDefinition = {
   id: string; title?: string; chapterId: string;
+  requiresFlags?: readonly string[];
   steps: readonly { id: string; kind: 'defeat' | 'meet-role' | 'collect' | 'explore'; targetId: string; count?: number; label?: string }[];
   completionFlag: string;
   reward: { experience: number; energy: number };
