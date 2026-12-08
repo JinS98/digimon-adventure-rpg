@@ -735,15 +735,20 @@ it('starts a battle scene from a validated context', () => {
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 16);
   expect(player.x).toBeGreaterThan(180);
+  view.addedKeys.find((key) => key.code === 68)!.isDown = false;
   view.input.activePointer.worldX = 300;
   view.input.activePointer.worldY = 200;
+  view.addedKeys.find((key) => key.code === 87)!.isDown = true;
   scene.update(0, 16);
-  expect(view.rectangles[2]).toMatchObject({ x: 300, y: 200 });
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-agumon-adventure')?.frame).toBe(1);
+  view.addedKeys.find((key) => key.code === 87)!.isDown = false;
   player.x = 410;
   view.input.activePointer.worldX = 460;
   view.input.activePointer.worldY = 180;
   view.input.activePointer.pressed = true;
+  view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 16);
+  view.addedKeys.find((key) => key.code === 68)!.isDown = false;
   expect(view.rectangles[1].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
   expect(view.ellipses.at(-1)?.visible).toBe(true);
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
@@ -793,6 +798,7 @@ it('launches Baby Flame after casting and applies damage only when its projectil
     'assets/effects/warm-flash-frames.png', { frameWidth: 64, frameHeight: 64 });
   scene.create();
   view.rectangles[0].x = 380;
+  view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   view.input.activePointer.worldX = 460;
   view.input.activePointer.worldY = 180;
   view.addedKeys.find((key) => key.code === 81)!.isDown = true;
@@ -816,6 +822,7 @@ it('lets a rapid shot miss and removes the projectile at its range limit', () =>
   scene.init(createBattleContext('roamer-001', 'normal', field));
   scene.create();
   const view = scene as unknown as TestSceneView & { enemyHealth: { current: number } };
+  view.addedKeys.find((key) => key.code === 87)!.isDown = true;
   view.input.activePointer.worldX = 180;
   view.input.activePointer.worldY = 90;
   view.addedKeys.find((key) => key.code === 82)!.isDown = true;

@@ -535,8 +535,10 @@ export class PrototypeScene extends Phaser.Scene {
     if (!layer) return false;
     // A narrow, rounded foot area lets the character approach painted foliage edges
     // without allowing the body to pass through trunks or water.
-    for (const offsetX of [-6, 0, 6]) {
-      for (const offsetY of [6, 12]) {
+    const footOffsets = this.mapId === 'sample-grove' ? [-6, 0, 6] : [-9, 9];
+    const footDepths = this.mapId === 'sample-grove' ? [6, 12] : [5, 12];
+    for (const offsetX of footOffsets) {
+      for (const offsetY of footDepths) {
         // Tiled JSON stores the solid tile as GID 2. Phaser keeps that GID as Tile.index.
         if (layer.getTileAtWorldXY(x + offsetX, y + offsetY)?.index === 2) return false;
       }

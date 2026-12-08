@@ -378,8 +378,10 @@ export class BattleScene extends Phaser.Scene {
     advanceHitWindow(this.enemyHitWindow, delta);
     if (this.enemyHitWindow.invulnerableMs === 0) this.enemy?.setFillStyle(0xc17864);
     const movementDirection = readMovementDirection(this.movementInput);
+    const playerBefore = { x: this.player.x, y: this.player.y };
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
       { width: sampleArena.width, height: sampleArena.height });
+    const playerMoved = Math.hypot(this.player.x - playerBefore.x, this.player.y - playerBefore.y) > 0.05;
     if (movementDirection.x || movementDirection.y) {
       this.aimDirection = movementDirection;
     }
