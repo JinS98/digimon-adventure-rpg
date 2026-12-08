@@ -8,6 +8,27 @@ async function updateMap(name, mapRegion) {
   const map = JSON.parse(source);
   const ground = map.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'ground');
   assert(ground, `${name} ground layer exists`);
+  if (mapRegion === 'forest') {
+    const variantOffsets = JSON.parse(await readFile('public/assets/tiles/environment-atlas.json', 'utf8'))
+      .ground.regionLayout.baseGroundVariants;
+    const collision = map.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'collision');
+    assert(collision, `${name} collision layer exists`);
+    for (let index = 0; index < ground.data.length; index++) {
+      const gid = ground.data[index];
+      assert([0, 1, ...variantOffsets.map((variant) => 1 + variant)].includes(gid),
+        `${name} has expected forest ground GID`);
+      assert(collision.data[index] === 0 || collision.data[index] === 2,
+        `${name} has expected collision GID`);
+      if (collision.data[index] === 0) {
+        ground.data[index] = 0;
+        continue;
+      }
+      const x = index % map.width;
+      const y = Math.floor(index / map.width);
+      const patch = (Math.floor(x / 6) + 2 * Math.floor(y / 5)) % variantOffsets.length;
+      ground.data[index] = 1 + variantOffsets[patch];
+    }
+  }
   if (mapRegion === 'meadow') {
     const offset = 48;
     const groundWaterTransitions = JSON.parse(await readFile('public/assets/tiles/environment-atlas.json', 'utf8'))
@@ -67,3 +88,4 @@ async function updateMap(name, mapRegion) {
 
 await updateMap('sample-field', 'meadow');
 await updateMap('summer-camp', 'meadow');
+await updateMap('sample-grove', 'forest');

@@ -40,8 +40,14 @@ try {
   });
   await page.getByText('배경검수 · 디지털 월드').waitFor({ timeout: 5000 });
   await page.screenshot({ path: resolve(evidence, 'opening-field-v2.png') });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: resolve(evidence, 'opening-field-1920-v2.png') });
   await hold(page, 'ArrowRight', 550);
   await page.getByText('배경검수 · 숲').waitFor({ timeout: 5000 });
+  await page.screenshot({ path: resolve(evidence, 'opening-grove-1920-v2.png') });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForTimeout(250);
   await page.screenshot({ path: resolve(evidence, 'opening-grove-v2.png') });
   const alternative = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   alternative.on('pageerror', (error) => errors.push(error.message));
@@ -60,7 +66,7 @@ try {
     await alternativeDialogue.getByRole('button').first().click();
   await alternative.screenshot({ path: resolve(evidence, 'opening-camp-gabumon-v2.png') });
   assert.deepEqual(errors, []);
-  console.log('Opening backgrounds Chrome: Agumon camp → field → grove, Gabumon camp, dialogue portrait; no page errors');
+  console.log('Opening backgrounds Chrome: Agumon camp → field → grove at 1280/1920, Gabumon camp, dialogue portrait; no page errors');
 } finally {
   await browser?.close();
   await server.close();

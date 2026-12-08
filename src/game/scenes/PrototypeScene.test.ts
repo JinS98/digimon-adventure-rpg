@@ -303,6 +303,31 @@ describe('PrototypeScene lifecycle', () => {
     expect(layers.get('water')?.replaceByIndex).toHaveBeenCalledWith(51, 52);
   });
 
+  it('layers subtle forest tiles over the painted grove background', () => {
+    const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
+    const view = scene as unknown as TestSceneView;
+    const layers = new Map<string, { visible: boolean; alpha: number }>();
+    view.make.tilemap = () => ({
+      widthInPixels: 1280, heightInPixels: 832,
+      addTilesetImage: () => ({}),
+      getObjectLayer: () => ({ objects: [] }),
+      createLayer: (name?: string) => {
+        const layer = { visible: true, alpha: 1, replaceByIndex: vi.fn(),
+          setAlpha(alpha: number) { layer.alpha = alpha; return layer; }, getTileAtWorldXY: () => null };
+        layers.set(name ?? '', layer);
+        return layer;
+      },
+    });
+    scene.init({ mapId: 'sample-grove', spawnX: 160, spawnY: 180 });
+
+    scene.create();
+
+    expect(layers.get('ground')?.visible).toBe(true);
+    expect(layers.get('ground')?.alpha).toBe(0.28);
+    expect(layers.get('water')?.visible).toBe(false);
+    expect((view.images[0] as unknown as { visible: boolean }).visible).toBe(true);
+  });
+
   it('moves an old checkpoint off a painted tree collision tile before movement starts', () => {
     const scene = new PrototypeScene(new GameBridge(), createDefaultBindings());
     const view = scene as unknown as TestSceneView;

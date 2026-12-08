@@ -152,8 +152,8 @@ export class PrototypeScene extends Phaser.Scene {
     if (!groundLayer) {
       throw new Error('Sample field map is missing the ground layer or tileset');
     }
-    groundLayer.visible = this.mapId === 'sample-field';
-    if (groundLayer.visible) groundLayer.setAlpha?.(0.4);
+    groundLayer.visible = this.mapId === 'sample-field' || this.mapId === 'sample-grove';
+    if (groundLayer.visible) groundLayer.setAlpha?.(this.mapId === 'sample-grove' ? 0.28 : 0.4);
     const background = fieldBackgrounds[this.mapId];
     this.campBackground = this.add.image(background.x, background.y, background.key).setDepth(-1);
     this.forestForeground = [];

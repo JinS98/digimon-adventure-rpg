@@ -18,7 +18,7 @@ assert.deepEqual(meta.ground.regionLayout.waterFrames, [2, 3, 4, 5]);
 
 for (const [mapName, layerName, expected] of [
   ['sample-field', 'ground', [49, 55, 56, 81, 82, 83, 84, 85, 86, 87, 88]], ['sample-field', 'water', [51]],
-  ['summer-camp', 'ground', [49, 50]], ['sample-grove', 'ground', [1]],
+  ['summer-camp', 'ground', [49, 50]], ['sample-grove', 'ground', [1, 7, 8]],
 ]) {
   const map = JSON.parse(await readFile(resolve(`public/assets/maps/${mapName}.json`), 'utf8'));
   const layer = map.layers.find((entry) => entry.type === 'tilelayer' && entry.name === layerName);
@@ -59,6 +59,23 @@ for (let index = 0; index < fieldGround.data.length; index++) {
 }
 assert.equal(transitionCells, 18, 'sample-field pond has a complete one-cell transition ring');
 console.log(`sample-field pond transition ring: ${transitionCells} directional cells`);
+
+const grove = JSON.parse(await readFile(resolve('public/assets/maps/sample-grove.json'), 'utf8'));
+const groveGround = grove.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'ground');
+const groveCollision = grove.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'collision');
+let groveTextureCells = 0;
+for (let index = 0; index < groveGround.data.length; index++) {
+  assert([0, 2].includes(groveCollision.data[index]), `sample-grove collision cell ${index} is valid`);
+  if (groveCollision.data[index] === 0) {
+    assert.equal(groveGround.data[index], 0, `sample-grove path cell ${index} keeps its painted texture`);
+  } else {
+    assert([1, 7, 8].includes(groveGround.data[index]),
+      `sample-grove blocked cell ${index} uses a forest texture tile`);
+    groveTextureCells += 1;
+  }
+}
+assert(groveTextureCells > 0, 'sample-grove applies forest tiles beneath blocked scenery');
+console.log(`sample-grove forest texture under blocked scenery: ${groveTextureCells} cells`);
 
 function sample(image, x, y) {
   const offset = (y * image.width + x) * 4;

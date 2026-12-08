@@ -1,6 +1,18 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 04 추가 보완 — 숲 지형 질감·다중 배율 화면 / 부분 완료 (2026-12-08)
+
+- 숲 맵에서 Tiled 바닥 타일을 충돌 차단 셀에만 얹고 통행 셀은 비웠다. 3종 숲 변형 타일이 넓은 패치로 반복되며 0.28 불투명도를 쓴다. 실제 게임 경로를 1280×720·1920×1080에서 캡처했다. 증거: `docs/refinement/evidence/opening-grove-v2.png`, `opening-grove-1920-v2.png`, `opening-field-1920-v2.png`.
+- `npm run art:maps-align` 반복 실행과 `npm run art:environment-check` 통과(숲 충돌 마스크 834셀·초원 물가 전이 18셀), `npm run test` 105파일 224/224, `npm run build` 통과(1,870.23 kB JS 청크 경고), Chrome 경로 통과·페이지 오류 0건.
+- 남은 문제: 큰 잎 전경의 타일 아트 보완, 사용자 직접 조작 검수, 실제 모니터 해상도·배율 확인은 남아 Day 04는 부분 완료다.
+
+## Refinement Day 04 추가 보완 — 숲 막힌 지형에 타일 질감 적용 / 부분 완료 (2026-12-08)
+
+- 숲 Tiled 바닥 레이어를 보이게 하고 충돌 차단 셀에만 숲 타일 변형을 배치했다. 통행 가능 셀은 비워 페인팅 길을 보존했다. 질감은 0.28 불투명도이며 화면 증거는 `docs/refinement/evidence/opening-grove-v2.png`다.
+- 검증: `npm run art:maps-align` 반복 실행, `npm run art:environment-check` 숲 충돌 마스크·초원 물가 경계·아틀라스 이음새 통과, `npm run test` 105파일 224/224, `npm run build` 통과(1,870.23 kB JS 청크 경고), Chrome 캠프→필드→숲 경로·페이지 오류 0건.
+- 남은 문제: 큰 잎 전경은 페인팅에만 있고 사용자 직접 조작·다중 배율 검수는 남아 Day 04는 부분 완료다.
+
 ## Refinement Day 04 추가 보완 — 첫 필드 연못 가장자리 전이 / 부분 완료 (2026-12-08)
 
 - 첫 필드 연못 둘레 18칸에 아틀라스 8방향 물가 전이 타일을 적용하고 `art:maps-align`이 같은 결과를 재생성하도록 했다. 애니메이션 물·페인팅 배경은 유지했다. 실제 맵 캡처: `docs/refinement/evidence/opening-field-v2.png`.
