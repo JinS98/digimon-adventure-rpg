@@ -293,7 +293,7 @@ describe('PrototypeScene lifecycle', () => {
     scene.create();
 
     expect(layers.get('ground')?.visible).toBe(true);
-    expect(layers.get('ground')?.alpha).toBe(0.28);
+    expect(layers.get('ground')?.alpha).toBe(0.4);
     expect(layers.get('water')?.visible).toBe(true);
     expect(layers.get('water')?.alpha).toBe(0.56);
     expect(layers.get('collision')?.visible).toBe(false);

@@ -2,7 +2,7 @@
 
 상태: **부분 완료 / 그래픽 품질 검수 대기**. 32×32 원본 PNG 아틀라스를 게임에 적용했으나 고품질 정식 타일셋 인수 조건은 아직 충족하지 못했다. Day 05 착수 전 이 차단 항목을 해결한다.
 
-현재 화면 구현 주의: `PrototypeScene`은 Tiled `ground`와 `water` 레이어를 로드하지만 숨기며, 각 지역 전용 페인팅을 표시한다. 따라서 기존 이 문서의 맵 화면 캡처는 타일 아틀라스가 실제로 보인다는 증거가 아니다.
+현재 화면 구현 주의: `sample-field`에서는 Tiled `ground`와 `water` 레이어가 보이고, 초원 지형은 0.4 불투명도로 지역 페인팅 위에 합성된다. 캠프와 숲은 전용 페인팅을 표시하며 Tiled 바닥은 숨긴다. 캡처는 해당 맵에 직접 진입한 화면만 근거로 삼는다.
 
 선행: Day 01 권리·규격 검수. 수정 후보: `public/assets/tiles/`, `public/assets/sprites/`, `public/assets/licenses.csv`, `docs/02-art.md`, 타일 로더/메타데이터.
 
@@ -34,3 +34,9 @@
 - `sample-field` 지형/물은 초원 GID 49/51, 캠프 지면/돌은 49/50으로 맞췄고, 숲은 숲 GID 1을 유지한다. `npm run art:maps-align`으로 다시 적용할 수 있다.
 - `npm run art:generate`, `npm run art:maps-align`, `npm run art:environment-check` 통과. 기본 타일과 잔디 변형의 3×3 경계 차이는 모두 2.1 이하, 혼합 타일 변형 경계도 기준 이하다. `npm run test` 105파일 222/222, `npm run build` 통과(1,869.97 kB JS 청크 경고), `node scripts/opening-background-screen.mjs` Chrome 1280×720 통과(캠프→첫 필드→숲, 페이지 예외 0건).
 - 게임 화면 검수는 기존 페인팅 배경의 맵 진입·이동 회귀를 확인했다. **새 타일 아틀라스는 기본 플레이 화면에서 여전히 보이지 않는다.** Tiled 지형/물 레이어를 숨기는 현재 렌더링과 작은 32px 환경 오브젝트, 초원·해변 전이 화면 부재가 남아 있어 Day 04는 부분 완료다. 새 맵에 타일을 켜기 전 실제 장면에서 아트와 충돌을 다시 검수해야 한다.
+
+## 2026-12-08 추가 보완 — 첫 필드 초원 질감 가시성
+
+- 초원 `ground` 레이어 불투명도를 0.28에서 0.4로 조정해 아틀라스 질감이 페인팅 위에서 조금 더 읽히게 했다. 물 레이어·애니메이션과 캠프·숲 화면은 유지했다.
+- `PrototypeScene.test.ts`가 레이어 불투명도 계약을 확인한다. `npm run test` 105파일 223/223, `npm run build` 통과(1,870.17 kB JS 청크 경고), `node scripts/opening-background-screen.mjs` Chrome 캠프→필드→숲 경로 통과·페이지 오류 0건. `evidence/opening-field-v2.png`는 첫 필드에 직접 진입한 1280×720 화면이다.
+- 화면에서 초원 타일은 보조 질감으로 보이며, 정식 지형 반복과 물가 전이·오브젝트 크기/밀도, 다중 배율 검수는 남아 있다. 사용자 직접 플레이 검수 전까지 Day 04는 부분 완료다.

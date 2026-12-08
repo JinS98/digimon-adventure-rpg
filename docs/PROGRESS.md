@@ -1,6 +1,12 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 04 추가 보완 — 첫 필드 초원 질감 가시성 / 부분 완료 (2026-12-08)
+
+- 초원 `ground` 레이어 불투명도를 0.28에서 0.4로 높여 실제 게임 필드에서 타일 질감이 더 읽히게 했다. 물 애니메이션과 캠프·숲 전용 페인팅은 유지했다. 화면 근거는 `docs/refinement/evidence/opening-field-v2.png`다.
+- 검증: `npm run test` 105파일 223/223, `npm run build` 통과(1,870.17 kB JS 청크 경고), `node scripts/opening-background-screen.mjs` Chrome 경로 통과·페이지 오류 0건.
+- 남은 문제: 초원은 보조 질감 수준이며 물가 전이·환경 오브젝트·배율별 시각 확인과 사용자 직접 플레이 검수가 남아 Day 04는 부분 완료다.
+
 ## 전체 스토리 마스터 플랜 정리 (2026-12-08)
 
 - 사용자 제공 54화+극장판 초기안을 `docs/refinement/STORY-MASTER-PLAN.md`로 정리하고 `docs/03-story.md`, Refinement 일정, Day 14에서 다음 작업 시 참고하도록 연결했다. 장기 챕터 구간, 8역할 대체, 파트너 첫 조우, 임팩트 장면 제작 기준과 기존 Day 연결을 기록했다.
