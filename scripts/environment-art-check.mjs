@@ -17,7 +17,7 @@ assert.equal(Object.values(meta.ground.regions).reduce((sum, region) => sum + re
 assert.deepEqual(meta.ground.regionLayout.waterFrames, [2, 3, 4, 5]);
 
 for (const [mapName, layerName, expected] of [
-  ['sample-field', 'ground', [49, 55, 56]], ['sample-field', 'water', [51]],
+  ['sample-field', 'ground', [49, 55, 56, 81, 82, 83, 84, 85, 86, 87, 88]], ['sample-field', 'water', [51]],
   ['summer-camp', 'ground', [49, 50]], ['sample-grove', 'ground', [1]],
 ]) {
   const map = JSON.parse(await readFile(resolve(`public/assets/maps/${mapName}.json`), 'utf8'));
@@ -26,6 +26,39 @@ for (const [mapName, layerName, expected] of [
   assert.deepEqual([...new Set(layer.data.filter(Boolean))].sort((a, b) => a - b), expected,
     `${mapName} uses the matching ${layerName} region GIDs`);
 }
+
+const field = JSON.parse(await readFile(resolve('public/assets/maps/sample-field.json'), 'utf8'));
+const fieldGround = field.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'ground');
+const fieldWater = field.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'water');
+const waterDirections = [
+  [0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1],
+];
+let transitionCells = 0;
+for (let index = 0; index < fieldGround.data.length; index++) {
+  const x = index % field.width;
+  const y = Math.floor(index / field.width);
+  if (fieldWater.data[index] > 0) {
+    assert([49, 55, 56].includes(fieldGround.data[index]),
+      `sample-field pond cell (${x},${y}) keeps meadow beneath the water`);
+    continue;
+  }
+  const direction = waterDirections.findIndex(([dx, dy]) => {
+    const waterX = x + dx;
+    const waterY = y + dy;
+    return waterX >= 0 && waterX < field.width && waterY >= 0 && waterY < field.height
+      && fieldWater.data[waterY * field.width + waterX] > 0;
+  });
+  const gid = fieldGround.data[index];
+  if (direction >= 0) {
+    assert.equal(gid, 81 + direction,
+      `sample-field water-edge cell (${x},${y}) uses direction ${direction} transition`);
+    transitionCells += 1;
+  } else {
+    assert([49, 55, 56].includes(gid), `sample-field distant ground cell (${x},${y}) stays meadow`);
+  }
+}
+assert.equal(transitionCells, 18, 'sample-field pond has a complete one-cell transition ring');
+console.log(`sample-field pond transition ring: ${transitionCells} directional cells`);
 
 function sample(image, x, y) {
   const offset = (y * image.width + x) * 4;

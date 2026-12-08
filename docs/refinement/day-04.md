@@ -40,3 +40,9 @@
 - 초원 `ground` 레이어 불투명도를 0.28에서 0.4로 조정해 아틀라스 질감이 페인팅 위에서 조금 더 읽히게 했다. 물 레이어·애니메이션과 캠프·숲 화면은 유지했다.
 - `PrototypeScene.test.ts`가 레이어 불투명도 계약을 확인한다. `npm run test` 105파일 223/223, `npm run build` 통과(1,870.17 kB JS 청크 경고), `node scripts/opening-background-screen.mjs` Chrome 캠프→필드→숲 경로 통과·페이지 오류 0건. `evidence/opening-field-v2.png`는 첫 필드에 직접 진입한 1280×720 화면이다.
 - 화면에서 초원 타일은 보조 질감으로 보이며, 정식 지형 반복과 물가 전이·오브젝트 크기/밀도, 다중 배율 검수는 남아 있다. 사용자 직접 플레이 검수 전까지 Day 04는 부분 완료다.
+
+## 2026-12-08 추가 보완 — 첫 필드 연못 가장자리 전이
+
+- 첫 필드 Tiled 연못 주변의 바닥 타일을 아틀라스 8방향 물가 전이 GID로 맞췄다. `npm run art:maps-align`을 다시 실행해도 18개 경계 셀이 동일하게 재생성된다. 연못 셀의 초원 바닥과 별도 애니메이션 물 레이어는 유지했다.
+- `npm run art:environment-check`가 연못 셀의 방향별 전이와 나머지 초원 GID, 18개 전이 링 및 타일 이음새를 검사한다. `npm run test` 105파일 223/223, `npm run build` 통과(1,870.17 kB JS 청크 경고), Chrome `node scripts/opening-background-screen.mjs` 경로 통과·페이지 오류 0건. `evidence/opening-field-v2.png`는 연못이 있는 첫 필드에 직접 진입한 화면이다.
+- 캡처에서 연못 가장자리는 초원과 더 부드럽게 연결된다. 색·형상은 자체 제작 창작이며 원작의 정확한 물가 디자인으로 주장하지 않는다. 다중 배율·사용자 직접 조작 검수와 해변/절벽 지형은 남아 있어 Day 04는 부분 완료다.

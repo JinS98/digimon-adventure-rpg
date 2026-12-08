@@ -1,6 +1,12 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 04 추가 보완 — 첫 필드 연못 가장자리 전이 / 부분 완료 (2026-12-08)
+
+- 첫 필드 연못 둘레 18칸에 아틀라스 8방향 물가 전이 타일을 적용하고 `art:maps-align`이 같은 결과를 재생성하도록 했다. 애니메이션 물·페인팅 배경은 유지했다. 실제 맵 캡처: `docs/refinement/evidence/opening-field-v2.png`.
+- 검증: `npm run art:maps-align` 반복 실행, `npm run art:environment-check` 전이 방향·18칸 링·타일 경계 검사 통과, `npm run test` 105파일 223/223, `npm run build` 통과(1,870.17 kB JS 청크 경고), Chrome 필드 경로 통과·페이지 오류 0건.
+- 남은 문제: 시각 검수는 자동 Chrome 1280×720 화면까지다. 사용자 직접 조작, 다중 배율, 해변/절벽 전이는 남아 Day 04는 부분 완료다.
+
 ## Refinement Day 04 추가 보완 — 첫 필드 초원 질감 가시성 / 부분 완료 (2026-12-08)
 
 - 초원 `ground` 레이어 불투명도를 0.28에서 0.4로 높여 실제 게임 필드에서 타일 질감이 더 읽히게 했다. 물 애니메이션과 캠프·숲 전용 페인팅은 유지했다. 화면 근거는 `docs/refinement/evidence/opening-field-v2.png`다.
