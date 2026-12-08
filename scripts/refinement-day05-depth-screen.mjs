@@ -43,6 +43,18 @@ try {
   await page.waitForFunction(() => window.day05DepthScene?.mapId === 'sample-grove'
     && window.day05DepthScene.forestForeground.length === 3);
   await page.screenshot({ path: resolve(evidence, 'day-05-depth-forest-entry.png') });
+  const softenedEdge = await page.evaluate(() => {
+    const scene = window.day05DepthScene;
+    const legacyCanOccupy = (x, y) => {
+      for (const offsetX of [-9, 9]) for (const offsetY of [5, 12])
+        if (scene.collisionLayer.getTileAtWorldXY(x + offsetX, y + offsetY)?.index === 2) return false;
+      return true;
+    };
+    for (let y = 96; y < 736; y += 2) for (let x = 64; x < 1216; x += 2)
+      if (scene.canOccupy(x, y) && !legacyCanOccupy(x, y)) return { x, y };
+    return null;
+  });
+  assert(softenedEdge, 'the forest should expose a narrow walkable margin at painted foliage edges');
   const start = await page.evaluate(() => ({
     waterFrame: window.day05DepthScene.forestWaterFrame,
     player: { x: window.day05DepthScene.actor.x, y: window.day05DepthScene.actor.y },
@@ -72,8 +84,8 @@ try {
     await page.getByRole('button', { name: '도주' }).click();
   await page.screenshot({ path: resolve(evidence, 'day-05-depth-canopy.png') });
   assert.deepEqual(errors, []);
-  console.log('Day 05 forest depth Chrome: natural camp→field→forest; three foreground masks; pond frame',
-    start, later, { changedWaterPixels }, '; no page errors');
+  console.log('Day 05 forest Chrome: camp→field→forest; three foreground masks; softened edge',
+    softenedEdge, '; pond frame', start, later, { changedWaterPixels }, '; no page errors');
 } finally {
   await browser?.close();
   await server.close();

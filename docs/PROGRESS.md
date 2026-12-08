@@ -20,6 +20,12 @@
 - 검증: `npm run test` 105파일 222/222, `npm run build`, `npm run test:screen`, `node scripts/refinement-day05-depth-screen.mjs` 통과. Chrome에서 새 슬롯 캠프→첫 필드→실제 숲→연못 둔덕을 걷고, 연못 수면 304픽셀 변화를 확인했다. 페이지 예외 0건. [상세·캡처·사용자 직접 테스트](refinement/day-05.md#2026-12-07-보완-검수--숲-전경과-연못).
 - 남은 문제: 전경은 32px 충돌 셀 기반 시안이라 잎 윤곽 전체와 모든 캐릭터·경로 조합은 검수 전이다. 물결 전체·동쪽 잠긴 통로·카메라 네 귀퉁이, Day 04 타일 품질과 원작 시각 대조도 남았다. Vite의 500kB 초과 청크 경고가 유지된다. **Day 05는 부분 완료다.** 다음은 Day 05의 남은 전경·통로 검수와 Day 04 선행 그래픽 품질 보완이다.
 
+## Refinement Day 05 추가 보완 — 숲길 가장자리 접근감 / 부분 완료 (2026-12-08)
+
+- 변경: 숲에 한해 발 충돌 판정을 좁히고 숲길 생성기의 샘플 임계값을 낮춰 칠해진 길 가장자리를 더 따라가게 했다. 기존 배경·저장 형식·다른 맵 충돌은 유지한다. Day 05 전용 화면 스크립트에 이전 판정 대비 숲 내부 접근 가능 여백 확인을 추가했다.
+- 검증: `npm run test` 105파일 222/222, `npm run build`, `node scripts/refinement-day05-depth-screen.mjs` 통과. Chrome에서 새 게임→캠프→첫 필드→숲→연못 경로, 막힌 연못·수관, 걷기, 전경 마스크 3곳과 720ms 수면 전후 316픽셀 변화를 확인했고 페이지 오류 0건. 캡처 `docs/refinement/evidence/day-05-depth-*.png`.
+- 남은 문제: Day 04 선행 그래픽, 32px 전경 마스크의 잎 윤곽 품질, 동쪽 잠긴 통로 현장 조사, 순찰 적과 카메라 네 귀퉁이는 남았다. 따라서 Day 05 전체 상태는 부분 완료다. Day 07의 종별 걷기 애니메이션은 별도 미완료 범위다.
+
 ## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
 
 - 변경 파일: `src/components/GrowthHud.tsx`와 테스트, `src/data/items.ts`, `src/game/scenes/PrototypeScene.ts`와 테스트, 자체 제작 수집물 SVG 2개·`public/assets/licenses.csv`, `scripts/refinement-day17-screen.mjs`, `docs/MANUAL-TEST-CHECKLIST.md`·`docs/refinement/day-17.md`와 캡처 12장·세션 JSON.
