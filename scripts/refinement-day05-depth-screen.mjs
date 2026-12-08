@@ -6,6 +6,78 @@ import { PNG } from 'pngjs';
 import { createServer } from 'vite';
 import { enterFirstField, holdWorldKey } from './prologue-screen-route.mjs';
 
+async function findEastPassRoute(page) {
+  return page.evaluate(() => {
+    const scene = window.day05DepthScene;
+    const cell = 8;
+    const columns = Math.floor(scene.worldSize.width / cell);
+    const rows = Math.floor(scene.worldSize.height / cell);
+    const start = {
+      x: Math.max(0, Math.min(columns - 1, Math.round(scene.actor.x / cell))),
+      y: Math.max(0, Math.min(rows - 1, Math.round(scene.actor.y / cell))),
+    };
+    let startIndex = -1;
+    let startDistance = Number.POSITIVE_INFINITY;
+    for (let y = Math.max(0, start.y - 4); y <= Math.min(rows - 1, start.y + 4); y += 1) {
+      for (let x = Math.max(0, start.x - 4); x <= Math.min(columns - 1, start.x + 4); x += 1) {
+        const worldX = x * cell + cell / 2;
+        const worldY = y * cell + cell / 2;
+        const distance = Math.hypot(worldX - scene.actor.x, worldY - scene.actor.y);
+        if (distance < startDistance && scene.canOccupy(worldX, worldY)) {
+          startDistance = distance;
+          startIndex = y * columns + x;
+        }
+      }
+    }
+    if (startIndex === -1) return null;
+    const parents = new Int32Array(columns * rows).fill(-2);
+    const queue = [startIndex];
+    parents[startIndex] = -1;
+    let goal = -1;
+    for (let cursor = 0; cursor < queue.length && goal === -1; cursor += 1) {
+      const index = queue[cursor];
+      const x = index % columns;
+      const y = Math.floor(index / columns);
+      const worldX = x * cell + cell / 2;
+      const worldY = y * cell + cell / 2;
+      if (Math.hypot(worldX - 1200, worldY - 624) <= 28 && scene.canOccupy(worldX, worldY)) {
+        goal = index;
+        break;
+      }
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const nextX = x + dx;
+        const nextY = y + dy;
+        if (nextX < 0 || nextX >= columns || nextY < 0 || nextY >= rows) continue;
+        const next = nextY * columns + nextX;
+        if (parents[next] !== -2) continue;
+        if (!scene.canOccupy(nextX * cell + cell / 2, nextY * cell + cell / 2)) continue;
+        parents[next] = index;
+        queue.push(next);
+      }
+    }
+    if (goal === -1) return { start: { x: scene.actor.x, y: scene.actor.y }, visited: queue.length,
+      world: scene.worldSize, targetCandidates: [[1200, 624], [1184, 624], [1216, 624],
+        [1200, 608], [1200, 640]].map(([x, y]) => ({ x, y, walkable: scene.canOccupy(x, y) })) };
+    const path = [];
+    for (let index = goal; index !== -1; index = parents[index])
+      path.push({ x: index % columns, y: Math.floor(index / columns) });
+    path.reverse();
+    const runs = [];
+    for (let index = 1; index < path.length; index += 1) {
+      const previous = path[index - 1];
+      const current = path[index];
+      const dx = current.x - previous.x;
+      const dy = current.y - previous.y;
+      const direction = dx === 1 ? 'ArrowRight' : dx === -1 ? 'ArrowLeft'
+        : dy === 1 ? 'ArrowDown' : 'ArrowUp';
+      const last = runs.at(-1);
+      if (last?.direction === direction) last.steps += 1;
+      else runs.push({ direction, steps: 1 });
+    }
+    return { start: { x: scene.actor.x, y: scene.actor.y }, goal: path.at(-1), runs };
+  });
+}
+
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 } });
@@ -89,14 +161,30 @@ try {
   if (await page.getByRole('button', { name: '도주' }).isVisible())
     await page.getByRole('button', { name: '도주' }).click();
   await page.screenshot({ path: resolve(evidence, 'day-05-depth-canopy.png') });
-  const eastPass = await page.evaluate(() => {
-    const scene = window.day05DepthScene;
-    const position = scene.findWalkableSpawn({ x: 1184, y: 624 });
-    scene.actor.setPosition(position.x, position.y);
-    return { ...position, walkable: scene.canOccupy(position.x, position.y) };
-  });
-  assert(eastPass.walkable && Math.hypot(eastPass.x - 1184, eastPass.y - 624) <= 8,
-    `east sealed passage approach is not walkable: ${JSON.stringify(eastPass)}`);
+  let eastPass;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const route = await findEastPassRoute(page);
+    assert(route?.runs, `no walkable keyboard route to the east sealed passage: ${JSON.stringify(route)}`);
+    for (const run of route.runs) {
+      await holdWorldKey(page, run.direction, Math.max(40, Math.round(run.steps * 8 / 130 * 1000) - 25));
+      const battle = page.getByRole('button', { name: '도주' });
+      if (await battle.isVisible()) {
+        await battle.click();
+        await page.getByText('캠프전경 숲').waitFor({ timeout: 5000 });
+        break;
+      }
+    }
+    eastPass = await page.evaluate(() => {
+      const scene = window.day05DepthScene;
+      return { x: scene.actor.x, y: scene.actor.y,
+        walkable: scene.canOccupy(scene.actor.x, scene.actor.y),
+        distance: Math.hypot(scene.actor.x - 1200, scene.actor.y - 624) };
+    });
+    console.log(`East pass keyboard attempt ${attempt + 1}: ${eastPass.distance.toFixed(1)}px, ${route.runs.length} segments`);
+    if (eastPass.walkable && eastPass.distance <= 32) break;
+  }
+  assert(eastPass?.walkable && eastPass.distance <= 32,
+    `keyboard route did not reach the east sealed passage: ${JSON.stringify(eastPass)}`);
   await holdWorldKey(page, 't', 120);
   await page.getByText('울창한 덩굴이 안쪽 숲길을 막고 있습니다.').waitFor({ timeout: 3000 });
   await page.screenshot({ path: resolve(evidence, 'day-05-east-pass-inspected.png') });
@@ -123,7 +211,7 @@ try {
   assert.deepEqual(errors, []);
   console.log('Day 05 forest Chrome: camp→field→forest; three foreground masks; softened edge',
     softenedEdge, '; pond frame', start, later, { changedWaterPixels },
-    '; patrol', patrolStart, patrolEnd, '; east pass', eastPass, '; camera', cameraRanges,
+    '; patrol', patrolStart, patrolEnd, '; east pass via arrow keys', eastPass, '; camera', cameraRanges,
     '; no page errors');
 } finally {
   await browser?.close();
