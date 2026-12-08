@@ -613,7 +613,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
           || currentMapId === 'sample-field' && (progressView.player.partnerId === 'gatomon'
             && !progressView.flags.includes('light-intro-complete')
             || nextPrologueBeat(progressView.player.partnerId, new Set(progressView.flags))?.id === 'first-arrival'))
-          && <PrologueTracker progress={progressView} />}
+          && <PrologueTracker progress={progressView} bindings={bindings} />}
       </div>
       {status === 'battle' && battleHud && <BattleHud view={battleHud} companions={companionHealth} />}
       {status === 'battle' && evolvingForm && <div className="evolution-banner" role="status">

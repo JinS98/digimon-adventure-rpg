@@ -49,7 +49,8 @@ try {
   await page.reload();
   await page.getByRole('button', { name: '이어하기' }).click();
   await page.getByRole('button', { name: '불러오기' }).first().click();
-  await page.getByText('캠프 북쪽 길에서 하늘의 빛을 T로 조사한다').waitFor();
+  await page.getByText('오로라').first().waitFor();
+  await page.getByText(/조사\/대화 T/).waitFor();
   assert(!(await page.getByRole('region', { name: '대화' }).isVisible()),
     'reloaded camp must not replay completed snow dialogue');
   await page.screenshot({ path: resolve(evidence, 'day-14-aurora-camp.png') });

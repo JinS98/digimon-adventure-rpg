@@ -38,6 +38,11 @@ canvas { image-rendering: pixelated; }
 .game-hud > section, .game-hud .growth-hud { width: 100%; max-width: none; margin: 0 0 8px; padding: 10px 12px; border: 1px solid #6a8e76; border-radius: 8px; background: #10251edb; box-shadow: 0 6px 20px #0005; }
 .game-hud section h2 { margin: 0 0 6px; font-size: .95rem; }
 .game-hud section p { margin: 0; }
+.game-hud .prologue-tracker__action { display: grid; gap: 4px; padding: 7px 8px; border-left: 3px solid #e5cc78; background: #1f3b32; }
+.game-hud .prologue-tracker__action > span { color: #e8d18a; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
+.game-hud .prologue-tracker__action p { font-size: .84rem; line-height: 1.4; }
+.game-hud .prologue-tracker__action kbd { display: inline-block; min-width: 24px; padding: 1px 5px; border: 1px solid #e4d18f; border-radius: 4px; background: #f0dfaa; color: #20342c; font-weight: 900; text-align: center; }
+.game-hud section .prologue-tracker__controls { margin-top: 6px; color: #c6d9c9; font-size: .68rem; line-height: 1.4; }
 .game-hud .growth-hud { gap: 3px; }
 .game-hud .growth-hud span { font-size: .82rem; }
 .game-hud progress { max-width: 100%; }

@@ -57,6 +57,7 @@ export class PrototypeScene extends Phaser.Scene {
   private forestWaterElapsed = 0;
   private forestWaterFrame = -1;
   private campRift: Phaser.GameObjects.Image | null = null;
+  private campPrompt: Phaser.GameObjects.Text | null = null;
   private campSnow: Array<{ sprite: Phaser.GameObjects.Rectangle; x: number; y: number }> = [];
   private campWeatherMs = 0;
   private campStage: 'snow' | 'aurora' | 'crossing' | 'done' = 'done';
@@ -163,6 +164,11 @@ export class PrototypeScene extends Phaser.Scene {
     this.forestWaterGlints = [];
     this.campRift = this.mapId === 'summer-camp'
       ? this.add.image(400, 150, 'summer-camp-rift').setScale(0.75).setDepth(190).setAlpha(0)
+      : null;
+    this.campPrompt = this.mapId === 'summer-camp'
+      ? this.add.text(400, 190, '', { fontFamily: 'system-ui, sans-serif', fontSize: '11px',
+        color: '#fff4c8', backgroundColor: '#17352fe8', padding: { x: 9, y: 5 }, align: 'center' })
+        .setOrigin(0.5).setDepth(220).setVisible(false)
       : null;
     this.campSnow = this.mapId === 'summer-camp' ? Array.from({ length: 18 }, (_, index) => {
       const x = 28 + (index * 137) % 710;
@@ -324,21 +330,19 @@ export class PrototypeScene extends Phaser.Scene {
     this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 2, 18, 5, 0x12291f, 0.55)
       .setScale(0.94).setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
-    if (this.mapId !== 'summer-camp') {
-      const sheet = digimonSpriteSheets[this.getPartnerId()];
-      const walkSheet = fieldWalkSpriteSheets[this.getPartnerId()];
-      const x = this.actor.x;
-      const y = this.actor.y - 56;
-      const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55)
-        .setScale(fieldDigimonScale[this.getPartnerId()]).setDepth(y + 13);
-      const sprite = this.add.image(x, y, walkSheet.key, 0)
-        .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
-        .setScale(fieldDigimonScale[this.getPartnerId()])
-        .setDepth(y + 14);
-      this.partnerFollower = { x, y, sprite, shadow,
-        walk: { direction: 'down', elapsedMs: 0 } };
-      this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
-    }
+    const sheet = digimonSpriteSheets[this.getPartnerId()];
+    const walkSheet = fieldWalkSpriteSheets[this.getPartnerId()];
+    const x = this.actor.x;
+    const y = this.actor.y - 56;
+    const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55)
+      .setScale(fieldDigimonScale[this.getPartnerId()]).setDepth(y + 13);
+    const sprite = this.add.image(x, y, walkSheet.key, 0)
+      .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
+      .setScale(fieldDigimonScale[this.getPartnerId()])
+      .setDepth(y + 14);
+    this.partnerFollower = { x, y, sprite, shadow,
+      walk: { direction: 'down', elapsedMs: 0 } };
+    this.partnerTrail = [{ x, y }, { x: this.actor.x, y: this.actor.y }];
     this.cameras.main.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.cameras.main.startFollow(this.actor);
     this.movementInput = createMovementInput(this.input.keyboard, this.bindings);
@@ -570,7 +574,8 @@ export class PrototypeScene extends Phaser.Scene {
   private handleCommand(command: GameCommand): void {
     if (command.sceneId !== PROTOTYPE_SCENE_ID) return;
     if (command.type === 'sync-field-companions') {
-      const teams = resolveCompanionCandidates(this.getPartnerId(), new Set(command.joinedRoleIds));
+      const teams = this.mapId === 'summer-camp' ? []
+        : resolveCompanionCandidates(this.getPartnerId(), new Set(command.joinedRoleIds));
       const active = new Set(teams.map((team) => team.roleId));
       for (const follower of this.followers.filter((entry) => !active.has(entry.roleId))) follower.sprite.destroy();
       this.followers = this.followers.filter((entry) => active.has(entry.roleId));
@@ -667,6 +672,17 @@ export class PrototypeScene extends Phaser.Scene {
       ? fieldBackgrounds['summer-camp'].key : 'summer-camp-aurora');
     for (const flake of this.campSnow) flake.sprite.setVisible(this.campStage === 'snow');
     this.campRift?.setAlpha(this.campStage === 'crossing' || this.campStage === 'done' ? 0.8 : 0);
+    const interactKey = this.bindings.interact.find((binding) => binding.device === 'keyboard');
+    const key = interactKey?.device === 'keyboard' ? interactKey.key : 'T';
+    if (this.campStage === 'aurora') {
+      this.campPrompt?.setPosition(campPrologueCues['sky-light'].x, campPrologueCues['sky-light'].y - 18);
+      this.campPrompt?.setText(`↓ 북쪽 오로라 · ${key} 조사`);
+      this.campPrompt?.setVisible(true);
+    } else if (this.campStage === 'crossing') {
+      this.campPrompt?.setPosition(campPrologueCues.crossing.x, campPrologueCues.crossing.y - 48);
+      this.campPrompt?.setText(`↓ 빛의 틈 · ${key} 이동`);
+      this.campPrompt?.setVisible(true);
+    } else this.campPrompt?.setVisible(false);
   }
 
   private clearSceneReferences(): void {
@@ -692,6 +708,7 @@ export class PrototypeScene extends Phaser.Scene {
     this.npcs = [];
     this.campBackground = null;
     this.campRift = null;
+    this.campPrompt = null;
     this.campSnow = [];
     this.followers = [];
     this.fieldItems = [];

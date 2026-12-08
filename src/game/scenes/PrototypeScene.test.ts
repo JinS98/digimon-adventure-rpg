@@ -38,7 +38,9 @@ vi.mock('phaser', () => {
     images: Array<{ x: number; y: number; key: string; frame: number; originY: number;
       depth: number; alpha: number; tint: number; destroy: ReturnType<typeof vi.fn>;
       setPosition: (x: number, y: number) => object }> = [];
-    texts: Array<{ setText: ReturnType<typeof vi.fn> }> = [];
+    texts: Array<{ x: number; y: number; label: string; visible: boolean;
+      setText: ReturnType<typeof vi.fn>; setPosition: (x: number, y: number) => object;
+      setVisible: (visible: boolean) => object }> = [];
     ellipses: Array<{ x: number; y: number; depth: number; setDepth: (depth: number) => void }> = [];
     graphicsObjects: Array<{ points: Array<{ x: number; y: number }>; destroyed: boolean }> = [];
     tweenConfigs: Array<{ onComplete?: () => void }> = [];
@@ -165,10 +167,12 @@ vi.mock('phaser', () => {
         this.actors.push(actor);
         return actor;
       },
-      text: (_x?: number, y = 0, label = '') => {
-        const value = { y, label, alpha: 1, depth: 0, destroy: vi.fn(), setText: vi.fn(),
+      text: (x = 0, y = 0, label = '') => {
+        const value = { x, y, label, visible: true, alpha: 1, depth: 0, destroy: vi.fn(), setText: vi.fn(),
           setOrigin: () => value,
           setDepth: (depth: number) => { value.depth = depth; return value; },
+          setPosition: (nextX: number, nextY: number) => { value.x = nextX; value.y = nextY; return value; },
+          setVisible: (visible: boolean) => { value.visible = visible; return value; },
           setAlpha: (alpha: number) => { value.alpha = alpha; return value; } };
         this.texts.push(value);
         return value;
@@ -213,7 +217,9 @@ type TestSceneView = {
   images: Array<{ x: number; y: number; key: string; frame: number; originY: number;
     depth: number; alpha: number; tint: number; destroy: ReturnType<typeof vi.fn> }>;
   rectangles: Array<{ x: number; y: number; setFillStyle: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }>;
-  texts: Array<{ setText: ReturnType<typeof vi.fn> }>;
+  texts: Array<{ x: number; y: number; label: string; visible: boolean;
+    setText: ReturnType<typeof vi.fn>; setPosition: (x: number, y: number) => object;
+    setVisible: (visible: boolean) => object }>;
   ellipses: Array<{ x: number; y: number; depth: number; visible: boolean }>;
   tweenConfigs: Array<{ onComplete?: () => void }>;
   tweenStops: Array<ReturnType<typeof vi.fn>>;
@@ -1255,9 +1261,9 @@ it('loads the camp without the replaced NPC and guards its exit until the story 
   const bridge = new GameBridge();
   const events = vi.fn();
   bridge.onEvent(events);
-  let unlocked = false;
+  const flags = new Set<string>();
   const scene = new PrototypeScene(bridge, createDefaultBindings(), () => 'normal',
-    () => 'agumon', () => false, () => null, () => 'summer-camp', () => unlocked);
+    () => 'agumon', () => false, () => null, () => 'summer-camp', (flag) => flags.has(flag));
   const view = scene as unknown as TestSceneView & { images: Array<{ key: string }>;
     restartData: unknown };
   scene.init();
@@ -1281,7 +1287,23 @@ it('loads the camp without the replaced NPC and guards its exit until the story 
   expect(view.images.some((image) => image.key === 'camp-tent-temp')).toBe(false);
   expect((scene as unknown as { npcs: Array<{ roleId: string }> }).npcs.map((npc) => npc.roleId))
     .toEqual(['friendship', 'love', 'knowledge', 'purity', 'sincerity', 'hope']);
-  expect((scene as unknown as { partnerFollower: unknown }).partnerFollower).toBeNull();
+  expect((scene as unknown as { partnerFollower: { sprite: { key: string } } }).partnerFollower.sprite.key)
+    .toBe('field-walk-agumon');
+  bridge.sendCommand({ type: 'sync-field-companions', sceneId: PROTOTYPE_SCENE_ID,
+    joinedRoleIds: ['friendship', 'love', 'knowledge'] });
+  expect((scene as unknown as { followers: unknown[] }).followers).toHaveLength(0);
+  expect(view.images.filter((image) => image.key.startsWith('field-walk-')).map((image) => image.key))
+    .toEqual(['field-walk-agumon']);
+  const prompt = view.texts[0];
+  expect(prompt.visible).toBe(false);
+  flags.add('camp-snow-seen');
+  bridge.sendCommand({ type: 'sync-prologue-visuals', sceneId: PROTOTYPE_SCENE_ID });
+  expect(prompt).toMatchObject({ x: 400, y: 206, visible: true });
+  expect(prompt.setText).toHaveBeenCalledWith('↓ 북쪽 오로라 · T 조사');
+  flags.add('camp-light-seen');
+  bridge.sendCommand({ type: 'sync-prologue-visuals', sceneId: PROTOTYPE_SCENE_ID });
+  expect(prompt).toMatchObject({ x: 400, y: 96, visible: true });
+  expect(prompt.setText).toHaveBeenLastCalledWith('↓ 빛의 틈 · T 이동');
   expect(events).toHaveBeenCalledWith({ type: 'map-entered', sceneId: PROTOTYPE_SCENE_ID,
     mapId: 'summer-camp' });
   const actor = view.actors.at(-1)!;
@@ -1289,7 +1311,7 @@ it('loads the camp without the replaced NPC and guards its exit until the story 
   actor.y = 80;
   scene.update(0, 16);
   expect(view.restartCount).toBe(0);
-  unlocked = true;
+  flags.add('camp-party-arrived');
   scene.update(0, 16);
   expect(view.restartData).toEqual({ mapId: 'sample-field', spawnX: 320, spawnY: 180 });
   view.events.emit('shutdown');
