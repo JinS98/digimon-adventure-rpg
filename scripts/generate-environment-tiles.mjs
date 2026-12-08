@@ -28,6 +28,18 @@ const hash = (x, y, seed) => {
   value = Math.imul(value ^ (value >>> 13), 1274126177);
   return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
 };
+const fade = (value) => value * value * (3 - 2 * value);
+const mix = (from, to, amount) => from + (to - from) * amount;
+function periodicNoise(x, y, scale, seed) {
+  const cells = CELL / scale;
+  const gridX = x / scale, gridY = y / scale;
+  const left = Math.floor(gridX), top = Math.floor(gridY);
+  const fx = fade(gridX - left), fy = fade(gridY - top);
+  const at = (gridLeft, gridTop) => hash((gridLeft % cells + cells) % cells,
+    (gridTop % cells + cells) % cells, seed);
+  return mix(mix(at(left, top), at(left + 1, top), fx),
+    mix(at(left, top + 1), at(left + 1, top + 1), fx), fy);
+}
 const pixel = (tile, x, y, color, alpha = 255) => {
   if (x < 0 || x >= CELL || y < 0 || y >= CELL) return;
   const offset = (y * CELL + x) * 4;
@@ -37,9 +49,9 @@ const rect = (tile, x, y, width, height, color) => {
   for (let dy = 0; dy < height; dy += 1) for (let dx = 0; dx < width; dx += 1) pixel(tile, x + dx, y + dy, color);
 };
 const periodicShade = (x, y, seed) => {
-  const coarse = hash(Math.floor(x / 4) % 8, Math.floor(y / 4) % 8, seed);
-  const fine = hash(Math.floor(x / 2) % 16, Math.floor(y / 2) % 16, seed + 9);
-  return coarse * .75 + fine * .25;
+  return periodicNoise(x, y, 16, seed) * .58
+    + periodicNoise(x, y, 8, seed + 9) * .3
+    + periodicNoise(x, y, 4, seed + 17) * .12;
 };
 function material(tile, colors, seed, phase = 0) {
   for (let y = 0; y < CELL; y += 1) for (let x = 0; x < CELL; x += 1) {
@@ -99,8 +111,9 @@ function makeGround(region, local) {
   } else if (local >= 24 && local <= 31) transition(tile, p.ground, p.soil, local, local - 24);
   else if (local >= 32 && local <= 39) transition(tile, p.ground, p.water, local, local - 32);
   else {
-    material(tile, p.ground, 2);
-    grassDetails(tile, p.ground, local + REGIONS.indexOf(region) * 31, local === 0 ? 5 : 7);
+    const variantSeed = local + REGIONS.indexOf(region) * 47;
+    material(tile, p.ground, 2 + REGIONS.indexOf(region) * 47);
+    grassDetails(tile, p.ground, variantSeed + 31, local === 0 ? 5 : 7);
     if (local >= 8 && local <= 15) flower(tile, 7 + (local * 3) % 18, 8 + (local * 7) % 17,
       local % 3 === 0 ? [p.ground[0], p.ground[1], p.ground[2], hex('#f6d69a'), hex('#fff0c5')]
         : [p.ground[0], p.ground[1], p.ground[2], hex('#9ab8a1'), hex('#d1dfb2')]);

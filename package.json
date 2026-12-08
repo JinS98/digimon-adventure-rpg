@@ -11,6 +11,7 @@
     "test:screen": "node scripts/refinement-screen-check.mjs",
     "test:interaction-screen": "node scripts/field-battle-interaction-screen.mjs",
     "art:generate": "node scripts/generate-environment-tiles.mjs",
+    "art:maps-align": "node scripts/align-environment-map-regions.mjs",
     "art:environment-check": "node scripts/environment-art-check.mjs",
     "art:partner-check": "node scripts/partner-art-check.mjs",
     "art:explorer-check": "node scripts/explorer-art-check.mjs",

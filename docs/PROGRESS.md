@@ -38,6 +38,12 @@
 - 검증: `npm run art:day08-generate`, `npm run art:day08-check`, `npm run test` 105파일 222/222, `npm run build` 통과(1,869.97 kB JS 청크 경고), `node scripts/refinement-day08-screen.mjs` 통과. Chrome 1280×720에서 필드 합류, 숲의 가즈몬, 일반 전투, 쿠가몬 보스 미리보기를 확인했고 페이지 예외 0건. 증거 4장은 `docs/refinement/evidence/day-08-*.png`.
 - 남은 문제: 다른 8종의 팬 픽셀 시점·자세와 전용 공격/피격 그림, 쿠가몬 실제 스토리 조우, 사용자 직접 장시간 검수, 디지몬 캐릭터 배포 권한은 남아 **Day 08은 부분 완료**다.
 
+## Refinement Day 04 추가 보완 — 잔디 타일 경계와 맵 지역 정합 / 부분 완료 (2026-12-08)
+
+- 변경: 생성기 음영을 주기형 부드러운 노이즈로 교체하고 초원 기본 잔디 변형 3종을 만든다. 첫 필드·캠프의 Tiled GID를 초원 지형에 맞추고, 숲은 숲 GID를 유지한다.
+- 검증: `npm run art:generate`, `npm run art:maps-align`, `npm run art:environment-check` 통과. 단일·혼합 타일 반복 경계를 검사했고 기본 타일의 색 경계 차이는 최대 2.1. `npm run test` 105파일 222/222, `npm run build` 통과(1,869.97 kB JS 청크 경고), Chrome `node scripts/opening-background-screen.mjs`에서 캠프·첫 필드·숲 진입 통과, 페이지 예외 0건.
+- 남은 문제: 실제 게임은 Tiled 지형/물 레이어를 숨기고 지역 페인팅을 표시해 새 타일 픽셀을 화면에서 확인할 수 없다. 32px 오브젝트 크기와 초원·해변 전이 화면도 남아 **Day 04는 부분 완료**다. 타일을 기본 화면에 적용하기 전에 실화면 조정이 필요하다.
+
 ## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
 
 - 변경 파일: `src/components/GrowthHud.tsx`와 테스트, `src/data/items.ts`, `src/game/scenes/PrototypeScene.ts`와 테스트, 자체 제작 수집물 SVG 2개·`public/assets/licenses.csv`, `scripts/refinement-day17-screen.mjs`, `docs/MANUAL-TEST-CHECKLIST.md`·`docs/refinement/day-17.md`와 캡처 12장·세션 JSON.

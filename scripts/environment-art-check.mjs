@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PNG } from 'pngjs';
@@ -14,6 +15,17 @@ assert.equal(objects.width, meta.objects.columns * meta.cellSize);
 assert.equal(objects.height, meta.objects.rows * meta.cellSize);
 assert.equal(Object.values(meta.ground.regions).reduce((sum, region) => sum + region.count, 0), 144);
 assert.deepEqual(meta.ground.regionLayout.waterFrames, [2, 3, 4, 5]);
+
+for (const [mapName, layerName, expected] of [
+  ['sample-field', 'ground', [49]], ['sample-field', 'water', [51]],
+  ['summer-camp', 'ground', [49, 50]], ['sample-grove', 'ground', [1]],
+]) {
+  const map = JSON.parse(await readFile(resolve(`public/assets/maps/${mapName}.json`), 'utf8'));
+  const layer = map.layers.find((entry) => entry.type === 'tilelayer' && entry.name === layerName);
+  assert(layer, `${mapName} ${layerName} layer exists`);
+  assert.deepEqual([...new Set(layer.data.filter(Boolean))].sort((a, b) => a - b), expected,
+    `${mapName} uses the matching ${layerName} region GIDs`);
+}
 
 function sample(image, x, y) {
   const offset = (y * image.width + x) * 4;
@@ -35,11 +47,38 @@ function seamScore(index) {
   }
   return Math.max(horizontal, vertical) / (32 * 3);
 }
+function edgeScore(firstIndex, secondIndex, direction) {
+  const [firstX, firstY] = cellOrigin(firstIndex, meta.ground.columns);
+  const [secondX, secondY] = cellOrigin(secondIndex, meta.ground.columns);
+  let difference = 0;
+  for (let offset = 0; offset < 32; offset++) for (let channel = 0; channel < 3; channel++) {
+    const first = direction === 'horizontal'
+      ? sample(ground, firstX + 31, firstY + offset)[channel]
+      : sample(ground, firstX + offset, firstY + 31)[channel];
+    const second = direction === 'horizontal'
+      ? sample(ground, secondX, secondY + offset)[channel]
+      : sample(ground, secondX + offset, secondY)[channel];
+    difference += Math.abs(first - second);
+  }
+  return difference / (32 * 3);
+}
 for (const region of Object.values(meta.ground.regions)) {
   const index = region.firstGid - 1;
-  const score = seamScore(index);
-  assert(score < 28, `base tile ${index} has visible 3×3 repeat seam score ${score.toFixed(1)}`);
-  console.log(`region ${index}: 3×3 base repeat seam score ${score.toFixed(1)}`);
+  const variantIndices = meta.ground.regionLayout.baseGroundVariants.map((variant) => index + variant);
+  const variantHashes = new Set();
+  for (const variantIndex of variantIndices) {
+    const score = seamScore(variantIndex);
+    assert(score < 28, `base tile ${variantIndex} has visible 3×3 repeat seam score ${score.toFixed(1)}`);
+    const [vx, vy] = cellOrigin(variantIndex, meta.ground.columns);
+    const cell = Buffer.alloc(32 * 32 * 4);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const source = ((vy + y) * ground.width + vx + x) * 4;
+      cell.set(ground.data.subarray(source, source + 4), (y * 32 + x) * 4);
+    }
+    variantHashes.add(createHash('sha256').update(cell).digest('hex'));
+    console.log(`region tile ${variantIndex}: 3×3 repeat seam score ${score.toFixed(1)}`);
+  }
+  assert.equal(variantHashes.size, variantIndices.length, 'base grass variants must look different');
   const preview = new PNG({ width: 96, height: 96, colorType: 6 });
   const [ox, oy] = cellOrigin(index, meta.ground.columns);
   for (let row = 0; row < 3; row += 1) for (let column = 0; column < 3; column += 1)
@@ -53,6 +92,27 @@ for (const region of Object.values(meta.ground.regions)) {
   const evidence = resolve('docs/refinement/evidence');
   await mkdir(evidence, { recursive: true });
   await writeFile(resolve(evidence, `day-04-repeat-${regionName}.png`), PNG.sync.write(preview));
+
+  const mixedIndices = [variantIndices[0], variantIndices[1], variantIndices[2],
+    variantIndices[2], variantIndices[0], variantIndices[1],
+    variantIndices[1], variantIndices[2], variantIndices[0]];
+  for (let row = 0; row < 3; row++) for (let column = 0; column < 3; column++) {
+    const index = mixedIndices[row * 3 + column];
+    const [sx, sy] = cellOrigin(index, meta.ground.columns);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const source = ((sy + y) * ground.width + sx + x) * 4;
+      const target = ((row * 32 + y) * 96 + column * 32 + x) * 4;
+      preview.data.set(ground.data.subarray(source, source + 4), target);
+    }
+  }
+  for (let row = 0; row < 3; row++) for (let column = 0; column < 3; column++) {
+    const current = mixedIndices[row * 3 + column];
+    if (column < 2) assert(edgeScore(current, mixedIndices[row * 3 + column + 1], 'horizontal') < 28,
+      `${regionName} mixed grass horizontal seam`);
+    if (row < 2) assert(edgeScore(current, mixedIndices[(row + 1) * 3 + column], 'vertical') < 28,
+      `${regionName} mixed grass vertical seam`);
+  }
+  await writeFile(resolve(evidence, `day-04-repeat-${regionName}-variants.png`), PNG.sync.write(preview));
 }
 for (let i = 3; i <= 5; i += 1) {
   const [ax, ay] = cellOrigin(i - 1, meta.ground.columns);

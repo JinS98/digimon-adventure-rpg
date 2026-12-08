@@ -11,6 +11,7 @@
     },
     "regionLayout": {
       "baseGround": 0,
+      "baseGroundVariants": [0, 6, 7],
       "collisionStone": 1,
       "waterFrames": [2, 3, 4, 5],
       "groundVariants": [6, 15],
