@@ -34,7 +34,7 @@ describe('versioned settings data', () => {
     expect(decodeSettings({
       schemaVersion: 1,
       difficulty: 'normal',
-      bindings: { ...bindings, aim: [{ device: 'pointer', motion: 'unknown' }] },
+      bindings: { ...bindings, basicAttack: [{ device: 'pointer', button: 'left' }] },
     }).ok).toBe(false);
     expect(decodeSettings({ schemaVersion: 0, difficulty: 'unknown' }).ok).toBe(false);
     expect(decodeSettings({ schemaVersion: 2, difficulty: 'normal', bindings,
@@ -44,5 +44,23 @@ describe('versioned settings data', () => {
     expect(decodeSettings({ schemaVersion: 99, difficulty: 'normal', bindings })).toEqual({
       ok: false, reason: 'unsupported-version',
     });
+  });
+
+  it('migrates schema v3 pointer combat controls and preserves other keyboard bindings', () => {
+    const bindings = createDefaultBindings();
+    const legacyBindings = { ...bindings,
+      aim: [{ device: 'pointer', motion: 'position' }],
+      basicAttack: [{ device: 'pointer', button: 'left' }],
+      secondaryAttack: [{ device: 'pointer', button: 'right' }],
+      skillOne: [{ device: 'keyboard', key: 'Z' }],
+    };
+    const result = decodeSettings({ schemaVersion: 3, difficulty: 'normal', bindings: legacyBindings,
+      audio: defaultAudioSettings, accessibility: defaultAccessibilitySettings });
+    expect(result).toMatchObject({ ok: true, migrated: true });
+    if (result.ok) {
+      expect(result.settings.bindings.skillOne).toEqual([{ device: 'keyboard', key: 'Z' }]);
+      expect(result.settings.bindings.basicAttack[0]).toMatchObject({ device: 'keyboard' });
+      expect(result.settings.bindings.secondaryAttack).toEqual([{ device: 'keyboard', key: 'X' }]);
+    }
   });
 });

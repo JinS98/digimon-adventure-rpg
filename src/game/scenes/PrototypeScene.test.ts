@@ -193,7 +193,7 @@ vi.mock('phaser', () => {
     default: {
       Scene,
       Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy', PAUSE: 'pause', RESUME: 'resume' } },
-      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82, F: 70, G: 71, SPACE: 32,
+      Input: { Keyboard: { KeyCodes: { W: 87, A: 65, S: 83, D: 68, H: 72, T: 84, Q: 81, E: 69, R: 82, F: 70, G: 71, Z: 90, X: 88, SPACE: 32,
         UP: 38, DOWN: 40, LEFT: 37, RIGHT: 39 } } },
       Math: { Vector2, Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max) },
     },
@@ -801,21 +801,30 @@ it('starts a battle scene from a validated context', () => {
   expect(battlePartner?.frame).toBeLessThan(8);
   view.addedKeys.find((key) => key.code === 87)!.isDown = false;
   player.x = 410;
-  view.input.activePointer.worldX = 460;
-  view.input.activePointer.worldY = 180;
+  view.input.activePointer.worldX = 300;
+  view.input.activePointer.worldY = 80;
   view.input.activePointer.pressed = true;
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 16);
   view.addedKeys.find((key) => key.code === 68)!.isDown = false;
+  expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
+    view: expect.objectContaining({ enemy: expect.objectContaining({ current: 42, max: 42 }) }) }));
+  expect(view.actors.filter((actor) => (actor as { key?: string }).key === 'fx-impact-flash')).toHaveLength(0);
+  view.input.activePointer.pressed = false;
+  view.addedKeys.find((key) => key.code === 90)!.isDown = true;
+  scene.update(0, 16);
+  view.addedKeys.find((key) => key.code === 90)!.isDown = false;
   expect(view.rectangles[1].setFillStyle).toHaveBeenCalledWith(0xf7bb5a);
   expect(view.ellipses.at(-1)?.visible).toBe(true);
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
     view: expect.objectContaining({ enemy: expect.objectContaining({ current: 32, max: 42 }) }) }));
-  view.input.activePointer.pressed = false;
   view.input.activePointer.rightPressed = true;
   scene.update(0, 50);
   view.input.activePointer.rightPressed = false;
-  for (let frame = 0; frame < 4; frame += 1) scene.update(0, 50);
+  view.addedKeys.find((key) => key.code === 88)!.isDown = true;
+  scene.update(0, 50);
+  view.addedKeys.find((key) => key.code === 88)!.isDown = false;
+  for (let frame = 0; frame < 3; frame += 1) scene.update(0, 50);
   expect((view.actors.find((actor) => (actor as { key?: string }).key === 'fx-cool-flash') as
     typeof view.actors[number] & { destroy: ReturnType<typeof vi.fn> }).destroy).toHaveBeenCalledOnce();
   view.addedKeys.find((key) => key.code === 81)!.isDown = true;
@@ -841,6 +850,8 @@ it('starts a battle scene from a validated context', () => {
   expect(onEvent).toHaveBeenCalledWith({ type: 'battle-left', sceneId: BATTLE_SCENE_ID, reason: 'fled' });
   view.events.emit('shutdown');
   expect(view.removedCodes).toContain(68);
+  expect(view.removedCodes).toContain(90);
+  expect(view.removedCodes).toContain(88);
   const stoppedX = player.x;
   scene.update(0, 16);
   expect(player.x).toBe(stoppedX);

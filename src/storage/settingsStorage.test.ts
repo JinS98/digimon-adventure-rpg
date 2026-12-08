@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import { createSettingsState } from '../state/settings';
 import { loadSettings, SETTINGS_STORAGE_KEY, type SettingsStorage } from './settingsStorage';
+import { SETTINGS_SCHEMA_VERSION } from '../domain/settingsData';
 
 function memoryStorage(initial?: string): SettingsStorage & { read(): string | null } {
   let value = initial ?? null;
@@ -37,7 +38,7 @@ describe('settings persistence', () => {
     expect(second.getState().storageStatus).toBe('loaded');
     expect(second.getState().difficulty).toBe('hard');
     expect(second.getState().bindings.moveRight[0]).toEqual({ device: 'keyboard', key: 'H' });
-    expect(JSON.parse(storage.read()!).schemaVersion).toBe(3);
+    expect(JSON.parse(storage.read()!).schemaVersion).toBe(SETTINGS_SCHEMA_VERSION);
   });
 
   it('rewrites version zero settings to the current schema', () => {
@@ -45,7 +46,7 @@ describe('settings persistence', () => {
     const result = loadSettings(storage);
     expect(result.status).toBe('migrated');
     expect(result.settings.difficulty).toBe('easy');
-    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: 3, difficulty: 'easy' });
+    expect(JSON.parse(storage.read()!)).toMatchObject({ schemaVersion: SETTINGS_SCHEMA_VERSION, difficulty: 'easy' });
   });
 
   it('migrates version one and restores audio settings after reload', () => {

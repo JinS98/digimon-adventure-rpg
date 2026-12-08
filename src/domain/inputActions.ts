@@ -8,9 +8,7 @@ export const keyboardKeys = [
 export type KeyboardKey = typeof keyboardKeys[number];
 
 export type InputBinding =
-  | { readonly device: 'keyboard'; readonly key: KeyboardKey }
-  | { readonly device: 'pointer'; readonly button: 'left' | 'right' }
-  | { readonly device: 'pointer'; readonly motion: 'position' };
+  | { readonly device: 'keyboard'; readonly key: KeyboardKey };
 
 type InputContext = 'world' | 'battle' | 'menu';
 type InputActionDefinition = {
@@ -26,9 +24,8 @@ export const inputActions = {
   moveRight: { contexts: ['world', 'battle'], bindings: [{ device: 'keyboard', key: 'D' }, { device: 'keyboard', key: 'RIGHT' }] },
   run: { contexts: ['world'], bindings: [{ device: 'keyboard', key: 'SHIFT' }] },
   interact: { contexts: ['world'], bindings: [{ device: 'keyboard', key: 'T' }] },
-  aim: { contexts: ['battle'], bindings: [{ device: 'pointer', motion: 'position' }] },
-  basicAttack: { contexts: ['battle'], bindings: [{ device: 'pointer', button: 'left' }] },
-  secondaryAttack: { contexts: ['battle'], bindings: [{ device: 'pointer', button: 'right' }] },
+  basicAttack: { contexts: ['battle'], bindings: [{ device: 'keyboard', key: 'Z' }] },
+  secondaryAttack: { contexts: ['battle'], bindings: [{ device: 'keyboard', key: 'X' }] },
   skillOne: { contexts: ['battle'], bindings: [{ device: 'keyboard', key: 'Q' }] },
   skillTwo: { contexts: ['battle'], bindings: [{ device: 'keyboard', key: 'E' }] },
   skillThree: { contexts: ['battle'], bindings: [{ device: 'keyboard', key: 'R' }] },

@@ -1,5 +1,12 @@
 # 진행 기록
-현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03은 자동 Chrome 조작까지 확인했고 사용자 직접 플레이 검수는 별도다. Day 04~08은 그래픽·동작·권리 문제로 부분 완료다. Day 10 HUD 쿨다운과 Day 11 전투 FX·키보드 공격은 사용자 직접 화면 확인 대기다. Day 17의 자동 17단계·30분 경로는 통과했으나 그래픽 품질은 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
+
+## Refinement Day 11 보완 — 마우스 없는 전투 공격 / 부분 완료 (2026-12-08)
+
+- 변경: 방향키를 바라보기·스킬 조준에 사용하고, 기본 근접 공격을 `Z`, 보조 투사체를 `X`로 바꿨다. 전투 Scene은 포인터 버튼을 읽지 않는다. 키 설정 UI에 두 항목을 추가했다. 설정 스키마를 4로 올리고, 이전 스키마 3의 키보드 재지정은 보존하면서 포인터 조준/공격을 키 기본값으로 변환한다. 충돌 시 다른 저장 키를 보존하고 비어 있는 키로 옮긴다.
+- 화면·자동 검증: `npm run test` 105개 파일·225개 테스트, `npm run build`, `npm run art:battle-fx-check`, `node scripts/refinement-day11-screen.mjs` 통과. Chrome 자동 경로에서 베이비 플레임·속사 명중/빗나감, 방향키 조준, 그레이몬/쿠가몬 보스 미리보기, E·Z 근접, X 투사체, 방어·회피·FX 정리를 확인하고 640×360 캡처를 갱신했다. 페이지 예외 0건. Vite의 500 kB 초과 청크 경고는 남는다.
+- 진행 중 처음에는 스키마 기대값·키보드 테스트 모형·타입 추론에서 검증이 실패했고 수정 후 통과했다. 보스 미리보기도 위치/무적 상태 및 위기 명령을 고정해 키보드 공격을 재현하도록 검수 경로를 조정했다.
+- 사용자 직접 조작 검수는 미완료다. Day 10 화면 확인과 Day 11 사용자 체크리스트는 대기 상태라 두 일차 모두 부분 완료다. Day 12는 시작하지 않는다.
 
 ## Refinement Day 09 보완 — 둥근 바위 충돌 / 부분 완료 (2026-12-08)
 
@@ -168,19 +175,19 @@
 - 검증: `npm run test` 100파일 208/208, `npm run build`, `npm run art:evolution-check`, 실제 Chrome 새 게임→미해금 거절→승리 해금→F/G 전환→일시정지→도주→슬롯 불러오기 후 형태 복원 통과. 화면 캡처 7장, 페이지 예외 0건. 첫 브라우저 시나리오에서 이어하기 후 숲 위치만 기대한 스크립트가 실패했으나 체크포인트 경로를 반영해 재실행 통과했다.
 - 남은 문제: 기존 `roamer-defeated` 첫 해금은 Day 15 보스 위기 사건으로 이관하고 구 저장을 검토해야 한다. 진화음의 실제 청취·기기별 음량 및 원작 프레임의 세부 시각 대조는 미검증이다. 팬 픽셀 권리/자세, Vite 청크 경고가 남는다. 다음 작업은 [Refinement Day 13](refinement/day-13.md) NPC 화풍·동선이다.
 
-## Refinement Day 11 — 완료 / 전투 타격·스킬 이펙트 (2026-12-04)
+## Refinement Day 11 — 구현·자동 검증 / 사용자 직접 확인 대기 (2026-12-04, 2026-12-08 보완)
 
 - 변경 파일: `public/assets/effects/source/*-ai.png` 4장과 `*-frames.png` 4장, `public/assets/icons/mega-flame.svg`, `public/assets/licenses.csv`, `src/data/battleEffects.ts`, `src/data/skills.ts`·`forms.ts`·`evolutions.ts`, `src/domain/skillCatalog.ts`, `src/game/systems/battleFx.ts`·`projectile.ts`, `src/game/scenes/BattleScene.ts`, `src/components/BattleHud.tsx`, 관련 테스트, FX 생성·검사·화면 스크립트, `docs/refinement/ANIME-REFERENCES.md`·`day-11.md`, 캡처 10장.
 - 구현: 개별 64×64 투명 4프레임 이펙트로 시전→발사/근접 타격→충돌·소멸을 표현한다. 도에이 공식 소개에 맞춰 아구몬 베이비 플레임과 그레이몬 메가 플레임을 입에서 발사하며, 기존 근접 `mega-claw`를 대형 화염탄 기술로 교체했다. 투사체가 실제 적에게 닿을 때만 도메인 피해를 적용하고, 지형·사거리에서 소멸하면 HP는 유지된다. 피해/회복/회피 숫자, 피격 색상, 카메라 반응, 종료 정리와 FX ID 검증을 적용했다. 저장 버전·마이그레이션은 변경하지 않았다.
 - 검증: `npm run test` 99파일 205/205, `npm run build`, `npm run art:battle-fx-check`, `node scripts/refinement-day11-screen.mjs` 통과. 실제 Chrome에서 숲 일반전 Q·R 명중/빗나감 및 640×360 화면, 별도 보스 장면에서 메가 플레임·E 근접·기본 좌/우 공격·동료 방어·회피 무적·도주 후 FX 정리를 확인했다. 캡처 10장, 페이지 예외 0건. 최초 Scene 모형 실패 11건과 발사 위치가 바위에 닿아 소멸하는 화면 문제는 수정 후 재검증했다.
-- 남은 문제: 보스 필드 조우는 Day 15 전이라 장면 미리보기다. 원작 프레임의 세부 색·형상 및 사운드는 미검증이며 돌파·속사와 비아구몬 기술 구성은 임시다. Day 04~08의 디지몬 공격/피격 전용 자세·권리 문제, Vite 청크 경고가 남는다. 사용자 직접 테스트 항목은 [Day 11 체크리스트](refinement/day-11.md#사용자-직접-테스트-체크리스트)에 기록했다. 다음 작업은 Refinement Day 12 첫 진화 연출이다.
+- 남은 문제: 보스 필드 조우는 Day 15 전이라 장면 미리보기다. 원작 프레임의 세부 색·형상 및 사운드는 미검증이며 돌파·속사와 비아구몬 기술 구성은 임시다. Day 04~08의 디지몬 공격/피격 전용 자세·권리 문제, Vite 청크 경고가 남는다. 사용자가 실제 전투에서 직접 확인하기 전까지 Day11은 부분 완료다. 사용자 직접 테스트 항목은 [Day 11 체크리스트](refinement/day-11.md#사용자-직접-테스트-체크리스트)에 기록했다.
 
-## Refinement Day 10 — 완료 / 전투 HUD (2026-12-04)
+## Refinement Day 10 — 구현·자동 검증 / 사용자 직접 확인 대기 (2026-12-04, 2026-12-08 보완)
 
 - 변경 파일: `src/game/gameBridge.ts`, `src/game/scenes/BattleScene.ts`, `src/components/GameHost.tsx`, `src/components/BattleHud.tsx` 및 테스트, `src/styles/main.scss`, `public/assets/icons/*.svg` 4개, `public/assets/licenses.csv`, `scripts/refinement-day10-screen.mjs`, `docs/refinement/day-10.md`, 화면 캡처 4장.
 - 구현: Phaser 디버그 HP·명중 텍스트를 제거하고 전투 이벤트로 플레이어/적 HP, 레벨, 진화 형태, 보스 페이즈, 3개 스킬 시전·쿨타임을 React HUD에 전달한다. 동료 HP·전투불능도 같은 HUD에 표시한다. 쿨타임 이벤트는 최대 100ms 간격이며 Zustand 프레임 갱신은 없다. 자체 제작 32×32 픽셀 SVG 아이콘 4개와 프레임을 적용했다. 비아구몬 시작 형태도 올바른 이름으로 표시한다.
 - 검증: `npm run test` 98파일 201/201 통과, `npm run build` 통과. Chrome에서 새 게임→숲→일반 전투 HUD와 화염탄 쿨타임, 도주 후 HUD 해제, 640×360 배치와 아이콘 이미지 로딩을 확인했다. 별도 실제 Phaser 보스 장면 미리보기에서 2페이즈·그레이몬 진화·동료 전투불능·지원 동료의 회복이 React 수치에 반영되는지 확인했다. 페이지 예외 0건. 캡처: `day-10-battle-hud-entry.png`, `day-10-battle-hud-cooldown.png`, `day-10-battle-hud-640.png`, `day-10-boss-hud-preview.png`.
-- 미검증·남은 문제: 보스 필드 조우는 Day 15 전이라 미리보기로만 확인했다. 동료 전투불능과 플레이어 초기 피해는 미리보기에서 수치를 조작해 HUD 반영을 확인했으며 실제 일반 전투에서 모든 조합의 피해·회복 경로는 전수 확인하지 않았다. 모바일 터치 배치는 Day 18 범위다. 기존 Day 04~08 그래픽·권리 문제와 Vite 청크 크기 경고는 남는다. 다음 작업은 Refinement Day 11 공격·피격 연출이다.
+- 미검증·남은 문제: 보스 필드 조우는 Day 15 전이라 미리보기로만 확인했다. 동료 전투불능과 플레이어 초기 피해는 미리보기에서 수치를 조작해 HUD 반영을 확인했으며 실제 일반 전투에서 모든 조합의 피해·회복 경로는 전수 확인하지 않았다. 모바일 터치 배치는 Day 18 범위다. 2026-12-08 쿨다운 가독성 보완은 [Day 10 기록](refinement/day-10.md)에 덧붙였으며 사용자 직접 화면 확인 전까지 Day10은 부분 완료다. 기존 Day 04~08 그래픽·권리 문제와 Vite 청크 크기 경고는 남는다.
 
 ## Refinement Day 09 — 완료 / 전용 숲 전투장 (2026-12-04)
 

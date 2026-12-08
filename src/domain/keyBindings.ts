@@ -48,14 +48,57 @@ export function isBindingMap(value: unknown): value is BindingMap {
           if (usedKeys.has(scopedKey)) return false;
           usedKeys.add(scopedKey);
         }
-      } else if ('button' in defaultBinding) {
-        if (fields.button !== defaultBinding.button) return false;
-      } else if (fields.motion !== defaultBinding.motion) {
-        return false;
       }
     }
   }
   return true;
+}
+
+// Schema v3 used pointer-only aim and attacks. Preserve saved keyboard choices
+// while replacing those pointer bindings with keyboard defaults on load.
+export function migratePointerCombatBindings(value: unknown): BindingMap | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const legacy = value as Record<string, unknown>;
+  const actions = Object.keys(inputActions) as InputAction[];
+  if (Object.keys(legacy).length !== actions.length + 1
+    || !actions.every((action) => Object.hasOwn(legacy, action))
+    || !Object.hasOwn(legacy, 'aim')) return null;
+  if (JSON.stringify(legacy.aim) !== JSON.stringify([{ device: 'pointer', motion: 'position' }])
+    || JSON.stringify(legacy.basicAttack) !== JSON.stringify([{ device: 'pointer', button: 'left' }])
+    || JSON.stringify(legacy.secondaryAttack) !== JSON.stringify([{ device: 'pointer', button: 'right' }])) return null;
+
+  const migrated: Record<string, readonly InputBinding[]> = {};
+  for (const action of actions) {
+    if (action === 'basicAttack' || action === 'secondaryAttack') {
+      migrated[action] = inputActions[action].bindings.map((binding) => ({ ...binding }));
+      continue;
+    }
+    const bindings = legacy[action];
+    if (!Array.isArray(bindings) || bindings.length !== inputActions[action].bindings.length
+      || bindings.some((binding) => !binding || typeof binding !== 'object'
+        || Array.isArray(binding) || Object.keys(binding).length !== 2
+        || (binding as Record<string, unknown>).device !== 'keyboard'
+        || typeof (binding as Record<string, unknown>).key !== 'string'
+        || !isKeyboardKey((binding as Record<string, unknown>).key as string))) return null;
+    migrated[action] = bindings as InputBinding[];
+  }
+
+  // Custom keys from old saves may occupy Z/X. Move only the migrated attack
+  // keys to a free battle key so the rest of the player's settings survive.
+  for (const action of ['basicAttack', 'secondaryAttack'] as const) {
+    const key = (migrated[action][0] as { device: 'keyboard'; key: KeyboardKey }).key;
+    const conflict = Object.entries(migrated).some(([otherAction, bindings]) => otherAction !== action
+      && (inputActions[otherAction as InputAction].contexts as readonly string[]).includes('battle')
+      && bindings.some((binding) => binding.device === 'keyboard' && binding.key === key));
+    if (conflict) {
+      const replacement = keyboardKeys.find((candidate) => !Object.entries(migrated).some(([otherAction, bindings]) =>
+        (inputActions[otherAction as InputAction].contexts as readonly string[]).includes('battle')
+        && otherAction !== action && bindings.some((binding) => binding.device === 'keyboard' && binding.key === candidate)));
+      if (!replacement) return null;
+      migrated[action] = [{ device: 'keyboard', key: replacement }];
+    }
+  }
+  return isBindingMap(migrated) ? migrated as BindingMap : null;
 }
 
 export function rebindKeyboard(

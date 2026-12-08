@@ -53,7 +53,10 @@ try {
   assert(await hud.locator('img').evaluateAll((images) => images.every((img) => img.complete && img.naturalWidth === 32)));
   const enemyMeter = hud.getByLabel('가즈몬 체력');
   const before = await enemyMeter.evaluate((meter) => meter.value);
-  await page.mouse.move(920, 360);
+  await page.mouse.click(920, 360);
+  await page.waitForTimeout(150);
+  assert.equal(await enemyMeter.evaluate((meter) => meter.value), before, 'pointer click no longer attacks');
+  await hold(page, 'ArrowRight', 70);
   await hold(page, 'q', 100);
   await page.waitForTimeout(230);
   await page.screenshot({ path: resolve(evidence, 'day-11-baby-flame-flight.png') });
@@ -67,7 +70,7 @@ try {
   await page.waitForFunction((hp) => document.querySelector('progress[aria-label="가즈몬 체력"]')?.value < hp,
     afterFlame, { timeout: 5000 });
   const beforeMiss = await enemyMeter.evaluate((meter) => meter.value);
-  await page.mouse.move(350, 140);
+  await hold(page, 'ArrowLeft', 90);
   await page.waitForTimeout(1000);
   await hold(page, 'r', 100);
   await page.waitForTimeout(900);
@@ -134,7 +137,7 @@ try {
   }));
   const bossHud = boss.getByLabel('전투 상태');
   await bossHud.getByText('그레이몬 · Lv2').waitFor();
-  await boss.mouse.move(920, 360);
+  await hold(boss, 'ArrowRight', 70);
   await hold(boss, 'q', 100);
   await boss.waitForFunction(() => window.day11Boss.game.scene.getScene('Battle').projectiles.length > 0,
     undefined, { timeout: 5000 });
@@ -155,17 +158,22 @@ try {
     afterMelee, { timeout: 5000 });
   const afterRapid = await boss.evaluate(() => window.day11Boss.game.scene.getScene('Battle').enemyHealth.current);
   await boss.waitForTimeout(400);
-  await boss.mouse.down({ button: 'left' });
-  await boss.waitForTimeout(100);
-  await boss.mouse.up({ button: 'left' });
+  await boss.evaluate(() => {
+    const { bridge, game } = window.day11Boss;
+    bridge.sendCommand({ type: 'resolve-boss-crisis', sceneId: 'Battle' });
+    const scene = game.scene.getScene('Battle');
+    scene.enemySpeed = 0;
+    scene.player.setPosition(scene.enemy.x - 20, scene.enemy.y);
+    scene.aimDirection = { x: 1, y: 0 };
+    scene.enemyHitWindow.invulnerableMs = 0;
+  });
+  await hold(boss, 'z', 100);
   await boss.waitForFunction((hp) => window.day11Boss.game.scene.getScene('Battle').enemyHealth.current < hp,
     afterRapid, { timeout: 4000 });
   await boss.screenshot({ path: resolve(evidence, 'day-11-basic-melee.png') });
   const afterBasicMelee = await boss.evaluate(() => window.day11Boss.game.scene.getScene('Battle').enemyHealth.current);
   await boss.waitForTimeout(400);
-  await boss.mouse.down({ button: 'right' });
-  await boss.waitForTimeout(100);
-  await boss.mouse.up({ button: 'right' });
+  await hold(boss, 'x', 100);
   await boss.waitForFunction((hp) => window.day11Boss.game.scene.getScene('Battle').enemyHealth.current < hp,
     afterBasicMelee, { timeout: 4000 });
   await boss.screenshot({ path: resolve(evidence, 'day-11-basic-projectile.png') });

@@ -17,8 +17,10 @@ describe('input action contract', () => {
       expect(inputActions[id].bindings).toHaveLength(2);
       expect(inputActions[id].bindings.every((binding) => binding.device === 'keyboard')).toBe(true);
     }
-    expect(inputActions.aim.bindings).toEqual([{ device: 'pointer', motion: 'position' }]);
-    expect(inputActions.basicAttack.bindings).toEqual([{ device: 'pointer', button: 'left' }]);
-    expect(inputActions.secondaryAttack.bindings).toEqual([{ device: 'pointer', button: 'right' }]);
+    expect(inputActions.basicAttack.bindings).toEqual([{ device: 'keyboard', key: 'Z' }]);
+    expect(inputActions.secondaryAttack.bindings).toEqual([{ device: 'keyboard', key: 'X' }]);
+    for (const action of Object.values(inputActions)) {
+      for (const binding of action.bindings) expect(binding.device).toBe('keyboard');
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { isDifficulty, type Difficulty } from './difficulty';
-import { createDefaultBindings, isBindingMap, type BindingMap } from './keyBindings';
+import { createDefaultBindings, isBindingMap, migratePointerCombatBindings, type BindingMap } from './keyBindings';
 
-export const SETTINGS_SCHEMA_VERSION = 3;
+export const SETTINGS_SCHEMA_VERSION = 4;
 
 export type AudioSettings = { readonly volume: number; readonly muted: boolean };
 export const defaultAudioSettings: AudioSettings = { volume: 0.5, muted: false };
@@ -44,22 +44,24 @@ export function decodeSettings(value: unknown): DecodeResult {
       migrated: true,
     };
   }
-  if (record.schemaVersion !== 1 && record.schemaVersion !== 2 && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
+  if (record.schemaVersion !== 1 && record.schemaVersion !== 2
+    && record.schemaVersion !== 3 && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
     return { ok: false, reason: 'unsupported-version' };
   }
-  if (typeof record.difficulty !== 'string' || !isDifficulty(record.difficulty) || !isBindingMap(record.bindings)) {
+  const bindings = isBindingMap(record.bindings) ? record.bindings : migratePointerCombatBindings(record.bindings);
+  if (typeof record.difficulty !== 'string' || !isDifficulty(record.difficulty) || !bindings) {
     return { ok: false, reason: 'invalid' };
   }
   if (record.schemaVersion === 1) return { ok: true,
-    settings: { difficulty: record.difficulty, bindings: record.bindings, audio: defaultAudioSettings,
+    settings: { difficulty: record.difficulty, bindings, audio: defaultAudioSettings,
       accessibility: defaultAccessibilitySettings }, migrated: true };
   if (!isAudioSettings(record.audio)) return { ok: false, reason: 'invalid' };
   if (record.schemaVersion === 2) return { ok: true,
-    settings: { difficulty: record.difficulty, bindings: record.bindings, audio: record.audio,
+    settings: { difficulty: record.difficulty, bindings, audio: record.audio,
       accessibility: defaultAccessibilitySettings }, migrated: true };
   if (!isAccessibilitySettings(record.accessibility)) return { ok: false, reason: 'invalid' };
-  return { ok: true, settings: { difficulty: record.difficulty, bindings: record.bindings,
-    audio: record.audio, accessibility: record.accessibility }, migrated: false };
+  return { ok: true, settings: { difficulty: record.difficulty, bindings,
+    audio: record.audio, accessibility: record.accessibility }, migrated: record.schemaVersion !== SETTINGS_SCHEMA_VERSION };
 }
 
 export function encodeSettings(settings: SettingsData): string {

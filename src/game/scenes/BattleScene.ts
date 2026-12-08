@@ -95,6 +95,8 @@ export class BattleScene extends Phaser.Scene {
   private skillTiming: SkillTimingState = { cooldowns: new Map(), casting: null };
   private skillKeys: Partial<Record<SkillAction, Phaser.Input.Keyboard.Key>> = {};
   private skillWasDown: Partial<Record<SkillAction, boolean>> = {};
+  private basicAttackKey: Phaser.Input.Keyboard.Key | null = null;
+  private secondaryAttackKey: Phaser.Input.Keyboard.Key | null = null;
   private formKeys: Partial<Record<'evolve' | 'devolve', Phaser.Input.Keyboard.Key>> = {};
   private formWasDown: Partial<Record<'evolve' | 'devolve', boolean>> = {};
   private dodgeKey: Phaser.Input.Keyboard.Key | null = null;
@@ -211,7 +213,6 @@ export class BattleScene extends Phaser.Scene {
     this.secondaryWasDown = false;
     this.projectiles = [];
     this.companionProjectiles = [];
-    this.input.mouse?.disableContextMenu();
     this.playerLevel = 1;
     this.hudElapsedMs = 0;
     this.companions = this.context.companionRoleIds.map((roleId, index) => {
@@ -534,8 +535,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.rangeIndicator?.update(this.player, this.aimDirection, delta);
-    const pointer = this.input.activePointer;
-    const attackDown = pointer.leftButtonDown();
+    const attackDown = this.basicAttackKey?.isDown ?? false;
     if (attackDown && !this.attackWasDown) {
       this.fx?.flash('impact-flash', this.player.x + this.aimDirection.x * 38,
         this.player.y + this.aimDirection.y * 38, 'slash');
@@ -545,7 +545,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.attackWasDown = attackDown;
-    const secondaryDown = pointer.rightButtonDown();
+    const secondaryDown = this.secondaryAttackKey?.isDown ?? false;
     if (secondaryDown && !this.secondaryWasDown) {
       this.launchPlayerProjectile(6, 260, 234, 'cool-flash');
     }
@@ -822,11 +822,21 @@ export class BattleScene extends Phaser.Scene {
   private bindSkillKeys(): void {
     for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
     for (const key of Object.values(this.formKeys)) this.input.keyboard?.removeKey(key, true, true);
+    if (this.basicAttackKey) this.input.keyboard?.removeKey(this.basicAttackKey, true, true);
+    if (this.secondaryAttackKey) this.input.keyboard?.removeKey(this.secondaryAttackKey, true, true);
     if (this.dodgeKey) this.input.keyboard?.removeKey(this.dodgeKey, true, true);
     this.skillKeys = {};
     this.skillWasDown = {};
+    this.attackWasDown = false;
+    this.secondaryWasDown = false;
     this.formKeys = {};
     this.formWasDown = {};
+    const basicAttack = this.bindings.basicAttack.find((entry) => entry.device === 'keyboard');
+    this.basicAttackKey = basicAttack && this.input.keyboard
+      ? this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[basicAttack.key]) : null;
+    const secondaryAttack = this.bindings.secondaryAttack.find((entry) => entry.device === 'keyboard');
+    this.secondaryAttackKey = secondaryAttack && this.input.keyboard
+      ? this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes[secondaryAttack.key]) : null;
     for (const action of Object.keys(baseSkillIds) as SkillAction[]) {
       const binding = this.bindings[action].find((entry) => entry.device === 'keyboard');
       if (binding && this.input.keyboard) {
@@ -858,6 +868,10 @@ export class BattleScene extends Phaser.Scene {
     this.movementInput?.dispose();
     for (const key of Object.values(this.skillKeys)) this.input.keyboard?.removeKey(key, true, true);
     for (const key of Object.values(this.formKeys)) this.input.keyboard?.removeKey(key, true, true);
+    if (this.basicAttackKey) this.input.keyboard?.removeKey(this.basicAttackKey, true, true);
+    if (this.secondaryAttackKey) this.input.keyboard?.removeKey(this.secondaryAttackKey, true, true);
+    this.basicAttackKey = null;
+    this.secondaryAttackKey = null;
     if (this.dodgeKey) this.input.keyboard?.removeKey(this.dodgeKey, true, true);
     this.dodgeKey = null;
     this.skillKeys = {};

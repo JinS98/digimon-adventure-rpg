@@ -40,7 +40,7 @@ describe('keyboard rebinding', () => {
     const bindings = createDefaultBindings();
     expect(rebindKeyboard(bindings, 'moveRight', 0, 'NOT_A_KEY')).toEqual({ ok: false, reason: 'invalid-key' });
     expect(rebindKeyboard(bindings, 'moveRight', 7, 'H')).toEqual({ ok: false, reason: 'invalid-slot' });
-    expect(rebindKeyboard(bindings, 'aim', 0, 'H')).toEqual({ ok: false, reason: 'invalid-slot' });
+    expect(rebindKeyboard(bindings, 'basicAttack', 1, 'H')).toEqual({ ok: false, reason: 'invalid-slot' });
     expect(rebindKeyboard(bindings, 'moveRight', 0, 'D')).toEqual({ ok: true, bindings });
   });
 });

@@ -5,6 +5,7 @@ import { useSettings } from '../state/settings';
 const actionLabels: Partial<Record<InputAction, string>> = {
   moveUp: '위로 이동', moveDown: '아래로 이동', moveLeft: '왼쪽 이동', moveRight: '오른쪽 이동',
   run: '달리기', interact: '상호작용', skillOne: '스킬 1', skillTwo: '스킬 2',
+  basicAttack: '기본 근접 공격', secondaryAttack: '보조 투사체 공격',
   skillThree: '스킬 3', evolve: '진화', devolve: '퇴화', dodge: '회피',
   inventory: '인벤토리', map: '지도', pause: '일시정지',
 };
