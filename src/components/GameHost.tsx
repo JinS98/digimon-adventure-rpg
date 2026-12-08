@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type Phaser from 'phaser';
 import { createGame } from '../game/createGame';
 import { BATTLE_SCENE_ID, GameBridge, PROTOTYPE_SCENE_ID, type BattleHudView } from '../game/gameBridge';
-import { observePixelScale } from '../game/systems/pixelScale';
+import { applyPixelScale, observePixelScale } from '../game/systems/pixelScale';
 import { useSettings } from '../state/settings';
 import { claimReward, type RewardClaim } from '../domain/rewardClaim';
 import { battleRewards } from '../data/battleRewards';
@@ -62,6 +62,7 @@ import { KeyBindings } from './KeyBindings';
 import { AudioSettingsPanel } from './AudioSettingsPanel';
 import { AccessibilitySettingsPanel } from './AccessibilitySettingsPanel';
 import { SettingsPersistenceStatus } from './SettingsPersistenceStatus';
+import { DisplaySettingsPanel } from './DisplaySettingsPanel';
 import { matchesKeyboardKey } from '../domain/keyboardCode';
 import type { FormId } from '../data/forms';
 import { roleTeams } from '../domain/characterResolver';
@@ -81,6 +82,8 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   onDifficultyChange: (difficulty: Difficulty) => void; saveError: boolean;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLElement>(null);
+  const gameRef = useRef<Phaser.Game | null>(null);
   const bridgeRef = useRef<GameBridge | null>(null);
   const useItemRef = useRef<(id: InventoryItemId) => void>(() => {});
   const togglePauseRef = useRef<() => void>(() => {});
@@ -88,6 +91,9 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   const openPrologueRef = useRef<() => void>(() => {});
   const resolveBossCrisisRef = useRef<(protect: boolean) => void>(() => {});
   const bindings = useSettings((state) => state.bindings);
+  const pixelScaleMode = useSettings((state) => state.pixelScaleMode);
+  const pixelScaleModeRef = useRef(pixelScaleMode);
+  pixelScaleModeRef.current = pixelScaleMode;
   const bindingsRef = useRef(bindings);
   bindingsRef.current = bindings;
   const difficulty = useSettings((state) => state.difficulty);
@@ -543,7 +549,8 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
           () => progress.player.partnerId === 'gatomon' || progress.flags.includes('camp-party-arrived')
             ? 'sample-field' : 'summer-camp',
           (flag) => progress.flags.includes(flag));
-        stopObservingScale = observePixelScale(game, parent);
+        gameRef.current = game;
+        stopObservingScale = observePixelScale(game, parent, () => pixelScaleModeRef.current);
       } catch (error) {
         console.error('Failed to start the Phaser prototype', error);
         setStatus('error');
@@ -556,6 +563,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
 
     return () => {
       cancelled = true;
+      if (gameRef.current === game) gameRef.current = null;
       togglePauseRef.current = () => {};
       openPrologueRef.current = () => {};
       resolveBossCrisisRef.current = () => {};
@@ -570,12 +578,19 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
   }, [slotId, playerProfile.id]);
 
   useEffect(() => {
+    const game = gameRef.current;
+    const parent = parentRef.current;
+    if (!game || !parent || !game.isBooted) return;
+    applyPixelScale(game, parent, pixelScaleMode);
+  }, [pixelScaleMode]);
+
+  useEffect(() => {
     bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: PROTOTYPE_SCENE_ID, bindings });
     bridgeRef.current?.sendCommand({ type: 'set-bindings', sceneId: BATTLE_SCENE_ID, bindings });
   }, [bindings]);
 
   return (
-    <section className="game-screen" aria-label="게임 화면">
+    <section ref={screenRef} className="game-screen" aria-label="게임 화면">
       <div className="game" ref={parentRef} />
       <header className="game-topbar">
         <div className="game-identity">
@@ -667,6 +682,7 @@ export function GameHost({ slotId, playerProfile, onDifficultyChange, saveError 
         {activePanel === 'map' && <WorldMapPanel embedded progress={progressView} />}
         {activePanel === 'journal' && <StoryJournal progress={progressView} />}
         {activePanel === 'settings' && <div className="game-settings">
+          <DisplaySettingsPanel screenRef={screenRef} canvasHostRef={parentRef} />
           <DifficultySelect value={difficulty} onChange={onDifficultyChange} disabled={status === 'battle'} />
           <KeyBindings />
           <AudioSettingsPanel />

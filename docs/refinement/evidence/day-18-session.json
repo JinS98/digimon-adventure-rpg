@@ -1,0 +1,53 @@
+{
+  "viewportRuns": [
+    {
+      "label": "title 1280×720",
+      "viewportWidth": 1280,
+      "viewportHeight": 720,
+      "documentWidth": 1280,
+      "documentHeight": 720
+    },
+    {
+      "label": "game 1280×720",
+      "viewportWidth": 1280,
+      "viewportHeight": 720,
+      "documentWidth": 1280,
+      "documentHeight": 720
+    },
+    {
+      "label": "settings 1280×720",
+      "viewportWidth": 1280,
+      "viewportHeight": 720,
+      "documentWidth": 1280,
+      "documentHeight": 720
+    },
+    {
+      "label": "game 1920×1080",
+      "viewportWidth": 1920,
+      "viewportHeight": 1080,
+      "documentWidth": 1920,
+      "documentHeight": 1080
+    },
+    {
+      "label": "game 1024×768",
+      "viewportWidth": 1024,
+      "viewportHeight": 768,
+      "documentWidth": 1024,
+      "documentHeight": 768
+    }
+  ],
+  "fullscreenSupported": true,
+  "fullscreenPassed": true,
+  "focusTrapPassed": true,
+  "firstInteractiveMs": 3832,
+  "navigation": {
+    "domContentLoadedMs": 3728,
+    "loadEventMs": 3745,
+    "transferSize": 816
+  },
+  "animationFrameSample": {
+    "durationMs": 1002,
+    "frames": 61
+  },
+  "pageErrors": []
+}

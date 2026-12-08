@@ -1,7 +1,13 @@
 import { isDifficulty, type Difficulty } from './difficulty';
 import { createDefaultBindings, isBindingMap, migratePointerCombatBindings, type BindingMap } from './keyBindings';
 
-export const SETTINGS_SCHEMA_VERSION = 4;
+export const SETTINGS_SCHEMA_VERSION = 5;
+
+export type PixelScaleMode = 'auto' | 'fit' | '1x' | '2x' | '3x';
+export const defaultPixelScaleMode: PixelScaleMode = 'auto';
+export function isPixelScaleMode(value: unknown): value is PixelScaleMode {
+  return value === 'auto' || value === 'fit' || value === '1x' || value === '2x' || value === '3x';
+}
 
 export type AudioSettings = { readonly volume: number; readonly muted: boolean };
 export const defaultAudioSettings: AudioSettings = { volume: 0.5, muted: false };
@@ -24,6 +30,7 @@ export type SettingsData = {
   readonly bindings: BindingMap;
   readonly audio: AudioSettings;
   readonly accessibility: AccessibilitySettings;
+  readonly pixelScaleMode: PixelScaleMode;
 };
 
 type DecodeResult =
@@ -40,12 +47,13 @@ export function decodeSettings(value: unknown): DecodeResult {
     return {
       ok: true,
       settings: { difficulty: record.difficulty, bindings: createDefaultBindings(), audio: defaultAudioSettings,
-        accessibility: defaultAccessibilitySettings },
+        accessibility: defaultAccessibilitySettings, pixelScaleMode: defaultPixelScaleMode },
       migrated: true,
     };
   }
   if (record.schemaVersion !== 1 && record.schemaVersion !== 2
-    && record.schemaVersion !== 3 && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
+    && record.schemaVersion !== 3 && record.schemaVersion !== 4
+    && record.schemaVersion !== SETTINGS_SCHEMA_VERSION) {
     return { ok: false, reason: 'unsupported-version' };
   }
   const bindings = isBindingMap(record.bindings) ? record.bindings : migratePointerCombatBindings(record.bindings);
@@ -54,14 +62,19 @@ export function decodeSettings(value: unknown): DecodeResult {
   }
   if (record.schemaVersion === 1) return { ok: true,
     settings: { difficulty: record.difficulty, bindings, audio: defaultAudioSettings,
-      accessibility: defaultAccessibilitySettings }, migrated: true };
+      accessibility: defaultAccessibilitySettings, pixelScaleMode: defaultPixelScaleMode }, migrated: true };
   if (!isAudioSettings(record.audio)) return { ok: false, reason: 'invalid' };
   if (record.schemaVersion === 2) return { ok: true,
     settings: { difficulty: record.difficulty, bindings, audio: record.audio,
-      accessibility: defaultAccessibilitySettings }, migrated: true };
+      accessibility: defaultAccessibilitySettings, pixelScaleMode: defaultPixelScaleMode }, migrated: true };
   if (!isAccessibilitySettings(record.accessibility)) return { ok: false, reason: 'invalid' };
+  if (record.schemaVersion < SETTINGS_SCHEMA_VERSION) return { ok: true, settings: { difficulty: record.difficulty,
+    bindings, audio: record.audio, accessibility: record.accessibility,
+    pixelScaleMode: defaultPixelScaleMode }, migrated: true };
+  if (!isPixelScaleMode(record.pixelScaleMode)) return { ok: false, reason: 'invalid' };
   return { ok: true, settings: { difficulty: record.difficulty, bindings,
-    audio: record.audio, accessibility: record.accessibility }, migrated: record.schemaVersion !== SETTINGS_SCHEMA_VERSION };
+    audio: record.audio, accessibility: record.accessibility,
+    pixelScaleMode: record.pixelScaleMode }, migrated: false };
 }
 
 export function encodeSettings(settings: SettingsData): string {

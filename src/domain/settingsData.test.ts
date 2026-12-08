@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultBindings } from './keyBindings';
 import { decodeSettings, encodeSettings, defaultAudioSettings, defaultAccessibilitySettings,
-  SETTINGS_SCHEMA_VERSION } from './settingsData';
+  defaultPixelScaleMode, SETTINGS_SCHEMA_VERSION } from './settingsData';
 
 describe('versioned settings data', () => {
   it('accepts a complete current settings record', () => {
     const settings = { difficulty: 'hard' as const, bindings: createDefaultBindings(),
-      audio: defaultAudioSettings, accessibility: defaultAccessibilitySettings };
+      audio: defaultAudioSettings, accessibility: defaultAccessibilitySettings,
+      pixelScaleMode: defaultPixelScaleMode };
     expect(decodeSettings(JSON.parse(encodeSettings(settings)))).toEqual({
       ok: true, settings, migrated: false,
     });
@@ -17,7 +18,7 @@ describe('versioned settings data', () => {
     expect(decodeSettings({ schemaVersion: 0, difficulty: 'easy' })).toEqual({
       ok: true,
       settings: { difficulty: 'easy', bindings: createDefaultBindings(), audio: defaultAudioSettings,
-        accessibility: defaultAccessibilitySettings },
+        accessibility: defaultAccessibilitySettings, pixelScaleMode: defaultPixelScaleMode },
       migrated: true,
     });
   });
@@ -62,5 +63,18 @@ describe('versioned settings data', () => {
       expect(result.settings.bindings.basicAttack[0]).toMatchObject({ device: 'keyboard' });
       expect(result.settings.bindings.secondaryAttack).toEqual([{ device: 'keyboard', key: 'X' }]);
     }
+  });
+
+  it('migrates schema v4 to automatic pixel scaling and preserves schema v5 display modes', () => {
+    const v4 = { schemaVersion: 4, difficulty: 'normal', bindings: createDefaultBindings(),
+      audio: defaultAudioSettings, accessibility: defaultAccessibilitySettings };
+    expect(decodeSettings(v4)).toMatchObject({ ok: true, migrated: true,
+      settings: { pixelScaleMode: defaultPixelScaleMode } });
+    const settings = { difficulty: 'normal' as const, bindings: createDefaultBindings(),
+      audio: defaultAudioSettings, accessibility: defaultAccessibilitySettings, pixelScaleMode: '2x' as const };
+    expect(decodeSettings(JSON.parse(encodeSettings(settings)))).toEqual({
+      ok: true, settings, migrated: false,
+    });
+    expect(decodeSettings({ ...JSON.parse(encodeSettings(settings)), pixelScaleMode: 'invalid' }).ok).toBe(false);
   });
 });

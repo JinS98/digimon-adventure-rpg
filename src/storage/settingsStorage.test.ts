@@ -41,6 +41,19 @@ describe('settings persistence', () => {
     expect(JSON.parse(storage.read()!).schemaVersion).toBe(SETTINGS_SCHEMA_VERSION);
   });
 
+  it('persists the selected pixel output scale and migrates existing settings', () => {
+    const storage = memoryStorage(JSON.stringify({ schemaVersion: 4, difficulty: 'normal',
+      bindings: createStore(createSettingsState(null)).getState().bindings,
+      audio: { volume: 0.5, muted: false }, accessibility: { largeText: false, highContrast: false } }));
+    const first = createStore(createSettingsState(storage));
+    expect(first.getState().pixelScaleMode).toBe('auto');
+    expect(first.getState().storageStatus).toBe('migrated');
+    first.getState().setPixelScaleMode('3x');
+    const second = createStore(createSettingsState(storage));
+    expect(second.getState().pixelScaleMode).toBe('3x');
+    expect(second.getState().storageStatus).toBe('loaded');
+  });
+
   it('rewrites version zero settings to the current schema', () => {
     const storage = memoryStorage(JSON.stringify({ schemaVersion: 0, difficulty: 'easy' }));
     const result = loadSettings(storage);

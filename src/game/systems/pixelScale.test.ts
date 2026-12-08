@@ -20,6 +20,15 @@ describe('pixel display scale', () => {
     expect(calculatePixelZoom(Number.NaN, 360)).toBe(1);
   });
 
+  it('supports integer presets and a fit-to-window mode without clipping', () => {
+    expect(calculatePixelZoom(1920, 1080, '3x')).toBe(3);
+    expect(calculatePixelZoom(1280, 720, '2x')).toBe(2);
+    expect(calculatePixelZoom(1280, 720, '1x')).toBe(1);
+    expect(calculatePixelZoom(1024, 768, '3x')).toBeCloseTo(1.6);
+    expect(calculatePixelZoom(1024, 768, 'fit')).toBeCloseTo(1.6);
+    expect(calculatePixelZoom(1280, 720, 'fit')).toBe(2);
+  });
+
   it('updates only after boot and disconnects its resize observer on cleanup', () => {
     let onResize: (() => void) | undefined;
     let onReady: (() => void) | undefined;
