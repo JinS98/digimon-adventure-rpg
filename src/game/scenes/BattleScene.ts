@@ -682,8 +682,10 @@ export class BattleScene extends Phaser.Scene {
     if (!this.context) return;
     const skills: BattleHudView['skills'] = (Object.keys(baseSkillIds) as SkillAction[]).map((action, index) => {
       const id = this.equippedSkills[action];
+      const skill = this.skillCatalog.get(id);
       return { slot: (index + 1) as 1 | 2 | 3, id,
         cooldownMs: Math.ceil(this.skillTiming.cooldowns.get(id) ?? 0),
+        cooldownDurationMs: skill?.cooldownMs ?? 0,
         castingMs: this.skillTiming.casting?.skillId === id
           ? Math.ceil(this.skillTiming.casting.remainingMs) : 0 };
     });

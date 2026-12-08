@@ -15,7 +15,7 @@ export const BATTLE_SCENE_ID = 'Battle' as const;
 export type BattleHudView = {
   player: { current: number; max: number; level: number; formId: string };
   enemy: { id: string; current: number; max: number; bossPhase: 1 | 2 | 3 | null };
-  skills: Array<{ slot: 1 | 2 | 3; id: string; cooldownMs: number; castingMs: number }>;
+  skills: Array<{ slot: 1 | 2 | 3; id: string; cooldownMs: number; cooldownDurationMs: number; castingMs: number }>;
 };
 
 export type GameEvent =

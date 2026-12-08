@@ -45,13 +45,16 @@ export function BattleHud({ view, companions }: {
         const remaining = skill.cooldownMs > 0 ? `${(skill.cooldownMs / 1000).toFixed(1)}초`
           : '사용 가능';
         const casting = skill.castingMs > 0;
+        const cooldownProgress = skill.cooldownDurationMs > 0
+          ? Math.min(1, Math.max(0, skill.cooldownMs / skill.cooldownDurationMs)) : 0;
         return <div className={`battle-skill${casting ? ' battle-skill--casting' : ''}`}
           key={skill.slot} aria-label={`${skill.slot}번 ${skillNames[skill.id] ?? skill.id} ${casting ? '시전 중' : remaining}`}>
           <span className="battle-skill__key">{skill.slot === 1 ? 'Q' : skill.slot === 2 ? 'E' : 'R'}</span>
           <img src={`/assets/icons/${skill.id}.svg`} width="32" height="32" alt="" />
           <span className="battle-skill__name">{skillNames[skill.id] ?? skill.id}</span>
           <span className="battle-skill__state">{casting ? '시전 중' : remaining}</span>
-          {(casting || skill.cooldownMs > 0) && <span className="battle-skill__overlay" aria-hidden="true" />}
+          {skill.cooldownMs > 0 && <span className="battle-skill__overlay" aria-hidden="true"
+            style={{ transform: `scaleY(${cooldownProgress})` }} />}
         </div>;
       })}
     </section>

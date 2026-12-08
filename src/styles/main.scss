@@ -70,7 +70,7 @@ canvas { image-rendering: pixelated; }
 .battle-skill__key { position: absolute; top: -11px; left: -5px; padding: 0 3px; border: 1px solid #ead7a0; background: #172c2a; color: #ffe2a2; font-size: 10px; }
 .battle-skill__name, .battle-skill__state { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; }
 .battle-skill__state { color: #bfe7a5; }
-.battle-skill__overlay { position: absolute; inset: 2px auto 2px 2px; width: 32px; background: #07151a70; }
+.battle-skill__overlay { position: absolute; inset: 2px auto 2px 2px; width: 32px; transform-origin: top; background: #07151a9c; pointer-events: none; }
 .battle-skill--casting { border-color: #ffdf84; }
 .battle-skill--casting .battle-skill__state { color: #ffeaa3; }
 .game-bottom-layer { position: absolute; z-index: 15; inset: auto 18px 18px; display: flex; align-items: end; justify-content: space-between; gap: 16px; pointer-events: none; }
