@@ -25,7 +25,9 @@ for (let y = 1; y < height - 1; y += 1) for (let x = 1; x < width - 1; x += 1) {
     const r = background.data[offset], g = background.data[offset + 1], b = background.data[offset + 2];
     if (r > 135 && r > g * 1.13 && g > b * 1.08 && g > 80) pathPixels += 1;
   }
-  if (pathPixels >= 18) collision[y * width + x] = 0;
+  // A slightly wider threshold follows the painted, curved path instead of
+  // turning its soft edges into square collision corners.
+  if (pathPixels >= 14) collision[y * width + x] = 0;
 }
 // Clear path centrelines so all four foot collision probes pass along the narrow branches.
 for (let x = 2; x <= 30; x += 1) for (const y of [5, 6]) collision[y * width + x] = 0;

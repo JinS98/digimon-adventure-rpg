@@ -1,6 +1,18 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## 전체 스토리 마스터 플랜 정리 (2026-12-08)
+
+- 사용자 제공 54화+극장판 초기안을 `docs/refinement/STORY-MASTER-PLAN.md`로 정리하고 `docs/03-story.md`, Refinement 일정, Day 14에서 다음 작업 시 참고하도록 연결했다. 장기 챕터 구간, 8역할 대체, 파트너 첫 조우, 임팩트 장면 제작 기준과 기존 Day 연결을 기록했다.
+- 원안 자체가 상세 시나리오 전 회차 검증을 요구하고 일부 회차 사건표가 초안이며 태일·매튜 갈등 절은 제목만 있는 상태다. 원작 대사·영상 재현은 넣지 않고, 회차별 사실 확인 후 게임용 대사·연출로 작성하도록 명시했다.
+- 문서 변경만 수행했으며 게임 코드는 건드리지 않았다. 테스트·빌드는 실행하지 않았다. 첫 만남 형태와 게임 내 컷신은 아직 구현/검증 전이며, 향후 사용자가 지정한 Day에서 진행한다.
+
+## 필드 지형 경계·전투 방향 재교정 / 화면 확인 대기 (2026-12-08)
+
+- 변경: `PrototypeScene.ts`의 발 충돌 폭을 좁혀 나무·풀 타일 경계에 더 가까이 접근하게 했고, 숲 맵 생성기의 길 픽셀 임계값을 낮춰 굽은 길 경계를 더 부드럽게 따라가도록 했다. 전투에서는 마우스 위치 조준과 조준 마커를 제거하고 방향키 이동 방향을 디지몬 바라보기·근접 공격·투사체/스킬 방향에 사용한다. 변경은 필드 충돌·걷기와 전투 조작의 기존 범위에 한정된다.
+- 검증: `node scripts/generate-demo-forest.mjs`로 맵 JSON 재생성, `npm run build` 통과(TypeScript 포함, 1,869.53 kB JS 청크 경고). 이번 수정의 실제 브라우저 조작 및 전체 테스트는 아직 수행하지 않았다.
+- 남은 문제: 실제 숲에서 물·나무 충돌, 길 가장자리 접근감, 실제 걷기 프레임을 직접 확인해야 한다. 전투에서 네 방향키 조준으로 스킬 발사와 바라보는 방향을 화면에서 확인해야 한다. 이 보완은 부분 검증이며 Refinement Day 05/07을 완료 처리하지 않는다.
+
 ## Refinement Day 05 보완 — 숲 전경·연못 수면 움직임 / 부분 완료 (2026-12-07)
 
 - 변경 파일: `public/assets/maps/sample-grove.json`, `scripts/generate-demo-forest.mjs`, `src/game/scenes/PrototypeScene.ts`와 테스트 모형, `scripts/refinement-day05-depth-screen.mjs`, `docs/refinement/day-05.md`·`docs/refinement/PROJECT-VISION.md`·`docs/MANUAL-TEST-CHECKLIST.md`, 실제 화면 캡처 4장. 기존 숲 배경을 재사용했고 신규 에셋·저장 형식 변경은 없다.

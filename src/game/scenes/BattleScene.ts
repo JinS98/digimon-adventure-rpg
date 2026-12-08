@@ -61,7 +61,6 @@ export class BattleScene extends Phaser.Scene {
   private evolutionSequence: EvolutionSequence | null = null;
   private evolutionSound: Phaser.Sound.BaseSound | null = null;
   private visibleForm: string = 'agumon';
-  private aimMarker: Phaser.GameObjects.Rectangle | null = null;
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private enemyVisual: Phaser.GameObjects.Image | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
@@ -113,8 +112,6 @@ export class BattleScene extends Phaser.Scene {
   private rangeIndicator: BattleRangeIndicator | null = null;
   private readonly castMotion = new BattleCastMotion();
   private aimDirection: AimDirection = { x: 1, y: 0 };
-  private aimSource: 'movement' | 'pointer' = 'movement';
-  private lastPointer = { x: Number.NaN, y: Number.NaN };
   private movementInput: MovementInput | null = null;
   private unsubscribeCommand: (() => void) | null = null;
 
@@ -150,8 +147,6 @@ export class BattleScene extends Phaser.Scene {
     this.rangeIndicator = new BattleRangeIndicator(this);
     this.castMotion.clear();
     this.aimDirection = { x: 1, y: 0 };
-    this.aimSource = 'movement';
-    this.lastPointer = { x: Number.NaN, y: Number.NaN };
     this.equippedSkills = { ...baseSkillIds };
     this.skillTiming = { cooldowns: new Map(), casting: null };
     this.dodgeCooldownMs = 0;
@@ -179,7 +174,6 @@ export class BattleScene extends Phaser.Scene {
     this.warningVisual = this.add.ellipse(enemySpawn.x, enemySpawn.y, 100, 100, 0xf06c53, 0.2).setVisible(false);
     this.bossWarningVisual = this.add.graphics().setDepth(1);
     this.enemyTelegraph = { warningMs: 0, cooldownMs: 0 };
-    this.aimMarker = this.add.rectangle(enemySpawn.x, enemySpawn.y, 5, 5, 0xf3d481);
     const enemyId = this.context.enemyIds[0];
     if (!Object.hasOwn(combatants, enemyId)) throw new Error(`Unknown enemy ID: ${enemyId}`);
     const enemySheet = digimonSpriteSheets[enemyId as 'roamer' | 'guardian'];
@@ -384,11 +378,11 @@ export class BattleScene extends Phaser.Scene {
     advanceHitWindow(this.enemyHitWindow, delta);
     if (this.enemyHitWindow.invulnerableMs === 0) this.enemy?.setFillStyle(0xc17864);
     const movementDirection = readMovementDirection(this.movementInput);
-    const playerBefore = { x: this.player.x, y: this.player.y };
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
       { width: sampleArena.width, height: sampleArena.height });
-    const playerMoved = Math.hypot(this.player.x - playerBefore.x, this.player.y - playerBefore.y) > 0.05;
-    if (playerMoved && this.aimSource === 'movement') this.aimDirection = movementDirection;
+    if (movementDirection.x || movementDirection.y) {
+      this.aimDirection = movementDirection;
+    }
     const dodgeDown = this.dodgeKey?.isDown ?? false;
     if (dodgeDown && !this.dodgeWasDown && this.dodgeCooldownMs === 0) {
       const movementDirection = readMovementDirection(this.movementInput);
@@ -519,23 +513,6 @@ export class BattleScene extends Phaser.Scene {
       this.syncCompanionVisuals();
       return;
     }
-    const pointer = this.input.activePointer;
-    const pointerInside = pointer.worldX > 0 && pointer.worldX < sampleArena.width
-      && pointer.worldY > 0 && pointer.worldY < sampleArena.height;
-    const pointerMoved = pointerInside && (pointer.worldX !== this.lastPointer.x
-      || pointer.worldY !== this.lastPointer.y);
-    if (pointerInside && (pointerMoved || this.aimSource === 'pointer')) {
-      const direction = calculateAimDirection(this.player, { x: pointer.worldX, y: pointer.worldY });
-      if (direction) {
-        this.aimDirection = direction;
-        this.aimSource = 'pointer';
-      }
-    }
-    this.lastPointer = { x: pointer.worldX, y: pointer.worldY };
-    if (pointerInside && this.aimMarker) {
-      this.aimMarker.x = pointer.worldX;
-      this.aimMarker.y = pointer.worldY;
-    }
     if (this.playerVisual) {
       const facing = Math.abs(this.aimDirection.x) >= Math.abs(this.aimDirection.y)
         ? this.aimDirection.x < 0 ? 'left' : 'right'
@@ -543,6 +520,7 @@ export class BattleScene extends Phaser.Scene {
       this.playerVisual.setFrame(digimonSpriteFrame(facing));
     }
     this.rangeIndicator?.update(this.player, this.aimDirection, delta);
+    const pointer = this.input.activePointer;
     const attackDown = pointer.leftButtonDown();
     if (attackDown && !this.attackWasDown) {
       this.fx?.flash('impact-flash', this.player.x + this.aimDirection.x * 38,
@@ -751,9 +729,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.player || !this.fx) return;
     const x = this.player.x + this.aimDirection.x * 18;
     const y = this.player.y - (effectId === 'mega-flame' ? 44 : 22) + this.aimDirection.y * 18;
-    const direction = calculateAimDirection({ x, y },
-      { x: this.aimMarker?.x ?? x + this.aimDirection.x * range,
-        y: this.aimMarker?.y ?? y + this.aimDirection.y * range }) ?? { ...this.aimDirection };
+    const direction = { ...this.aimDirection };
     const state: ProjectileState = { x, y, direction, age: 0 };
     this.projectiles.push({ state, attack, speed,
       maxAgeMs: range / speed * 1000, effectId,
@@ -875,7 +851,6 @@ export class BattleScene extends Phaser.Scene {
     this.player = null;
     this.playerVisual = null;
     this.playerShadow = null;
-    this.aimMarker = null;
     this.enemy = null;
     this.enemyVisual = null;
     this.companions = [];

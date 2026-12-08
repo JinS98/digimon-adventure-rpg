@@ -533,8 +533,10 @@ export class PrototypeScene extends Phaser.Scene {
   private canOccupy(x: number, y: number): boolean {
     const layer = this.collisionLayer;
     if (!layer) return false;
-    for (const offsetX of [-9, 9]) {
-      for (const offsetY of [5, 12]) {
+    // A narrow, rounded foot area lets the character approach painted foliage edges
+    // without allowing the body to pass through trunks or water.
+    for (const offsetX of [-6, 0, 6]) {
+      for (const offsetY of [6, 12]) {
         // Tiled JSON stores the solid tile as GID 2. Phaser keeps that GID as Tile.index.
         if (layer.getTileAtWorldXY(x + offsetX, y + offsetY)?.index === 2) return false;
       }
