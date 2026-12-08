@@ -13,7 +13,7 @@ for (const id of ids) {
   for (let direction = 0; direction < 4; direction++) {
     for (let step = 0; step < 4; step++) {
       const stride = step === 1 ? -1 : step === 3 ? 1 : 0;
-      const bob = step === 1 || step === 3 ? -1 : 0;
+      const bob = step === 1 || step === 3 ? -1 : step === 2 ? -2 : 0;
       for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
         const from = (y * source.width + direction * 64 + x) * 4;
         if (source.data[from + 3] < 128) continue;

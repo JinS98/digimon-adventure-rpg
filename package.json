@@ -15,6 +15,7 @@
     "art:environment-check": "node scripts/environment-art-check.mjs",
     "art:partner-check": "node scripts/partner-art-check.mjs",
     "art:day06-greymon-generate": "node scripts/generate-day06-greymon.mjs && npm run art:partner-check",
+    "art:day07-greymon-walk-generate": "node scripts/generate-day07-greymon-walk.mjs && npm run art:partner-check",
     "art:explorer-check": "node scripts/explorer-art-check.mjs",
     "art:day08-check": "node scripts/day08-art-check.mjs",
     "art:day08-generate": "node scripts/generate-day08-ai-sprites.mjs && node scripts/generate-field-walk-sprites.mjs",

@@ -39,11 +39,12 @@ import { companionStatsForStory } from '../../domain/companionGrowth';
 import { companionFormId } from '../../domain/companionEvolution';
 import { companionAffinityBonus } from '../../domain/companionAffinity';
 import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
-import { digimonSpriteFrame, digimonSpriteSheets, type DigimonSpriteId } from '../../data/digimonSprites';
+import { digimonSpriteFrame, digimonSpriteSheets, fieldWalkSpriteSheets, type DigimonSpriteId } from '../../data/digimonSprites';
 import { battleEffects, battleEffectIds, isBattleEffectId, type BattleEffectId } from '../../data/battleEffects';
 import { BattleFx } from '../systems/battleFx';
 import { BattleRangeIndicator } from '../systems/battleRangeIndicator';
 import { BattleCastMotion } from '../systems/battleCastMotion';
+import { advanceFieldWalk, fieldWalkFrame, type FieldWalkState } from '../systems/fieldWalkCycle';
 import { EvolutionSequence } from '../systems/evolutionSequence';
 import { maxHealthForForm, rescaleHealthForForm } from '../../domain/formHealth';
 import type { FormId } from '../../data/forms';
@@ -61,6 +62,7 @@ export class BattleScene extends Phaser.Scene {
   private evolutionSequence: EvolutionSequence | null = null;
   private evolutionSound: Phaser.Sound.BaseSound | null = null;
   private visibleForm: string = 'agumon';
+  private playerWalk: FieldWalkState = { direction: 'right', elapsedMs: 0 };
   private enemy: Phaser.GameObjects.Rectangle | null = null;
   private enemyVisual: Phaser.GameObjects.Image | null = null;
   private companions: Array<{ roleId: CompanionRoleId; style: CompanionStyle;
@@ -132,6 +134,10 @@ export class BattleScene extends Phaser.Scene {
       this.load.spritesheet(sheet.key, sheet.path,
         { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
     }
+    for (const sheet of Object.values(fieldWalkSpriteSheets)) {
+      this.load.spritesheet(sheet.key, sheet.path,
+        { frameWidth: sheet.frameWidth, frameHeight: sheet.frameHeight });
+    }
     for (const effect of Object.values(battleEffects)) {
       this.load.spritesheet(effect.key, effect.path, { frameWidth: 64, frameHeight: 64 });
     }
@@ -163,10 +169,13 @@ export class BattleScene extends Phaser.Scene {
     const { playerSpawn, enemySpawn } = sampleArena;
     this.player = this.add.rectangle(playerSpawn.x, playerSpawn.y, 24, 28, 0xe8b75a);
     this.visibleForm = this.context.playerPartnerId;
+    this.playerWalk = { direction: 'right', elapsedMs: 0 };
     this.player.setVisible(false);
     const playerSheet = digimonSpriteSheets[this.context.playerPartnerId];
+    const playerWalkSheet = fieldWalkSpriteSheets[this.context.playerPartnerId];
     this.playerShadow = this.add.ellipse(playerSpawn.x, playerSpawn.y + 14, 30, 7, 0x101d1c, 0.5).setDepth(1);
-    this.playerVisual = this.add.sprite(playerSpawn.x, playerSpawn.y + 14, playerSheet.key, digimonSpriteFrame('right'))
+    this.playerVisual = this.add.sprite(playerSpawn.x, playerSpawn.y + 14, playerWalkSheet.key,
+      fieldWalkFrame('right', 0))
       .setOrigin(playerSheet.footPivot.x / playerSheet.frameWidth,
         playerSheet.footPivot.y / playerSheet.frameHeight).setDepth(2);
     this.enemy = this.add.rectangle(enemySpawn.x, enemySpawn.y, 24, 28, 0xc17864);
@@ -381,10 +390,18 @@ export class BattleScene extends Phaser.Scene {
     const playerBefore = { x: this.player.x, y: this.player.y };
     movePlayer(this.player, this.movementInput, delta, isArenaPositionWalkable,
       { width: sampleArena.width, height: sampleArena.height });
-    const playerMoved = Math.hypot(this.player.x - playerBefore.x, this.player.y - playerBefore.y) > 0.05;
+    const playerDx = this.player.x - playerBefore.x;
+    const playerDy = this.player.y - playerBefore.y;
+    const playerMoved = Math.hypot(playerDx, playerDy) > 0.05;
     if (movementDirection.x || movementDirection.y) {
       this.aimDirection = movementDirection;
+      if (Math.abs(movementDirection.x) >= Math.abs(movementDirection.y)) {
+        this.playerWalk.direction = movementDirection.x < 0 ? 'left' : 'right';
+      } else {
+        this.playerWalk.direction = movementDirection.y < 0 ? 'up' : 'down';
+      }
     }
+    const walkFrame = advanceFieldWalk(this.playerWalk, playerDx, playerDy, delta);
     const dodgeDown = this.dodgeKey?.isDown ?? false;
     if (dodgeDown && !this.dodgeWasDown && this.dodgeCooldownMs === 0) {
       const movementDirection = readMovementDirection(this.movementInput);
@@ -398,6 +415,7 @@ export class BattleScene extends Phaser.Scene {
     this.dodgeWasDown = dodgeDown;
     if (this.playerVisual) {
       this.playerVisual.setPosition(this.player.x, this.player.y + 14);
+      this.playerVisual.setFrame(walkFrame);
       this.playerVisual.setTint(this.dodgeWindowMs > 0 ? 0x9feefa
         : this.playerHitWindow.invulnerableMs > 0 ? 0xffcb8f : 0xffffff);
       this.playerShadow?.setPosition(this.player.x, this.player.y + 14);
@@ -514,12 +532,6 @@ export class BattleScene extends Phaser.Scene {
     if (this.outcome) {
       this.syncCompanionVisuals();
       return;
-    }
-    if (this.playerVisual) {
-      const facing = Math.abs(this.aimDirection.x) >= Math.abs(this.aimDirection.y)
-        ? this.aimDirection.x < 0 ? 'left' : 'right'
-        : this.aimDirection.y < 0 ? 'up' : 'down';
-      this.playerVisual.setFrame(digimonSpriteFrame(facing));
     }
     this.rangeIndicator?.update(this.player, this.aimDirection, delta);
     const pointer = this.input.activePointer;
@@ -688,7 +700,9 @@ export class BattleScene extends Phaser.Scene {
     this.player?.setFillStyle(formId === 'greymon' ? 0xe36e46 : 0xe8b75a);
     if (this.playerVisual) {
       const sheet = partnerSpriteSheets[formId];
-      this.playerVisual.setTexture(sheet.key, partnerSpriteFrame('right'))
+      const walkSheet = fieldWalkSpriteSheets[formId];
+      this.playerVisual.setTexture(walkSheet.key,
+        fieldWalkFrame(this.playerWalk.direction, 0))
         .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
         .setScale(1).setAlpha(1);
     }

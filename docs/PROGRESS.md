@@ -8,6 +8,14 @@
 - `npm run test` 통과(105개 파일, 224개 테스트), `npm run build` 통과. 빌드 번들은 1,870.23 kB이며 Vite의 500 kB 초과 청크 경고가 남아 있다. `npm run test:screen`도 통과했으며 표준 화면 증거 외 변경은 복구했다.
 - 자동 화면 검수만 수행했으며 사용자 조작·시각 승인은 받지 않았다. 캐릭터 IP 권리, 인간 그래픽, 프레임 품질 비교는 남아 Day 06은 부분 완료다. Day 04 타일 품질과 Day 05 숲 수동 검수도 선행 잔여 상태다.
 
+## Refinement Day 07 보완 — 전투 보행 애니메이션 연결 / 부분 완료 (2026-12-08)
+
+- 성장기 파트너의 기존 네 방향 4프레임 보폭 시트를 전투 이동에 연결하고, 방향별 정지 자세로 복귀하게 했다. 그레이몬 시안에도 96×96 보폭 시트를 생성해 진화 형태와 동기화했다. 그레이몬 보행 프레임은 기존 픽셀 변형이므로 실제 관절 애니메이션이 아니다.
+- 검증 통과: `npm run art:field-walk-generate`, `npm run art:day07-greymon-walk-generate`, `npm run art:partner-check`, `npm run test`(105개 파일·224개 테스트), `npm run build`(JS 1,870.63 kB), `node scripts/refinement-day07-screen.mjs`, `node scripts/field-battle-interaction-screen.mjs`. 두 Chrome 경로 모두 페이지 예외 0건이다. 빌드의 기존 500 kB 초과 청크 경고는 남았다.
+- 아트 검사에서 그레이몬의 대기 프레임과 세 번째 프레임이 같은 것으로 판정되어 보행 시트 생성기의 중간 보폭 높이를 고친 뒤, 전체 10개 보행 시트의 방향별 4개 프레임이 고유한지 다시 확인했다. 캡처: [그레이몬 위쪽 걷기](refinement/evidence/day-07-greymon-walk-up.png), [그레이몬 위쪽 정지](refinement/evidence/day-07-greymon-idle-up.png).
+- 첫 회귀 실행에서는 기존 테스트가 전투의 정지 텍스처 키를 기대했고 화면 스크립트는 이전 캠프 경로를 사용해 실패했다. 새 걷기 텍스처 기대와 공용 프롤로그 경로로 갱신한 뒤 전체 재실행에서 통과했다.
+- 공격·피격·회피 전용 프레임, 목표 프레임 수, 실제 모니터에서의 사용자 시각 승인과 캐릭터 권리는 남는다. Day04~06 선행 그래픽·권리 문제도 유지한다.
+
 ## Refinement Day 05 추가 검수 — 동쪽 통로·순찰·카메라 / 부분 완료 (2026-12-08)
 
 - 검수 스크립트가 충돌 판정에 맞는 경로를 계산하고 방향키 입력으로 동쪽 통로에 도달한 뒤, T 상호작용 안내를 확인한다. 화면 증거는 `docs/refinement/evidence/day-05-east-pass-inspected.png`다. 순찰 적은 650ms 동안 x=800.33→813.20으로 이동했으며 네 카메라 경계도 (0,0)~(640,472) 안에서 확인했다.

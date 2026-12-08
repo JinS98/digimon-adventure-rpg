@@ -796,7 +796,9 @@ it('starts a battle scene from a validated context', () => {
   view.input.activePointer.worldY = 200;
   view.addedKeys.find((key) => key.code === 87)!.isDown = true;
   scene.update(0, 16);
-  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-agumon-adventure')?.frame).toBe(1);
+  const battlePartner = view.actors.find((actor) => (actor as { key?: string }).key === 'field-walk-agumon');
+  expect(battlePartner?.frame).toBeGreaterThanOrEqual(4);
+  expect(battlePartner?.frame).toBeLessThan(8);
   view.addedKeys.find((key) => key.code === 87)!.isDown = false;
   player.x = 410;
   view.input.activePointer.worldX = 460;
@@ -920,8 +922,10 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(view.cameras.main.setBounds).toHaveBeenCalledWith(0, 0, 640, 360);
   expect(view.load.spritesheet).toHaveBeenCalledWith('partner-greymon-adventure',
     'assets/sprites/greymon-adventure-views-v1.png', { frameWidth: 96, frameHeight: 96 });
+  expect(view.load.spritesheet).toHaveBeenCalledWith('field-walk-greymon',
+    'assets/sprites/greymon-field-walk-v1.png', { frameWidth: 96, frameHeight: 96 });
   expect(view.rectangles[0]).toMatchObject({ visible: false });
-  expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-adventure', originY: 59 / 64 });
+  expect(view.actors.at(-1)).toMatchObject({ key: 'field-walk-agumon', originY: 59 / 64 });
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
@@ -935,12 +939,12 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 50);
   expect(view.rectangles[0].x).toBe(playerX);
-  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-agumon-adventure'))
-    .toMatchObject({ key: 'partner-agumon-adventure' });
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'field-walk-agumon'))
+    .toMatchObject({ key: 'field-walk-agumon' });
   for (let i = 0; i < 22; i++) scene.update(0, 50);
   expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
-  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-greymon-adventure'))
-    .toMatchObject({ key: 'partner-greymon-adventure', originY: 91 / 96 });
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'field-walk-greymon'))
+    .toMatchObject({ key: 'field-walk-greymon', originY: 91 / 96 });
   expect(evolutionFx.destroy).toHaveBeenCalledOnce();
   expect(onEvent).toHaveBeenCalledWith({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
     formId: 'greymon', phase: 'completed' });
@@ -1081,7 +1085,7 @@ it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => 
   scene.init(createBattleContext('boss-001', 'normal', field, 'piyomon', new Set(['friendship'])));
   scene.create();
   const view = scene as unknown as TestSceneView;
-  expect(view.actors.at(-1)).toMatchObject({ key: 'digimon-piyomon-fan' });
+  expect(view.actors.at(-1)).toMatchObject({ key: 'field-walk-piyomon' });
   expect(view.images.some((image) => image.key === 'digimon-kuwagamon-project')).toBe(true);
   expect(view.images.some((image) => image.key === 'digimon-gabumon-fan')).toBe(true);
   expect(view.rectangles[0]).toMatchObject({ visible: false });

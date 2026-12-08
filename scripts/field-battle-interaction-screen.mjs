@@ -118,10 +118,13 @@ try {
     ['ArrowUp', 1], ['ArrowDown', 0]]) {
     await page.keyboard.down(key);
     await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name),
-      direction, `keyboard ${key} should set the facing direction`);
+    const movingFrame = await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name);
+    assert.equal(Math.floor(movingFrame / 4), direction, `keyboard ${key} should set the facing direction`);
+    assert.notEqual(movingFrame % 4, 0, `keyboard ${key} should play a walk pose`);
     await page.keyboard.up(key);
     await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name),
+      direction * 4, `keyboard ${key} should return to a matching idle pose`);
     const file = `interaction-battle-facing-${key.replace('Arrow', '').toLowerCase()}.png`;
     await page.screenshot({ path: resolve(evidence, file) });
   }
@@ -163,6 +166,31 @@ try {
   await page.evaluate(() => window.interactionReview.bridge.sendCommand({
     type: 'set-battle-form', sceneId: 'Battle', formId: 'greymon', mode: 'sync',
   }));
+  await page.evaluate(() => {
+    const scene = window.interactionReview.game.scene.getScene('Battle');
+    scene.enemySpeed = 0;
+    scene.player.setPosition(320, 180);
+  });
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(140);
+  const greymonWalkFrame = await page.evaluate(() => {
+    const scene = window.interactionReview.game.scene.getScene('Battle');
+    return { texture: scene.playerVisual.texture.key, frame: Number(scene.playerVisual.frame.name) };
+  });
+  assert.equal(greymonWalkFrame.texture, 'field-walk-greymon');
+  assert.equal(Math.floor(greymonWalkFrame.frame / 4), 1, 'Greymon should face up while walking');
+  assert.notEqual(greymonWalkFrame.frame % 4, 0, 'Greymon should use a stride pose while moving');
+  await page.screenshot({ path: resolve(evidence, 'day-07-greymon-walk-up.png') });
+  await page.keyboard.up('ArrowUp');
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => Number(
+    window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name)), 4,
+  'Greymon should settle into its up-facing idle pose');
+  await page.screenshot({ path: resolve(evidence, 'day-07-greymon-idle-up.png') });
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(100);
+  await page.keyboard.up('ArrowRight');
+  await page.waitForTimeout(60);
   await page.keyboard.down('q');
   await page.waitForTimeout(100);
   const mega = await page.evaluate(() => {

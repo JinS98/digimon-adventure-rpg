@@ -27,6 +27,8 @@ export const fieldWalkSpriteSheets = {
   piyomon: fieldWalkSheet('piyomon'), tentomon: fieldWalkSheet('tentomon'),
   palmon: fieldWalkSheet('palmon'), gomamon: fieldWalkSheet('gomamon'),
   patamon: fieldWalkSheet('patamon'), gatomon: fieldWalkSheet('gatomon'),
+  greymon: { key: 'field-walk-greymon', path: 'assets/sprites/greymon-field-walk-v1.png',
+    frameWidth: 96, frameHeight: 96 },
   roamer: { key: 'field-walk-gazimon-v2', path: 'assets/sprites/gazimon-field-walk-v2.png',
     frameWidth: 64, frameHeight: 64 },
 } as const;

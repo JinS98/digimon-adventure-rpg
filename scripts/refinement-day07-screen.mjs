@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { enterFirstField } from './prologue-screen-route.mjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
@@ -27,16 +28,10 @@ try {
   await page.getByRole('button', { name: '확정하고 시작' }).click();
   const canvasSize = await page.locator('canvas').evaluate((canvas) => ({ width: canvas.width, height: canvas.height }));
   assert.deepEqual(canvasSize, { width: 640, height: 360 });
-  const dialogue = page.getByRole('region', { name: '대화' });
-  await dialogue.waitFor();
-  for (let step = 0; step < 100 && await dialogue.isVisible(); step++) {
-    await dialogue.getByRole('button').first().click();
-  }
-  await page.screenshot({ path: resolve(evidence, 'day-07-human-idle-camp-1280.png') });
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(3800);
-  await page.keyboard.up('ArrowUp');
-  await page.getByText('동작검수 · 디지털 월드').waitFor({ timeout: 5000 });
+  await enterFirstField(page, async () => {
+    await page.screenshot({ path: resolve(evidence, 'day-07-human-idle-camp-1280.png') });
+  });
+  await page.screenshot({ path: resolve(evidence, 'day-07-human-idle-field-1280.png') });
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(550);
   await page.keyboard.up('ArrowRight');
