@@ -918,8 +918,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(view.images.find((image) => image.key === 'forest-battle-foreground'))
     .toMatchObject({ x: 0, y: 0, depth: 3 });
   expect(view.cameras.main.setBounds).toHaveBeenCalledWith(0, 0, 640, 360);
-  expect(view.load.spritesheet).toHaveBeenCalledWith('partner-greymon-fan',
-    'assets/sprites/greymon-fan-views.png', { frameWidth: 96, frameHeight: 96 });
+  expect(view.load.spritesheet).toHaveBeenCalledWith('partner-greymon-adventure',
+    'assets/sprites/greymon-adventure-views-v1.png', { frameWidth: 96, frameHeight: 96 });
   expect(view.rectangles[0]).toMatchObject({ visible: false });
   expect(view.actors.at(-1)).toMatchObject({ key: 'partner-agumon-adventure', originY: 59 / 64 });
   expect(onEvent).toHaveBeenCalledWith({ type: 'boss-phase', sceneId: BATTLE_SCENE_ID, phase: 1 });
@@ -939,8 +939,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
     .toMatchObject({ key: 'partner-agumon-adventure' });
   for (let i = 0; i < 22; i++) scene.update(0, 50);
   expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
-  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-greymon-fan'))
-    .toMatchObject({ key: 'partner-greymon-fan', originY: 91 / 96 });
+  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'partner-greymon-adventure'))
+    .toMatchObject({ key: 'partner-greymon-adventure', originY: 91 / 96 });
   expect(evolutionFx.destroy).toHaveBeenCalledOnce();
   expect(onEvent).toHaveBeenCalledWith({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
     formId: 'greymon', phase: 'completed' });

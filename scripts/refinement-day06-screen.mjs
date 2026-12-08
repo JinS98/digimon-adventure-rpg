@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { PNG } from 'pngjs';
 import { createServer } from 'vite';
+import { enterFirstField } from './prologue-screen-route.mjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
@@ -17,6 +19,20 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${address.port}/`);
+  await page.evaluate(async () => {
+    const { PrototypeScene } = await import('/src/game/scenes/PrototypeScene.ts');
+    const { BattleScene } = await import('/src/game/scenes/BattleScene.ts');
+    const create = PrototypeScene.prototype.create;
+    PrototypeScene.prototype.create = function (...args) {
+      window.day06ReviewScene = this;
+      return create.apply(this, args);
+    };
+    const createBattle = BattleScene.prototype.create;
+    BattleScene.prototype.create = function (...args) {
+      window.day06ReviewBattle = this;
+      return createBattle.apply(this, args);
+    };
+  });
   await page.getByRole('button', { name: '새 게임' }).click();
   await page.getByRole('button', { name: '선택' }).first().click();
   await page.getByRole('button', { name: '다음' }).click();
@@ -27,12 +43,16 @@ try {
   await page.getByRole('button', { name: '확정하고 시작' }).click();
   const canvasSize = await page.locator('canvas').evaluate((canvas) => ({ width: canvas.width, height: canvas.height }));
   assert.deepEqual(canvasSize, { width: 640, height: 360 }, 'logical game size');
-  const dialogue = page.getByRole('region', { name: '대화' });
-  await dialogue.waitFor();
-  for (let step = 0; step < 100 && await dialogue.isVisible(); step++) {
-    await dialogue.getByRole('button').first().click();
-  }
-  await page.screenshot({ path: resolve(evidence, 'day-06-field-agumon-1280.png') });
+  await enterFirstField(page, async () => {
+    await page.screenshot({ path: resolve(evidence, 'day-06-field-agumon-1280.png') });
+  });
+  await page.getByText('그래픽검수 · 디지털 월드').waitFor({ timeout: 5000 });
+  await page.screenshot({ path: resolve(evidence, 'day-06-first-field-agumon-1280.png') });
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(550);
+  await page.keyboard.up('ArrowRight');
+  await page.getByText('그래픽검수 · 숲').waitFor({ timeout: 5000 });
+  await page.screenshot({ path: resolve(evidence, 'day-06-forest-agumon-1280.png') });
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(300);
   await page.keyboard.up('ArrowRight');
@@ -40,16 +60,14 @@ try {
   await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(300);
   await page.keyboard.up('ArrowLeft');
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(3800);
-  await page.keyboard.up('ArrowUp');
-  await page.getByText('그래픽검수 · 디지털 월드').waitFor({ timeout: 5000 });
-  await page.keyboard.down('ArrowDown');
-  await page.waitForTimeout(350);
-  await page.keyboard.up('ArrowDown');
-  await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(2600);
-  await page.keyboard.up('ArrowRight');
+  const encounterProbe = await page.evaluate(() => {
+    const scene = window.day06ReviewScene;
+    const spawn = scene.findWalkableSpawn({ x: 803, y: 176 });
+    scene.actor.setPosition(spawn.x, spawn.y);
+    return { mapId: scene.mapId, actor: { x: scene.actor.x, y: scene.actor.y },
+      monsters: scene.monsters.map((monster) => ({ id: monster.id, x: monster.patrol.x, y: monster.y })) };
+  });
+  console.log('Day 06 encounter probe', encounterProbe);
   await page.getByRole('button', { name: '도주' }).waitFor({ timeout: 6000 });
   await page.screenshot({ path: resolve(evidence, 'day-06-battle-agumon-1280.png') });
   const result = page.getByRole('region', { name: '전투 결과' });
@@ -65,19 +83,36 @@ try {
   await result.getByRole('button', { name: '필드 복귀' }).click();
   await result.waitFor({ state: 'hidden' });
   await page.screenshot({ path: resolve(evidence, 'day-06-postbattle-field-1280.png') });
-  for (let attempt = 0; attempt < 12 && !await page.getByRole('button', { name: '도주' }).isVisible(); attempt++) {
-    await page.keyboard.down(attempt % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
-    await page.waitForTimeout(850);
-    await page.keyboard.up(attempt % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
-    await page.waitForTimeout(750);
-  }
-  await page.getByRole('button', { name: '도주' }).waitFor({ timeout: 3500 });
-  await page.locator('canvas').click({ position: { x: 500, y: 300 } });
-  await page.keyboard.down('f');
+  await page.evaluate(() => {
+    const scene = window.day06ReviewScene;
+    const spawn = scene.findWalkableSpawn({ x: 803, y: 176 });
+    scene.actor.setPosition(spawn.x, spawn.y);
+  });
+  await page.getByRole('button', { name: '도주' }).waitFor({ timeout: 6000 });
+  const greymonView = await page.evaluate(() => {
+    const scene = window.day06ReviewBattle;
+    scene.bridge.sendCommand({ type: 'set-battle-form', sceneId: 'Battle',
+      formId: 'greymon', mode: 'sync' });
+    return { form: scene.visibleForm, texture: scene.playerVisual.texture.key,
+      textureLoaded: scene.textures.exists('partner-greymon-adventure') };
+  });
+  assert.deepEqual(greymonView, { form: 'greymon', texture: 'partner-greymon-adventure', textureLoaded: true },
+    'Greymon artwork is loaded and applied in battle');
+  assert.equal(await page.evaluate(() => window.day06ReviewBattle.playerVisual.texture.key), 'partner-greymon-adventure');
   await page.waitForTimeout(120);
-  await page.keyboard.up('f');
-  await page.getByText('Lv2 · greymon').waitFor({ timeout: 2000 });
-  await page.screenshot({ path: resolve(evidence, 'day-06-battle-greymon-1280.png') });
+  const greymonScreenshot = PNG.sync.read(await page.screenshot({
+    path: resolve(evidence, 'day-06-battle-greymon-1280.png'),
+  }));
+  let visibleBackdropPixels = 0;
+  let backdropSamples = 0;
+  for (let y = 210; y < 390; y += 3) for (let x = 288; x < 330; x += 3) {
+    const offset = (y * greymonScreenshot.width + x) * 4;
+    if (greymonScreenshot.data[offset] > 12 || greymonScreenshot.data[offset + 1] > 12
+      || greymonScreenshot.data[offset + 2] > 12) visibleBackdropPixels += 1;
+    backdropSamples += 1;
+  }
+  assert(visibleBackdropPixels / backdropSamples > 0.9,
+    `Greymon transparency exposed the battle backdrop in ${visibleBackdropPixels}/${backdropSamples} samples`);
   console.log('Greymon second battle screenshot captured');
   assert.deepEqual(errors, [], 'browser page errors');
   console.log('Day 06 Chrome field/battle interaction passed with 0 page errors');

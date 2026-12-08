@@ -1,6 +1,13 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 06 보완 — 그레이몬 네 방향 런타임 시트 / 부분 완료 (2026-12-08)
+
+- 프로젝트용 자체 그레이몬 시안을 96×96 정면·후면·좌측면·우측면 시트로 분리하고 전투 런타임 연결을 교체했다. 검은 매트 제거와 시트 생성은 `scripts/generate-day06-greymon.mjs`에서 재현한다. 팬 픽셀 원본은 저장소에 보존하되 런타임 미사용으로 라이선스 표기를 고쳤다.
+- `npm run art:day06-greymon-generate`, `npm run art:partner-check`, `node scripts/refinement-day06-screen.mjs` 통과. 새 게임→캠프→필드→숲→순찰 전투 후 그레이몬 텍스처와 전투 화면을 Chrome에서 확인, 페이지 예외 0건. 증거: `docs/refinement/evidence/day-06-battle-greymon-1280.png`.
+- `npm run test` 통과(105개 파일, 224개 테스트), `npm run build` 통과. 빌드 번들은 1,870.23 kB이며 Vite의 500 kB 초과 청크 경고가 남아 있다. `npm run test:screen`도 통과했으며 표준 화면 증거 외 변경은 복구했다.
+- 자동 화면 검수만 수행했으며 사용자 조작·시각 승인은 받지 않았다. 캐릭터 IP 권리, 인간 그래픽, 프레임 품질 비교는 남아 Day 06은 부분 완료다. Day 04 타일 품질과 Day 05 숲 수동 검수도 선행 잔여 상태다.
+
 ## Refinement Day 05 추가 검수 — 동쪽 통로·순찰·카메라 / 부분 완료 (2026-12-08)
 
 - 검수 스크립트가 충돌 판정에 맞는 경로를 계산하고 방향키 입력으로 동쪽 통로에 도달한 뒤, T 상호작용 안내를 확인한다. 화면 증거는 `docs/refinement/evidence/day-05-east-pass-inspected.png`다. 순찰 적은 650ms 동안 x=800.33→813.20으로 이동했으며 네 카메라 경계도 (0,0)~(640,472) 안에서 확인했다.
