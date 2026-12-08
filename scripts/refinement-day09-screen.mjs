@@ -34,6 +34,14 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${address.port}/`);
+  await page.evaluate(async () => {
+    const { BattleScene } = await import('/src/game/scenes/BattleScene.ts');
+    const create = BattleScene.prototype.create;
+    BattleScene.prototype.create = function (...args) {
+      window.day09Battle = this;
+      return create.apply(this, args);
+    };
+  });
   await page.getByRole('button', { name: '새 게임' }).click();
   await page.getByRole('button', { name: '선택' }).first().click();
   await page.getByRole('button', { name: '다음' }).click();
@@ -54,6 +62,32 @@ try {
   await page.screenshot({ path: resolve(evidence, 'day-09-forest-contact-before.png') });
   await seekEncounter(page);
   await page.screenshot({ path: resolve(evidence, 'day-09-arena-entry.png') });
+
+  // The visible boulder corners are rounded, so the collision should let the player slip by.
+  const cornerPointWalkable = await page.evaluate(async () => {
+    const { isArenaPositionWalkable } = await import('/src/domain/arena.ts');
+    return isArenaPositionWalkable(284, 130);
+  });
+  assert.equal(cornerPointWalkable, true, 'rounded boulder corner should stay walkable');
+  await page.evaluate(() => {
+    window.day09Battle.originalEnemySpeed = window.day09Battle.enemySpeed;
+    window.day09Battle.enemySpeed = 0;
+    window.day09Battle.player.setPosition(284, 130);
+  });
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(160);
+  await page.keyboard.up('ArrowRight');
+  const roundedCornerPosition = await page.evaluate(() => ({
+    x: window.day09Battle.player.x, y: window.day09Battle.player.y,
+  }));
+  assert(roundedCornerPosition.x > 282 && roundedCornerPosition.y === 130,
+    `player should pass the rectangular corner with a smooth curve, got ${JSON.stringify(roundedCornerPosition)}`);
+  await page.screenshot({ path: resolve(evidence, 'day-09-arena-rounded-rock-corner.png') });
+  await page.evaluate(() => {
+    window.day09Battle.enemySpeed = window.day09Battle.originalEnemySpeed;
+    window.day09Battle.player.setPosition(180, 180);
+  });
+  await page.waitForTimeout(80);
 
   // Move beside the upper boulder, then return through the open central lane.
   await hold(page, 'ArrowUp', 600);

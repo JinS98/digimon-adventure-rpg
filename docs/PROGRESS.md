@@ -1,6 +1,12 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 09 보완 — 둥근 바위 충돌 / 부분 완료 (2026-12-08)
+
+- 숲 전투 아레나의 두 바위 충돌을 둥근 모서리로 교체해 사각 모서리 걸림을 줄였다. Chrome에서 모서리 주변 이동, 진입, 중앙 통로, 도주·승리·패배 후 필드 복귀를 자동 입력으로 다시 확인했다.
+- `npm run test` 105파일 224/224, `npm run build` 통과(1,870.88 kB; 기존 청크 경고), `npm run art:forest-battle-check`, `node scripts/refinement-day09-screen.mjs` 통과. 증거: `docs/refinement/evidence/day-09-arena-rounded-rock-corner.png`.
+- 사용자 직접 조작·시각 승인은 미확인이라 Day09는 부분 완료다. 선행 Day04~08의 남은 품질·권리 문제도 계속 추적한다.
+
 ## Refinement Day 08 보완 — 가부몬 동료 그래픽 / 부분 완료 (2026-12-08)
 
 - 자체 생성한 가부몬 네 방향 시안을 필드·전투 파트너로 연결했다. 새 64×64 런타임 시트·보행 시트 생성 절차, 프레임 검증과 출처는 Day08 문서 및 `public/assets/licenses.csv`에 기록했다.
