@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
+import { partnerSpriteFrame, partnerSpriteSheets, type PartnerSpriteDirection } from '../../data/partnerSprites';
 import type { FormId } from '../../data/forms';
 
 export const EVOLUTION_DURATION_MS = 1100;
@@ -12,7 +12,7 @@ export class EvolutionSequence {
   private readonly effect: Phaser.GameObjects.Sprite;
 
   constructor(scene: Phaser.Scene, private readonly actor: Phaser.GameObjects.Sprite,
-    targetForm: FormId, x: number, y: number) {
+    targetForm: FormId, x: number, y: number, private readonly direction: PartnerSpriteDirection) {
     this.targetForm = targetForm;
     // The authored four-cell image has a wider transparent margin on the right.
     this.effect = scene.add.sprite(x + 24, y - 22, 'fx-evolution-courage', 0)
@@ -33,7 +33,7 @@ export class EvolutionSequence {
     } else {
       if (!this.swapped) {
         const sheet = partnerSpriteSheets[this.targetForm];
-        this.actor.setTexture(sheet.key, partnerSpriteFrame('right'))
+        this.actor.setTexture(sheet.key, partnerSpriteFrame(this.direction))
           .setOrigin(sheet.footPivot.x / sheet.frameWidth,
             sheet.footPivot.y / sheet.frameHeight);
         this.swapped = true;

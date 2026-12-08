@@ -54,10 +54,8 @@ try {
   await page.screenshot({ path: resolve(evidence, 'day-12-locked-rejection.png') });
   const result = page.getByRole('region', { name: '전투 결과' });
   for (let attack = 0; attack < 28 && !await result.isVisible(); attack++) {
-    await page.mouse.move(1050, 360);
-    await page.mouse.down({ button: 'right' });
-    await page.waitForTimeout(80);
-    await page.mouse.up({ button: 'right' });
+    await hold(page, 'ArrowRight', 60);
+    await hold(page, 'x', 80);
     await page.waitForTimeout(350);
   }
   await result.getByRole('heading', { name: '승리' }).waitFor({ timeout: 5000 });
@@ -85,10 +83,11 @@ try {
   await page.getByText('진화검수 · 숲').waitFor();
   await hold(page, 'ArrowRight', 4000);
   await seekEncounter(page);
+  await hold(page, 'ArrowUp', 90);
   await hold(page, 'f', 60);
   await page.getByText('진화 중 · 그레이몬').waitFor({ timeout: 3000 });
   await page.screenshot({ path: resolve(evidence, 'day-12-evolution-start.png') });
-  await page.waitForTimeout(330);
+  await page.waitForTimeout(540);
   await page.screenshot({ path: resolve(evidence, 'day-12-evolution-transform.png') });
   await page.getByText('진화 중 · 그레이몬').waitFor({ state: 'detached', timeout: 4000 });
   await hud.getByText(/그레이몬 · Lv/).waitFor();

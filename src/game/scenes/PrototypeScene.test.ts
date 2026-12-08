@@ -919,7 +919,8 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
     } });
   scene.preload();
   scene.create();
-  const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void };
+  const view = scene as unknown as TestSceneView & { applyEnemyDamage: (attack: number) => void;
+    playerWalk: { direction: 'up' | 'down' | 'left' | 'right' } };
   expect(view.load.image).toHaveBeenCalledWith('forest-battle-arena',
     'assets/backgrounds/forest-battle-arena-v2.png');
   expect(view.load.image).toHaveBeenCalledWith('forest-battle-foreground',
@@ -941,6 +942,7 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   bridge.sendCommand({ type: 'set-battle-level', sceneId: BATTLE_SCENE_ID, level: 2 });
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
     view: expect.objectContaining({ player: { current: 108, max: 108, level: 2, formId: 'agumon' } }) }));
+  view.playerWalk.direction = 'up';
   bridge.sendCommand({ type: 'set-battle-form', sceneId: BATTLE_SCENE_ID, formId: 'greymon', mode: 'transition' });
   const evolutionFx = view.actors.at(-1) as typeof view.actors[number] & { key: string; destroy: ReturnType<typeof vi.fn> };
   expect(evolutionFx.key).toBe('fx-evolution-courage');
@@ -950,12 +952,15 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   view.addedKeys.find((key) => key.code === 68)!.isDown = true;
   scene.update(0, 50);
   expect(view.rectangles[0].x).toBe(playerX);
-  expect(view.actors.find((actor) => (actor as { key?: string }).key === 'field-walk-agumon'))
+  const evolutionActor = view.actors.find((actor) => (actor as { key?: string }).key === 'field-walk-agumon')!;
+  expect(evolutionActor)
     .toMatchObject({ key: 'field-walk-agumon' });
-  for (let i = 0; i < 22; i++) scene.update(0, 50);
+  for (let i = 0; i < 9; i++) scene.update(0, 50);
+  expect(evolutionActor).toMatchObject({ key: 'partner-greymon-adventure', frame: 1 });
+  for (let i = 0; i < 12; i++) scene.update(0, 50);
   expect(view.rectangles[0].setFillStyle).toHaveBeenCalledWith(0xe36e46);
   expect(view.actors.find((actor) => (actor as { key?: string }).key === 'field-walk-greymon'))
-    .toMatchObject({ key: 'field-walk-greymon', originY: 91 / 96 });
+    .toMatchObject({ key: 'field-walk-greymon', frame: 4, originY: 91 / 96 });
   expect(evolutionFx.destroy).toHaveBeenCalledOnce();
   expect(onEvent).toHaveBeenCalledWith({ type: 'form-transition', sceneId: BATTLE_SCENE_ID,
     formId: 'greymon', phase: 'completed' });

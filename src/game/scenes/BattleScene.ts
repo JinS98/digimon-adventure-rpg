@@ -305,7 +305,7 @@ export class BattleScene extends Phaser.Scene {
         this.fx = new BattleFx(this);
         this.skillTiming.casting = null;
         this.evolutionSequence = new EvolutionSequence(this, this.playerVisual,
-          command.formId, this.player.x, this.player.y);
+          command.formId, this.player.x, this.player.y, this.playerWalk.direction);
         this.evolutionSound = this.sound.add('evolution-courage',
           { volume: Math.min(1, Math.max(0, command.volume ?? 0.5)) });
         this.evolutionSound.play();
