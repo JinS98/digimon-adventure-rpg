@@ -1,6 +1,12 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 05 추가 검수 — 동쪽 통로·순찰·카메라 / 부분 완료 (2026-12-08)
+
+- 숲 순찰 적의 이동, 동쪽 폐쇄 통로의 실제 안내 UI, 네 카메라 월드 경계를 Chrome 검수 스크립트에 추가했다. 통로 UI 확인 캡처는 `docs/refinement/evidence/day-05-east-pass-inspected.png`다.
+- `npm run test:screen`, `node scripts/refinement-day05-depth-screen.mjs`, `npm run test` 105파일 224/224, `npm run build` 통과(1,870.23 kB JS 청크 경고), Chrome 예외 0건. 카메라 제한은 (0,0)~(640,472) 범위로 확인했다.
+- 통로 안내 검사는 테스트 캐릭터 위치를 코드로 지정했으므로 사용자가 입구부터 걸어간 검수는 아니다. 사용자 직접 숲 플레이, 전체 NPC·전경·순찰 경로는 남아 Day 05는 부분 완료다. 남서 디버그 위치에서 보인 Day 04 수면 타일 네모 오버레이 문제도 따로 남는다.
+
 ## Refinement Day 04 추가 보완 — 숲 지형 질감·다중 배율 화면 / 부분 완료 (2026-12-08)
 
 - 숲 맵에서 Tiled 바닥 타일을 충돌 차단 셀에만 얹고 통행 셀은 비웠다. 3종 숲 변형 타일이 넓은 패치로 반복되며 0.28 불투명도를 쓴다. 실제 게임 경로를 1280×720·1920×1080에서 캡처했다. 증거: `docs/refinement/evidence/opening-grove-v2.png`, `opening-grove-1920-v2.png`, `opening-field-1920-v2.png`.

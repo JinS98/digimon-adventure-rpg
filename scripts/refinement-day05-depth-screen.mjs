@@ -43,6 +43,12 @@ try {
   await page.waitForFunction(() => window.day05DepthScene?.mapId === 'sample-grove'
     && window.day05DepthScene.forestForeground.length === 3);
   await page.screenshot({ path: resolve(evidence, 'day-05-depth-forest-entry.png') });
+  const patrolStart = await page.evaluate(() => window.day05DepthScene.monsters
+    .find((monster) => monster.id === 'roamer-001').patrol.x);
+  await page.waitForTimeout(650);
+  const patrolEnd = await page.evaluate(() => window.day05DepthScene.monsters
+    .find((monster) => monster.id === 'roamer-001').patrol.x);
+  assert.notEqual(patrolEnd, patrolStart, 'forest roamer patrol did not move');
   const softenedEdge = await page.evaluate(() => {
     const scene = window.day05DepthScene;
     const legacyCanOccupy = (x, y) => {
@@ -83,9 +89,42 @@ try {
   if (await page.getByRole('button', { name: '도주' }).isVisible())
     await page.getByRole('button', { name: '도주' }).click();
   await page.screenshot({ path: resolve(evidence, 'day-05-depth-canopy.png') });
+  const eastPass = await page.evaluate(() => {
+    const scene = window.day05DepthScene;
+    const position = scene.findWalkableSpawn({ x: 1184, y: 624 });
+    scene.actor.setPosition(position.x, position.y);
+    return { ...position, walkable: scene.canOccupy(position.x, position.y) };
+  });
+  assert(eastPass.walkable && Math.hypot(eastPass.x - 1184, eastPass.y - 624) <= 8,
+    `east sealed passage approach is not walkable: ${JSON.stringify(eastPass)}`);
+  await holdWorldKey(page, 't', 120);
+  await page.getByText('울창한 덩굴이 안쪽 숲길을 막고 있습니다.').waitFor({ timeout: 3000 });
+  await page.screenshot({ path: resolve(evidence, 'day-05-east-pass-inspected.png') });
+
+  const cameraCorners = [
+    ['north-west', 12, 14], ['north-east', 1268, 14],
+    ['south-west', 12, 818], ['south-east', 1268, 818],
+  ];
+  const cameraRanges = [];
+  for (const [name, x, y] of cameraCorners) {
+    await page.evaluate(([targetX, targetY]) => window.day05DepthScene.actor.setPosition(targetX, targetY), [x, y]);
+    await page.waitForTimeout(180);
+    const range = await page.evaluate(() => {
+      const scene = window.day05DepthScene;
+      const camera = scene.cameras.main;
+      return { scrollX: camera.scrollX, scrollY: camera.scrollY,
+        maxX: scene.worldSize.width - camera.width, maxY: scene.worldSize.height - camera.height };
+    });
+    assert(range.scrollX >= -1 && range.scrollY >= -1
+      && range.scrollX <= range.maxX + 1 && range.scrollY <= range.maxY + 1,
+    `camera escaped forest bounds at ${name}: ${JSON.stringify(range)}`);
+    cameraRanges.push({ name, ...range });
+  }
   assert.deepEqual(errors, []);
   console.log('Day 05 forest Chrome: camp→field→forest; three foreground masks; softened edge',
-    softenedEdge, '; pond frame', start, later, { changedWaterPixels }, '; no page errors');
+    softenedEdge, '; pond frame', start, later, { changedWaterPixels },
+    '; patrol', patrolStart, patrolEnd, '; east pass', eastPass, '; camera', cameraRanges,
+    '; no page errors');
 } finally {
   await browser?.close();
   await server.close();
