@@ -50,6 +50,12 @@
 - 검증: `npm run art:generate`, `npm run art:maps-align`, `npm run art:environment-check` 통과. 단일·혼합 타일 반복 경계를 검사했고 기본 타일의 색 경계 차이는 최대 2.1. `npm run test` 105파일 222/222, `npm run build` 통과(1,869.97 kB JS 청크 경고), Chrome `node scripts/opening-background-screen.mjs`에서 캠프·첫 필드·숲 진입 통과, 페이지 예외 0건.
 - 남은 문제: 실제 게임은 Tiled 지형/물 레이어를 숨기고 지역 페인팅을 표시해 새 타일 픽셀을 화면에서 확인할 수 없다. 32px 오브젝트 크기와 초원·해변 전이 화면도 남아 **Day 04는 부분 완료**다. 타일을 기본 화면에 적용하기 전에 실화면 조정이 필요하다.
 
+## Refinement Day 04 추가 보완 — 필드 타일 실제 렌더 / 부분 완료 (2026-12-08)
+
+- 변경: 기본 필드에 Tiled 초원 타일 변형 3종을 넓은 패치로 섞어 낮은 불투명도로 페인팅 위에 합성하고 물 레이어를 표시했다. 페인팅의 숲·바위·초목과 캠프·숲 장면은 보존했다. 물 애니메이션 교체 GID를 메도우 영역 51~54에 맞췄다.
+- 검증: `npm run art:environment-check`, `npm run test` 105파일 223/223, `npm run build` 통과(1,870.17 kB JS 청크 경고), Chrome `node scripts/opening-background-screen.mjs` 통과·페이지 오류 0건. 실제 맵 진입 캡처는 `docs/refinement/evidence/opening-field-v2.png`.
+- 남은 문제: 타일은 그림 위 보조 질감 수준이고 사용자 직접 플레이·배율별 시각 검수가 남아 Day 04는 부분 완료다.
+
 ## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
 
 - 변경 파일: `src/components/GrowthHud.tsx`와 테스트, `src/data/items.ts`, `src/game/scenes/PrototypeScene.ts`와 테스트, 자체 제작 수집물 SVG 2개·`public/assets/licenses.csv`, `scripts/refinement-day17-screen.mjs`, `docs/MANUAL-TEST-CHECKLIST.md`·`docs/refinement/day-17.md`와 캡처 12장·세션 JSON.

@@ -10,12 +10,21 @@ async function updateMap(name, mapRegion) {
   assert(ground, `${name} ground layer exists`);
   if (mapRegion === 'meadow') {
     const offset = 48;
+    const variantOffsets = name === 'sample-field'
+      ? JSON.parse(await readFile('public/assets/tiles/environment-atlas.json', 'utf8'))
+        .ground.regionLayout.baseGroundVariants
+      : [];
     for (let index = 0; index < ground.data.length; index++) {
       const gid = ground.data[index];
       if (!gid) continue;
-      const allowed = name === 'summer-camp' ? [1, 2, 49, 50] : [1, 49];
+      const allowed = name === 'summer-camp' ? [1, 2, 49, 50] : [1, 49, ...variantOffsets.map((variant) => 49 + variant)];
       assert(allowed.includes(gid), `${name} has expected meadow ground GID`);
-      if (gid === 1 || gid === 2) ground.data[index] = gid + offset;
+      if (name === 'sample-field') {
+        const x = index % map.width;
+        const y = Math.floor(index / map.width);
+        const patch = (Math.floor(x / 5) + 2 * Math.floor(y / 4)) % variantOffsets.length;
+        ground.data[index] = 49 + variantOffsets[patch];
+      } else if (gid === 1 || gid === 2) ground.data[index] = gid + offset;
     }
     if (name === 'sample-field') {
       const water = map.layers.find((layer) => layer.type === 'tilelayer' && layer.name === 'water');

@@ -152,7 +152,8 @@ export class PrototypeScene extends Phaser.Scene {
     if (!groundLayer) {
       throw new Error('Sample field map is missing the ground layer or tileset');
     }
-    groundLayer.visible = false;
+    groundLayer.visible = this.mapId === 'sample-field';
+    if (groundLayer.visible) groundLayer.setAlpha?.(0.28);
     const background = fieldBackgrounds[this.mapId];
     this.campBackground = this.add.image(background.x, background.y, background.key).setDepth(-1);
     this.forestForeground = [];
@@ -173,9 +174,9 @@ export class PrototypeScene extends Phaser.Scene {
     this.syncPrologueVisuals();
     this.waterLayer = map.createLayer('water', tiles);
     if (!this.waterLayer) throw new Error('Sample field map is missing the water layer');
-    this.waterLayer.visible = false;
+    this.waterLayer.visible = this.mapId === 'sample-field';
+    if (this.waterLayer.visible) this.waterLayer.setAlpha?.(0.56);
     this.waterState = { elapsed: 0, frame: 2 };
-    this.waterLayer.replaceByIndex(3, 2);
     this.ambientParticles = this.mapId === 'sample-field' ? Array.from({ length: 6 }, (_, index) => {
       const x = 82 + (index % 3) * 35;
       const y = 92 + Math.floor(index / 3) * 38;
@@ -280,7 +281,7 @@ export class PrototypeScene extends Phaser.Scene {
     });
     for (const object of foreground.objects) {
       if (object.type === 'canopy') continue;
-      // These prototype props are already painted into the new camp and meadow backgrounds.
+      // Camp and meadow props are baked into their painted backgrounds.
       if (this.mapId === 'summer-camp' || this.mapId === 'sample-field') continue;
       const width = object.width ?? 0;
       const height = object.height ?? 0;
@@ -387,8 +388,10 @@ export class PrototypeScene extends Phaser.Scene {
       if (result !== 'moving') this.playerEventTarget = null;
     } else movement = movePlayer(actor, input, delta, (x, y) => this.canOccupy(x, y), this.worldSize);
     const previousWaterFrame = this.waterState.frame;
-    if (advanceWaterAnimation(this.waterState, delta))
-      this.waterLayer?.replaceByIndex(previousWaterFrame, this.waterState.frame);
+    if (advanceWaterAnimation(this.waterState, delta)) {
+      const regionFirstGid = this.mapId === 'sample-field' ? 49 : 1;
+      this.waterLayer?.replaceByIndex(regionFirstGid + previousWaterFrame, regionFirstGid + this.waterState.frame);
+    }
     actor.setDepth(actor.y + 14);
     if (this.actorShadow) {
       this.actorShadow.x = actor.x;

@@ -17,7 +17,7 @@ assert.equal(Object.values(meta.ground.regions).reduce((sum, region) => sum + re
 assert.deepEqual(meta.ground.regionLayout.waterFrames, [2, 3, 4, 5]);
 
 for (const [mapName, layerName, expected] of [
-  ['sample-field', 'ground', [49]], ['sample-field', 'water', [51]],
+  ['sample-field', 'ground', [49, 55, 56]], ['sample-field', 'water', [51]],
   ['summer-camp', 'ground', [49, 50]], ['sample-grove', 'ground', [1]],
 ]) {
   const map = JSON.parse(await readFile(resolve(`public/assets/maps/${mapName}.json`), 'utf8'));
