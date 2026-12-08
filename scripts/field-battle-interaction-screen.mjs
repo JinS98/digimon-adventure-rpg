@@ -49,7 +49,7 @@ try {
   await page.waitForTimeout(550);
   await page.keyboard.up('ArrowLeft');
   const stoppedX = await page.evaluate(() => window.interactionReview.game.scene.getScene('Prototype').actor.x);
-  assert(stoppedX >= 329 && stoppedX < 336, `tree edge should stop movement: ${stoppedX}`);
+  assert(stoppedX >= 329 && stoppedX < 336, `first-field tree collision should stop at the painted edge: ${stoppedX}`);
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(180);
   const firstWalkFrame = await page.evaluate(() => {
@@ -114,14 +114,25 @@ try {
     scene.enemySpeed = 0;
     scene.enemyAttack = 0;
   });
-  await page.mouse.move(200, 360);
+  for (const [key, direction] of [['ArrowLeft', 2], ['ArrowRight', 3],
+    ['ArrowUp', 1], ['ArrowDown', 0]]) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name),
+      direction, `keyboard ${key} should set the facing direction`);
+    await page.keyboard.up(key);
+    await page.waitForTimeout(50);
+    const file = `interaction-battle-facing-${key.replace('Arrow', '').toLowerCase()}.png`;
+    await page.screenshot({ path: resolve(evidence, file) });
+  }
+  await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name), 2);
   await page.screenshot({ path: resolve(evidence, 'interaction-battle-facing-left.png') });
-  await page.mouse.move(1000, 360);
+  await page.keyboard.up('ArrowLeft');
+  await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(100);
-  assert.equal(await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').playerVisual.frame.name), 3);
   await page.screenshot({ path: resolve(evidence, 'interaction-battle-facing-right.png') });
+  await page.keyboard.up('ArrowRight');
   await page.evaluate(() => { window.interactionReview.game.scene.getScene('Battle').player.x = 520; });
   await page.waitForTimeout(100);
   assert.equal(await page.evaluate(() => window.interactionReview.game.scene.getScene('Battle').enemyVisual.frame.name), 3);
@@ -169,7 +180,7 @@ try {
   }));
   await page.waitForFunction(() => window.interactionReview.game.scene.getScene('Battle').rangeIndicator === null);
   assert.deepEqual(errors, []);
-  console.log('Interaction Chrome: pond/tree/tent collision and tree detour, field stride, battle facing and 4 skill ranges/casts; 0 page errors');
+  console.log('Interaction Chrome: field/forest collision and walk, four keyboard facing directions, battle skills; 0 page errors');
 } finally {
   await browser?.close();
   await server.close();

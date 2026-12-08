@@ -26,6 +26,12 @@
 - 검증: `npm run test` 105파일 222/222, `npm run build`, `node scripts/refinement-day05-depth-screen.mjs` 통과. Chrome에서 새 게임→캠프→첫 필드→숲→연못 경로, 막힌 연못·수관, 걷기, 전경 마스크 3곳과 720ms 수면 전후 316픽셀 변화를 확인했고 페이지 오류 0건. 캡처 `docs/refinement/evidence/day-05-depth-*.png`.
 - 남은 문제: Day 04 선행 그래픽, 32px 전경 마스크의 잎 윤곽 품질, 동쪽 잠긴 통로 현장 조사, 순찰 적과 카메라 네 귀퉁이는 남았다. 따라서 Day 05 전체 상태는 부분 완료다. Day 07의 종별 걷기 애니메이션은 별도 미완료 범위다.
 
+## Refinement Day 07 추가 검수 — 필드 보폭·전투 방향키 / 부분 완료 (2026-12-08)
+
+- 변경: 전투 화면 검수 스크립트의 마우스 방향 입력을 네 방향키 확인으로 교체하고, 사용자 검수 문서의 조작 설명을 키보드 방향키 기준으로 맞췄다. 게임 전투 방향·스킬 로직은 이전 커밋에 반영되어 있다.
+- 검증: `node scripts/field-battle-interaction-screen.mjs` Chrome 1280×720 통과. 인간 걷기 재생, 파트너 보폭 프레임 변동, 방향키 네 방향의 바라보기, Q/E/R·메가 플레임 사거리/시전 자세를 확인했고 페이지 예외 0건. `npm run test` 105파일 222/222 통과, `npm run build` 통과(1.87MB JS 청크 경고).
+- 남은 문제: 정식 대기·이동 프레임 수, 파트너 종별 동작, 전용 공격·피격·회피 애니메이션과 장시간 실플레이는 남아 **Day 07은 부분 완료**다. 방향별 화면은 `docs/refinement/evidence/interaction-battle-facing-*.png`에 저장했다.
+
 ## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
 
 - 변경 파일: `src/components/GrowthHud.tsx`와 테스트, `src/data/items.ts`, `src/game/scenes/PrototypeScene.ts`와 테스트, 자체 제작 수집물 SVG 2개·`public/assets/licenses.csv`, `scripts/refinement-day17-screen.mjs`, `docs/MANUAL-TEST-CHECKLIST.md`·`docs/refinement/day-17.md`와 캡처 12장·세션 JSON.
