@@ -63,11 +63,12 @@ try {
   await sandbox.waitForFunction(() => window.day13Review?.game.scene.getScene('Prototype').npcs?.length > 0);
   const initial = await sandbox.evaluate(() => {
     const scene = window.day13Review.game.scene.getScene('Prototype');
-    return scene.npcs.map((npc) => ({ role: npc.roleId, key: npc.sprite.texture.key }));
+    return scene.npcs.map((npc) => ({ role: npc.roleId, key: npc.sprite.texture.key, scale: npc.sprite.scaleX }));
   });
   assert.equal(initial.length, 6);
   assert(!initial.some((npc) => npc.role === 'courage'));
   assert(initial.every((npc) => npc.key === `adventure-npc-${npc.role}`));
+  assert(initial.every((npc) => npc.scale === 0.94));
   const move = await sandbox.evaluate(() => {
     const { game, bridge } = window.day13Review;
     const scene = game.scene.getScene('Prototype');
@@ -164,8 +165,56 @@ try {
     }));
   });
   assert(loaded.every(([width, height]) => width === 48 && height === 48));
+
+  const battlePreview = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  battlePreview.on('pageerror', (error) => errors.push(error.message));
+  await battlePreview.goto(url);
+  await battlePreview.evaluate(async () => {
+    const [{ createGame }, { GameBridge }, { createDefaultBindings },
+      { createBattleContext }, { createFieldSnapshot }] = await Promise.all([
+      import('/src/game/createGame.ts'), import('/src/game/gameBridge.ts'),
+      import('/src/domain/keyBindings.ts'), import('/src/domain/battleContext.ts'),
+      import('/src/domain/fieldSnapshot.ts'),
+    ]);
+    document.getElementById('root').style.display = 'none';
+    const parent = document.createElement('div');
+    parent.style.cssText = 'position:absolute;inset:0;background:#172b29';
+    document.body.append(parent);
+    const game = createGame(parent, new GameBridge(), createDefaultBindings(), () => 'normal');
+    const field = createFieldSnapshot('sample-grove', { x: 700, y: 430 }, 'right', new Map(), new Map());
+    const context = createBattleContext('roamer-001', 'normal', field);
+    window.day13BattleGame = game;
+    game.events.once('ready', () => game.scene.start('Battle', context));
+  });
+  await battlePreview.waitForFunction(() => window.day13BattleGame?.scene.getScene('Battle')?.enemyVisual
+    ?.texture?.key === 'digimon-gazimon-project');
+  const scale = await battlePreview.evaluate(() => {
+    const scene = window.day13BattleGame.scene.getScene('Battle');
+    return { player: scene.playerVisual.scaleX, enemy: scene.enemyVisual.scaleX,
+      companions: scene.companions.map((companion) => companion.visual.scaleX) };
+  });
+  assert.equal(scale.player, 0.82);
+  assert.equal(scale.enemy, 0.82);
+  assert(scale.companions.every((value) => value < 0.82));
+  await battlePreview.screenshot({ path: resolve(evidence, 'day-13-battle-scale.png') });
+  const initialBattlePosition = await battlePreview.evaluate(() => {
+    const player = window.day13BattleGame.scene.getScene('Battle').player;
+    return { x: player.x, y: player.y };
+  });
+  await battlePreview.keyboard.down('ArrowUp');
+  await battlePreview.waitForTimeout(1000);
+  await battlePreview.keyboard.up('ArrowUp');
+  const edgePosition = await battlePreview.evaluate(async () => {
+    const scene = window.day13BattleGame.scene.getScene('Battle');
+    const { isArenaPositionWalkable } = await import('/src/domain/arena.ts');
+    return { x: scene.player.x, y: scene.player.y,
+      walkable: isArenaPositionWalkable(scene.player.x, scene.player.y) };
+  });
+  assert(edgePosition.y < initialBattlePosition.y - 80, 'keyboard movement reaches the upper clearing edge');
+  assert(edgePosition.y >= 90 && edgePosition.walkable, 'scaled player can approach the arena edge safely');
+  await battlePreview.screenshot({ path: resolve(evidence, 'day-13-battle-upper-edge.png') });
   assert.deepEqual(errors, []);
-  console.log('Day 13 Chrome: Agumon dialogue and role NPCs; curious image; four-way NPC walking and idle; scene reentry; Gabumon replacement; 24 portraits loaded; no page errors');
+  console.log('Day 13 Chrome: role NPCs, camp dialogue, four-way NPC walking, scene reentry, partner replacement, 24 portraits, smaller battle Digimon; no page errors');
 } finally {
   await browser?.close();
   await server.close();

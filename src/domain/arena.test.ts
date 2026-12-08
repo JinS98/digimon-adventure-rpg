@@ -24,4 +24,8 @@ it('accepts open arena positions and rejects walls and obstacles', () => {
   expect(isArenaPositionWalkable(180, 70)).toBe(false);
   expect(isArenaPositionWalkable(180, 320)).toBe(false);
   expect(isArenaPositionWalkable(180, 180, Number.NaN)).toBe(false);
+  expect(isArenaPositionWalkable(56, 180)).toBe(true);
+  expect(isArenaPositionWalkable(55, 180)).toBe(false);
+  expect(isArenaPositionWalkable(180, 90)).toBe(true);
+  expect(isArenaPositionWalkable(180, 89)).toBe(false);
 });

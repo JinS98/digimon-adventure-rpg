@@ -18,7 +18,7 @@ export const bossArena = {
   background: { key: 'forest-boss-clearing', path: 'assets/backgrounds/forest-boss-clearing-v1.png' },
 } as const;
 
-export function isArenaPositionWalkable(x: number, y: number, radius = 10): boolean {
+export function isArenaPositionWalkable(x: number, y: number, radius = 8): boolean {
   const bounds = sampleArena.walkableBounds;
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius < 0
     || x - radius < bounds.x || y - radius < bounds.y

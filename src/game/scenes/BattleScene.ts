@@ -39,7 +39,8 @@ import { companionStatsForStory } from '../../domain/companionGrowth';
 import { companionFormId } from '../../domain/companionEvolution';
 import { companionAffinityBonus } from '../../domain/companionAffinity';
 import { partnerSpriteFrame, partnerSpriteSheets } from '../../data/partnerSprites';
-import { digimonSpriteFrame, digimonSpriteSheets, fieldWalkSpriteSheets, type DigimonSpriteId } from '../../data/digimonSprites';
+import { battleDigimonScale, digimonSpriteFrame, digimonSpriteSheets, fieldWalkSpriteSheets,
+  type DigimonSpriteId } from '../../data/digimonSprites';
 import { battleEffects, battleEffectIds, isBattleEffectId, type BattleEffectId } from '../../data/battleEffects';
 import { BattleFx } from '../systems/battleFx';
 import { BattleRangeIndicator } from '../systems/battleRangeIndicator';
@@ -175,11 +176,13 @@ export class BattleScene extends Phaser.Scene {
     this.player.setVisible(false);
     const playerSheet = digimonSpriteSheets[this.context.playerPartnerId];
     const playerWalkSheet = fieldWalkSpriteSheets[this.context.playerPartnerId];
-    this.playerShadow = this.add.ellipse(playerSpawn.x, playerSpawn.y + 14, 30, 7, 0x101d1c, 0.5).setDepth(1);
+    this.playerShadow = this.add.ellipse(playerSpawn.x, playerSpawn.y + 14, 30, 7, 0x101d1c, 0.5)
+      .setScale(battleDigimonScale[this.context.playerPartnerId]).setDepth(1);
     this.playerVisual = this.add.sprite(playerSpawn.x, playerSpawn.y + 14, playerWalkSheet.key,
       fieldWalkFrame('right', 0))
       .setOrigin(playerSheet.footPivot.x / playerSheet.frameWidth,
-        playerSheet.footPivot.y / playerSheet.frameHeight).setDepth(2);
+        playerSheet.footPivot.y / playerSheet.frameHeight)
+      .setScale(battleDigimonScale[this.context.playerPartnerId]).setDepth(2);
     this.enemy = this.add.rectangle(enemySpawn.x, enemySpawn.y, 24, 28, 0xc17864);
     this.enemy.setVisible(false);
     this.warningVisual = this.add.ellipse(enemySpawn.x, enemySpawn.y, 100, 100, 0xf06c53, 0.2).setVisible(false);
@@ -190,7 +193,8 @@ export class BattleScene extends Phaser.Scene {
     const enemySheet = digimonSpriteSheets[enemyId as 'roamer' | 'guardian'];
     this.enemyVisual = this.add.image(enemySpawn.x, enemySpawn.y + 14, enemySheet.key, digimonSpriteFrame('left'))
       .setOrigin(enemySheet.footPivot.x / enemySheet.frameWidth,
-        enemySheet.footPivot.y / enemySheet.frameHeight).setDepth(2);
+        enemySheet.footPivot.y / enemySheet.frameHeight)
+      .setScale(battleDigimonScale[enemyId as DigimonSpriteId]).setDepth(2);
     const enemyData = combatants[enemyId as 'roamer' | 'guardian'];
     const maxHp = Math.round(enemyData.baseHp * difficultyProfiles[this.context.difficulty].enemyHp);
     this.enemyHealth = { current: maxHp, max: maxHp };
@@ -222,7 +226,8 @@ export class BattleScene extends Phaser.Scene {
       const sprite = this.add.rectangle(spawn.x, spawn.y, 14, 14, 0x8bd5e1).setVisible(false);
       const visual = this.add.image(sprite.x, sprite.y + 7, sheet.key, digimonSpriteFrame('right'))
         .setOrigin(sheet.footPivot.x / sheet.frameWidth,
-          sheet.footPivot.y / sheet.frameHeight).setDepth(2);
+          sheet.footPivot.y / sheet.frameHeight)
+        .setScale(battleDigimonScale[team.partnerId] * 0.9).setDepth(2);
       return { roleId, style: team.style, targetId: null, cooldownMs: 0, dodgeCooldownMs: 0,
         health: { current: team.maxHp, max: team.maxHp }, hitWindow: { invulnerableMs: 0 },
         level: 1, attackBonus: 0,
@@ -257,7 +262,8 @@ export class BattleScene extends Phaser.Scene {
           const sheet = digimonSpriteSheets[companion.formId as DigimonSpriteId];
           companion.visual.setTexture(sheet.key, digimonSpriteFrame('right'))
             .setOrigin(sheet.footPivot.x / sheet.frameWidth,
-              sheet.footPivot.y / sheet.frameHeight);
+              sheet.footPivot.y / sheet.frameHeight)
+            .setScale(battleDigimonScale[companion.formId as DigimonSpriteId] * 0.9);
         }
         this.emitCompanionHealth();
         return;
@@ -305,7 +311,8 @@ export class BattleScene extends Phaser.Scene {
         this.fx = new BattleFx(this);
         this.skillTiming.casting = null;
         this.evolutionSequence = new EvolutionSequence(this, this.playerVisual,
-          command.formId, this.player.x, this.player.y, this.playerWalk.direction);
+          command.formId, this.player.x, this.player.y, this.playerWalk.direction,
+          battleDigimonScale[this.visibleForm as DigimonSpriteId], battleDigimonScale[command.formId]);
         this.evolutionSound = this.sound.add('evolution-courage',
           { volume: Math.min(1, Math.max(0, command.volume ?? 0.5)) });
         this.evolutionSound.play();
@@ -468,8 +475,9 @@ export class BattleScene extends Phaser.Scene {
         ? dx >= 0 ? 'right' : 'left' : dy >= 0 ? 'down' : 'up';
       this.enemyVisual.setPosition(this.enemy.x, this.enemy.y + 14)
         .setFrame(digimonSpriteFrame(facing))
-        .setScale(this.bossPhase ? this.bossMotionMs > 0 ? 1.16
-          : this.enemyTelegraph.warningMs > 0 ? 1.04 + 0.03 * Math.sin(_time / 65) : 1 : 1);
+        .setScale(battleDigimonScale[this.context!.enemyIds[0] as DigimonSpriteId]
+          * (this.bossPhase ? this.bossMotionMs > 0 ? 1.16
+            : this.enemyTelegraph.warningMs > 0 ? 1.04 + 0.03 * Math.sin(_time / 65) : 1 : 1));
       this.enemyVisual.setTint(this.enemyHitWindow.invulnerableMs > 0 ? 0xffcf74
         : this.enemyTelegraph.warningMs > 0 ? 0xff7373 : 0xffffff);
     }
@@ -607,7 +615,8 @@ export class BattleScene extends Phaser.Scene {
     if (this.playerVisual) {
       const pose = this.castMotion.update(delta, this.aimDirection, playerMoved);
       this.playerVisual.setPosition(this.player.x + pose.x, this.player.y + 14 + pose.y)
-        .setScale(pose.scaleX, pose.scaleY).setRotation(pose.rotation);
+        .setScale(battleDigimonScale[this.visibleForm as DigimonSpriteId] * pose.scaleX,
+          battleDigimonScale[this.visibleForm as DigimonSpriteId] * pose.scaleY).setRotation(pose.rotation);
     }
     for (const action of ['evolve', 'devolve'] as const) {
       const down = this.formKeys[action]?.isDown ?? false;
@@ -706,7 +715,7 @@ export class BattleScene extends Phaser.Scene {
       this.playerVisual.setTexture(walkSheet.key,
         fieldWalkFrame(this.playerWalk.direction, 0))
         .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
-        .setScale(1).setAlpha(1);
+        .setScale(battleDigimonScale[formId]).setAlpha(1);
     }
     if (formId !== this.visibleForm) this.playerHealth = rescaleHealthForForm(this.playerHealth, this.playerLevel, formId);
     this.visibleForm = formId;

@@ -12,7 +12,8 @@ export class EvolutionSequence {
   private readonly effect: Phaser.GameObjects.Sprite;
 
   constructor(scene: Phaser.Scene, private readonly actor: Phaser.GameObjects.Sprite,
-    targetForm: FormId, x: number, y: number, private readonly direction: PartnerSpriteDirection) {
+    targetForm: FormId, x: number, y: number, private readonly direction: PartnerSpriteDirection,
+    private readonly sourceScale = 1, private readonly targetScale = 1) {
     this.targetForm = targetForm;
     // The authored four-cell image has a wider transparent margin on the right.
     this.effect = scene.add.sprite(x + 24, y - 22, 'fx-evolution-courage', 0)
@@ -29,7 +30,7 @@ export class EvolutionSequence {
       .setAlpha(frame === 3 ? Math.max(0, (EVOLUTION_DURATION_MS - time) / 280) : 1);
     if (time < 500) {
       const ratio = Math.max(0, (time - 200) / 300);
-      this.actor.setScale(1 + 0.18 * ratio).setAlpha(1 - 0.78 * ratio);
+      this.actor.setScale(this.sourceScale * (1 + 0.18 * ratio)).setAlpha(1 - 0.78 * ratio);
     } else {
       if (!this.swapped) {
         const sheet = partnerSpriteSheets[this.targetForm];
@@ -39,10 +40,10 @@ export class EvolutionSequence {
         this.swapped = true;
       }
       const ratio = Math.min(1, (time - 500) / 320);
-      this.actor.setScale(0.68 + 0.32 * ratio).setAlpha(0.25 + 0.75 * ratio);
+      this.actor.setScale(this.targetScale * (0.68 + 0.32 * ratio)).setAlpha(0.25 + 0.75 * ratio);
     }
     if (time < EVOLUTION_DURATION_MS) return false;
-    this.actor.setScale(1).setAlpha(1);
+    this.actor.setScale(this.targetScale).setAlpha(1);
     this.effect.destroy();
     this.finished = true;
     return true;
@@ -50,7 +51,7 @@ export class EvolutionSequence {
 
   dispose(): void {
     if (this.finished) return;
-    this.actor.setScale(1).setAlpha(1);
+    this.actor.setScale(this.sourceScale).setAlpha(1);
     this.effect.destroy();
     this.finished = true;
   }

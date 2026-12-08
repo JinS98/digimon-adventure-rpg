@@ -133,9 +133,10 @@ vi.mock('phaser', () => {
         return image;
       },
       ellipse: (x: number, y: number) => {
-        const ellipse = { x, y, depth: 0, visible: true,
+        const ellipse = { x, y, depth: 0, visible: true, scale: 1,
           destroy: vi.fn(),
           setDepth: (depth: number) => { ellipse.depth = depth; return ellipse; },
+          setScale: (scale: number) => { ellipse.scale = scale; return ellipse; },
           setVisible: (visible: boolean) => { ellipse.visible = visible; return ellipse; },
           setPosition: (nextX: number, nextY: number) => { ellipse.x = nextX; ellipse.y = nextY; return ellipse; },
         };

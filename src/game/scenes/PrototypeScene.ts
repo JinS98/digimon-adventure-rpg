@@ -238,7 +238,7 @@ export class PrototypeScene extends Phaser.Scene {
       const y = (object.y ?? 0) + (object.height ?? 0);
       const sprite = this.add.sprite(x, y, childNpcSprite(roleId as RoleId).key, explorerIdleFrame('down'))
         .setOrigin(childNpcArt.footPivot.x / childNpcArt.frameWidth,
-          childNpcArt.footPivot.y / childNpcArt.frameHeight).setDepth(y);
+          childNpcArt.footPivot.y / childNpcArt.frameHeight).setScale(0.94).setDepth(y);
       return [{ roleId, x, y, sprite, walk: { direction: 'down' as const, elapsedMs: 0 }, target: null }];
     });
     this.fieldItems = (Object.values(items) as Array<typeof items[ItemId]>)
@@ -320,16 +320,17 @@ export class PrototypeScene extends Phaser.Scene {
     this.facing = 'down';
     this.actor = this.add.sprite(this.spawn.x, this.spawn.y, playerSprite.key, explorerIdleFrame('down'))
       .setOrigin(explorerAnimation.footPivot.x / explorerAnimation.frameWidth,
-        explorerAnimation.footPivot.y / explorerAnimation.frameHeight);
+        explorerAnimation.footPivot.y / explorerAnimation.frameHeight).setScale(0.94);
     this.actorShadow = this.add.ellipse(this.actor.x, this.actor.y + 2, 18, 5, 0x12291f, 0.55)
-      .setDepth(this.actor.y + 13);
+      .setScale(0.94).setDepth(this.actor.y + 13);
     this.actor.setDepth(this.actor.y + 14);
     if (this.mapId !== 'summer-camp') {
       const sheet = digimonSpriteSheets[this.getPartnerId()];
       const walkSheet = fieldWalkSpriteSheets[this.getPartnerId()];
       const x = this.actor.x;
       const y = this.actor.y - 56;
-      const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55).setDepth(y + 13);
+      const shadow = this.add.ellipse(x, y + 2, 26, 5, 0x12291f, 0.55)
+        .setScale(fieldDigimonScale[this.getPartnerId()]).setDepth(y + 13);
       const sprite = this.add.image(x, y, walkSheet.key, 0)
         .setOrigin(sheet.footPivot.x / sheet.frameWidth, sheet.footPivot.y / sheet.frameHeight)
         .setScale(fieldDigimonScale[this.getPartnerId()])

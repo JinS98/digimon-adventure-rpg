@@ -37,9 +37,15 @@ export const fieldWalkSpriteSheets = {
 
 // Field sprites are read next to a 48x64 human sprite; keep Rookie forms at child height.
 export const fieldDigimonScale: Record<DigimonSpriteId, number> = {
-  agumon: 0.78, gabumon: 0.78, piyomon: 0.78, tentomon: 0.78,
-  palmon: 0.78, gomamon: 0.78, patamon: 0.78, gatomon: 0.78,
-  roamer: 0.78, greymon: 1, guardian: 0.9, garurumon: 0.9,
+  agumon: 0.72, gabumon: 0.72, piyomon: 0.72, tentomon: 0.72,
+  palmon: 0.72, gomamon: 0.72, patamon: 0.72, gatomon: 0.72,
+  roamer: 0.72, greymon: 0.9, guardian: 0.84, garurumon: 0.84,
+};
+
+export const battleDigimonScale: Record<DigimonSpriteId, number> = {
+  agumon: 0.82, gabumon: 0.82, piyomon: 0.82, tentomon: 0.82,
+  palmon: 0.82, gomamon: 0.82, patamon: 0.82, gatomon: 0.82,
+  roamer: 0.82, greymon: 0.82, guardian: 0.84, garurumon: 0.84,
 };
 
 // The source GIFs provide still poses, with incomplete directional coverage.
