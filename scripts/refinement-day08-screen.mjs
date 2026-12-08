@@ -89,6 +89,9 @@ try {
     flags: JSON.parse(localStorage.getItem('digimon-adventure-progress') ?? '{}').flags,
   })));
   assert(joined.includes('friendship'), 'friendship companion must join through field interaction');
+  const fieldGabumon = await page.evaluate(() => window.day08Field.followers
+    .find((entry) => entry.roleId === 'friendship')?.sprite.texture.key);
+  assert.equal(fieldGabumon, 'field-walk-gabumon', 'field companion should use the new Gabumon sheet');
   await page.waitForTimeout(900);
   await page.screenshot({ path: resolve(evidence, 'day-08-field-companion.png') });
   await moveToPoint(page, { x: 376, y: 176 });
@@ -101,6 +104,9 @@ try {
   await page.waitForTimeout(2500);
   await page.keyboard.up('ArrowRight');
   await page.getByRole('button', { name: '도주' }).waitFor({ timeout: 8000 });
+  const battleGabumon = await page.evaluate(() => window.day08Field.scene.get('Battle').companions
+    .find((entry) => entry.roleId === 'friendship')?.visual.texture.key);
+  assert.equal(battleGabumon, 'digimon-gabumon-project', 'battle companion should use the new Gabumon sheet');
   await page.screenshot({ path: resolve(evidence, 'day-08-battle-roamer-companion.png') });
   assert.deepEqual(errors, [], 'normal play page errors');
 

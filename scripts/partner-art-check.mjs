@@ -31,7 +31,7 @@ const greymonWalk = PNG.sync.read(readFileSync('public/assets/sprites/greymon-fi
 assert.equal(greymonWalk.width, 384, 'Greymon walk atlas width');
 assert.equal(greymonWalk.height, 384, 'Greymon walk atlas height');
 const walkSheets = [
-  ['agumon-field-walk-v1.png', 64], ['gabumon-field-walk-v1.png', 64],
+  ['agumon-field-walk-v1.png', 64], ['gabumon-field-walk-v2.png', 64],
   ['piyomon-field-walk-v1.png', 64], ['tentomon-field-walk-v1.png', 64],
   ['palmon-field-walk-v1.png', 64], ['gomamon-field-walk-v1.png', 64],
   ['patamon-field-walk-v1.png', 64], ['gatomon-field-walk-v1.png', 64],

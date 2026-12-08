@@ -1087,7 +1087,7 @@ it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => 
   const view = scene as unknown as TestSceneView;
   expect(view.actors.at(-1)).toMatchObject({ key: 'field-walk-piyomon' });
   expect(view.images.some((image) => image.key === 'digimon-kuwagamon-project')).toBe(true);
-  expect(view.images.some((image) => image.key === 'digimon-gabumon-fan')).toBe(true);
+  expect(view.images.some((image) => image.key === 'digimon-gabumon-project')).toBe(true);
   expect(view.rectangles[0]).toMatchObject({ visible: false });
   expect(view.rectangles[1]).toMatchObject({ visible: false });
   expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'battle-hud',
@@ -1107,7 +1107,7 @@ it('creates battle party sprites from the validated two-companion context', () =
   const view = scene as unknown as TestSceneView;
   expect(view.rectangles.filter((sprite) => sprite.x === 150 && [230, 262].includes(sprite.y)))
     .toHaveLength(2);
-  expect(view.images.filter((sprite) => ['digimon-gabumon-fan', 'digimon-piyomon-fan']
+  expect(view.images.filter((sprite) => ['digimon-gabumon-project', 'digimon-piyomon-fan']
     .includes(sprite.key))).toHaveLength(2);
   bridge.sendCommand({ type: 'set-companion-growth', sceneId: BATTLE_SCENE_ID,
     flags: ['first-contact-complete'] });

@@ -6,7 +6,8 @@ const ids = ['agumon', 'gabumon', 'piyomon', 'tentomon', 'palmon',
 
 for (const id of ids) {
   const sourceName = id === 'agumon' ? 'agumon-adventure-views-v2.png'
-    : id === 'roamer' ? 'gazimon-views-v2.png' : `${id}-fan-views.png`;
+    : id === 'gabumon' ? 'gabumon-views-v2.png'
+      : id === 'roamer' ? 'gazimon-views-v2.png' : `${id}-fan-views.png`;
   const source = PNG.sync.read(readFileSync(`public/assets/sprites/${sourceName}`));
   if (source.width !== 256 || source.height !== 64) throw new Error(`Unexpected ${id} source size`);
   const sheet = new PNG({ width: 256, height: 256, colorType: 6 });
@@ -35,6 +36,7 @@ for (const id of ids) {
       }
     }
   }
-  const outputName = id === 'roamer' ? 'gazimon-field-walk-v2.png' : `${id}-field-walk-v1.png`;
+  const outputName = id === 'roamer' ? 'gazimon-field-walk-v2.png'
+    : id === 'gabumon' ? 'gabumon-field-walk-v2.png' : `${id}-field-walk-v1.png`;
   writeFileSync(`public/assets/sprites/${outputName}`, PNG.sync.write(sheet));
 }

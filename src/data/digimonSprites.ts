@@ -11,7 +11,7 @@ const projectLarge = (id: string) => ({ key: `digimon-${id}-project`, path: `ass
 
 export const digimonSpriteSheets = {
   ...partnerSpriteSheets,
-  gabumon: small('gabumon'), piyomon: small('piyomon'), tentomon: small('tentomon'),
+  gabumon: projectSmall('gabumon'), piyomon: small('piyomon'), tentomon: small('tentomon'),
   palmon: small('palmon'), gomamon: small('gomamon'), patamon: small('patamon'),
   gatomon: small('gatomon'), roamer: projectSmall('gazimon'), guardian: projectLarge('kuwagamon'),
   garurumon: large('garurumon'),
@@ -23,7 +23,9 @@ export const digimonSpriteFrame = partnerSpriteFrame;
 const fieldWalkSheet = (id: string) => ({ key: `field-walk-${id}`,
   path: `assets/sprites/${id}-field-walk-v1.png`, frameWidth: 64, frameHeight: 64 });
 export const fieldWalkSpriteSheets = {
-  agumon: fieldWalkSheet('agumon'), gabumon: fieldWalkSheet('gabumon'),
+  agumon: fieldWalkSheet('agumon'),
+  gabumon: { key: 'field-walk-gabumon', path: 'assets/sprites/gabumon-field-walk-v2.png',
+    frameWidth: 64, frameHeight: 64 },
   piyomon: fieldWalkSheet('piyomon'), tentomon: fieldWalkSheet('tentomon'),
   palmon: fieldWalkSheet('palmon'), gomamon: fieldWalkSheet('gomamon'),
   patamon: fieldWalkSheet('patamon'), gatomon: fieldWalkSheet('gatomon'),
@@ -42,7 +44,7 @@ export const fieldDigimonScale: Record<DigimonSpriteId, number> = {
 
 // The source GIFs provide still poses, with incomplete directional coverage.
 export const digimonSpriteCoverage = {
-  gabumon: 'front and back; side reused', piyomon: 'front and side; back side reused',
+  gabumon: 'project-authored front, back, left, and right views', piyomon: 'front and side; back side reused',
   tentomon: 'front and back; side reused', palmon: 'front and back; side reused',
   gomamon: 'front and side; back side reused', patamon: 'front, back and side',
   gatomon: 'front only', roamer: 'project-authored front, back, left, and right views',

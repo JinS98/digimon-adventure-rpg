@@ -1,6 +1,12 @@
 # 진행 기록
 현재: Day 124 이후 기존 로드맵 중단. Refinement Day 01~03과 Day 09~16의 구현 범위는 검증 완료. Day 17의 17단계·30분 플레이 경로는 통과했으나 그래픽 품질은 부분 완료다. Day 05 숲 전경·연못을 보완했으며 Day 04~08은 그래픽·동작·권리 문제로 계속 부분 완료다. 기존 Day 001~123의 `완료`는 당시 산출물 기준이다. 상세 판정은 `docs/AUDIT.md`와 `docs/refinement/PROJECT-VISION.md`.
 
+## Refinement Day 08 보완 — 가부몬 동료 그래픽 / 부분 완료 (2026-12-08)
+
+- 자체 생성한 가부몬 네 방향 시안을 필드·전투 파트너로 연결했다. 새 64×64 런타임 시트·보행 시트 생성 절차, 프레임 검증과 출처는 Day08 문서 및 `public/assets/licenses.csv`에 기록했다.
+- `npm run art:day08-gabumon-generate`, `npm run art:day08-check`, `npm run art:partner-check`, `node scripts/refinement-day08-screen.mjs` 통과. Chrome에서 우정 동료 합류→숲 가즈몬 조우→일반 전투 중 새 텍스처 적용을 확인했으며 페이지 예외 0건. 자동 브라우저 확인만 수행했다.
+- `npm run test` 105파일 224/224 통과, `npm run build` 통과(1,870.72 kB; 기존 Vite 500 kB 초과 청크 경고). 디지몬 캐릭터 IP 권리, 사용자 시각 승인, 공격·피격 전용 프레임과 다른 파트너 그래픽은 남아 Day08은 부분 완료다.
+
 ## Refinement Day 06 보완 — 그레이몬 네 방향 런타임 시트 / 부분 완료 (2026-12-08)
 
 - 프로젝트용 자체 그레이몬 시안을 96×96 정면·후면·좌측면·우측면 시트로 분리하고 전투 런타임 연결을 교체했다. 검은 매트 제거와 시트 생성은 `scripts/generate-day06-greymon.mjs`에서 재현한다. 팬 픽셀 원본은 저장소에 보존하되 런타임 미사용으로 라이선스 표기를 고쳤다.

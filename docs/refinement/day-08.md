@@ -42,3 +42,10 @@
 - `digimonSprites.ts`의 숲 순찰 적 `roamer`를 새 가즈몬 그림에, 보스 `guardian`을 쿠가몬 그림에 연결했다. 가즈몬 필드 보폭 시트도 새 원본을 기반으로 별도 버전 생성한다. 권리 기록에 생성 원본·파생 시트·스크립트 경로를 추가했으며 디지몬 캐릭터 권리가 별도임을 적었다.
 - `npm run art:day08-check`는 두 새 시트의 크기, 네 방향 셀의 비어 있지 않음과 상호 구분, 원본 출처, 가즈몬 보폭 시트 크기를 검사한다. `npm run test` 105파일 222/222, `npm run build` 통과(1,869.97 kB JS 청크 경고), `node scripts/refinement-day08-screen.mjs` 통과. Chrome 1280×720에서 필드 동료, 숲의 가즈몬, 일반 전투의 가즈몬과 동료, 쿠가몬 보스 미리보기를 확인했고 페이지 예외는 0건이다. 화면: [필드 동료](evidence/day-08-field-companion.png), [숲 순찰 가즈몬](evidence/day-08-forest-roamer.png), [일반 전투](evidence/day-08-battle-roamer-companion.png), [쿠가몬 미리보기](evidence/day-08-boss-preview.png).
 - Day 08은 **부분 완료**다. 나머지 8종 동료·적은 기존 팬 픽셀 시트이며 시점/자세가 제한적이다. 쿠가몬 화면은 스토리에서 발생한 실제 조우가 아니라 유효한 전투 Context를 사용한 미리보기다. 전용 공격·피격 자세, 다른 파트너 역할, 사용자 직접 장시간 플레이와 캐릭터 IP의 배포 권한은 남아 있다.
+
+## 2026-12-08 추가 보완 — 가부몬 동료 시트
+
+- 첫 합류 동료 가부몬의 네 방향 콘셉트 시트를 `image_gen`으로 제작했다. 기존 아구몬 프로젝트 시트는 픽셀 크기·윤곽 스타일 참고, 기존 가부몬 팬 시트는 캐릭터 식별 참고로만 사용했다. 원작 화면 프레임이나 게임 에셋은 추출·복제하지 않았다. 생성 원본은 [gabumon-adventure-ai-v1.png](../../public/assets/sprites/source/gabumon-adventure-ai-v1.png)이며 앞·뒤·좌·우가 각각 다르다.
+- `scripts/generate-gabumon-sprites.mjs`가 턴어라운드의 네 칸을 64×64 정수 픽셀 런타임 시트 `gabumon-views-v2.png`로 변환한다. `scripts/generate-field-walk-sprites.mjs`도 새 시트를 원본으로 사용해 `gabumon-field-walk-v2.png`를 만들고, 예전 팬 시트와 보행판은 보관 기록만 남겼다. `digimonSpriteSheets.gabumon`/`fieldWalkSpriteSheets.gabumon`을 새 리소스에 연결했다.
+- `npm run art:day08-gabumon-generate`, `npm run art:day08-check`, `npm run art:partner-check` 통과. 방향별 빈 셀·알파·고유 그림과 출처를 검사한다. `node scripts/refinement-day08-screen.mjs` Chrome 1280×720에서 가부몬 합류 뒤 필드 `field-walk-gabumon`, 전투 `digimon-gabumon-project` 텍스처를 확인하고 숲의 가즈몬 조우·일반 전투까지 재현했다. 페이지 예외 0건. 화면: [가부몬 합류](evidence/day-08-field-companion.png), [가부몬과 가즈몬 전투](evidence/day-08-battle-roamer-companion.png).
+- 가부몬 시안의 원작 세부 일치나 디지몬 캐릭터 IP 사용 허가는 확인되지 않았다. 정지 원본에서 만든 보폭 변형은 관절 애니메이션이 아니며, 공격·피격·회피 프레임, 다른 동료·적 시트, 다른 역할의 실제 플레이, 사용자 시각 승인은 남는다. Day08은 계속 부분 완료다.

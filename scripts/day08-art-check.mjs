@@ -57,4 +57,30 @@ for (const [id, cell] of [['gazimon', 64], ['kuwagamon', 160]]) {
 const gazimonWalk = PNG.sync.read(readFileSync('public/assets/sprites/gazimon-field-walk-v2.png'));
 assert.equal(gazimonWalk.width, 256);
 assert.equal(gazimonWalk.height, 256);
-console.log('Day 08: legacy mappings, four project-authored views per encounter Digimon, field walk sheet, and provenance passed');
+const gabumonSource = PNG.sync.read(readFileSync('public/assets/sprites/source/gabumon-adventure-ai-v1.png'));
+assert(licenses.includes('sprites/source/gabumon-adventure-ai-v1.png,'), 'Gabumon generated source provenance');
+assert(licenses.includes('sprites/gabumon-views-v2.png,'), 'Gabumon runtime view provenance');
+const gabumon = PNG.sync.read(readFileSync('public/assets/sprites/gabumon-views-v2.png'));
+assert.equal(gabumon.width, 256, 'Gabumon view sheet width');
+assert.equal(gabumon.height, 64, 'Gabumon view sheet height');
+assert(gabumonSource.width > 2000, 'Gabumon source keeps its generated turnaround resolution');
+const gabumonFrames = [];
+for (let frame = 0; frame < 4; frame += 1) {
+  let pixels = 0;
+  const bytes = Buffer.alloc(64 * 64 * 4);
+  for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) {
+    const offset = (y * gabumon.width + frame * 64 + x) * 4;
+    const alpha = gabumon.data[offset + 3];
+    assert(alpha === 0 || alpha === 255, `Gabumon frame ${frame} alpha`);
+    if (alpha === 255) pixels += 1;
+    bytes.set(gabumon.data.subarray(offset, offset + 4), (y * 64 + x) * 4);
+  }
+  assert(pixels > 200, `Gabumon view ${frame} is visible`);
+  gabumonFrames.push(createHash('sha256').update(bytes).digest('hex'));
+}
+assert.equal(new Set(gabumonFrames).size, 4, 'Gabumon has four distinct project-authored views');
+const gabumonWalk = PNG.sync.read(readFileSync('public/assets/sprites/gabumon-field-walk-v2.png'));
+assert.equal(gabumonWalk.width, 256, 'Gabumon walk sheet width');
+assert.equal(gabumonWalk.height, 256, 'Gabumon walk sheet height');
+assert(licenses.includes('sprites/gabumon-field-walk-v2.png,'), 'Gabumon walk sheet provenance');
+console.log('Day 08: legacy references, authored Gabumon views, Gazimon/Kuwagamon views, walk sheets and provenance passed');
