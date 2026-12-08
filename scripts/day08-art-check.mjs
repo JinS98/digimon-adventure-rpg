@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
 
@@ -25,4 +26,35 @@ for (const filename of ['gazimon-0', 'gabumon-0', 'gabumon-1', 'biyomon-0', 'biy
   'patamon-0', 'patamon-2', 'patamon-3', 'gatomon-0', 'kuwagamon-0', 'garurumon-0']) {
   assert(licenses.includes(`sprites/source/day08/${filename}.png`), `${filename} provenance`);
 }
-console.log('Day 08: ten sheets, forty visible frames, source provenance passed');
+
+for (const [id, cell] of [['gazimon', 64], ['kuwagamon', 160]]) {
+  const sourceName = `sprites/source/day08/${id}-ai-turnaround.png`;
+  const sheetName = `sprites/${id}-views-v2.png`;
+  assert(licenses.includes(sourceName), `${id} generated source provenance`);
+  assert(licenses.includes(sheetName), `${id} derived sheet provenance`);
+  const source = PNG.sync.read(readFileSync(`public/assets/${sourceName}`));
+  assert.equal(source.width % 4, 0, `${id} source has four equal views`);
+  const sheet = PNG.sync.read(readFileSync(`public/assets/${sheetName}`));
+  assert.equal(sheet.width, cell * 4, `${id} view sheet width`);
+  assert.equal(sheet.height, cell, `${id} view sheet height`);
+  const frames = [];
+  for (let frame = 0; frame < 4; frame++) {
+    const bytes = Buffer.alloc(cell * cell * 4);
+    let pixels = 0;
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+      const sourceOffset = (y * sheet.width + frame * cell + x) * 4;
+      const targetOffset = (y * cell + x) * 4;
+      const alpha = sheet.data[sourceOffset + 3];
+      if (alpha > 0) pixels++;
+      bytes.set(sheet.data.subarray(sourceOffset, sourceOffset + 4), targetOffset);
+    }
+    assert(pixels > (cell === 160 ? 800 : 90), `${id} view ${frame} is visible`);
+    frames.push(createHash('sha256').update(bytes).digest('hex'));
+  }
+  assert.equal(new Set(frames).size, 4, `${id} has four distinct directional views`);
+}
+
+const gazimonWalk = PNG.sync.read(readFileSync('public/assets/sprites/gazimon-field-walk-v2.png'));
+assert.equal(gazimonWalk.width, 256);
+assert.equal(gazimonWalk.height, 256);
+console.log('Day 08: legacy mappings, four project-authored views per encounter Digimon, field walk sheet, and provenance passed');

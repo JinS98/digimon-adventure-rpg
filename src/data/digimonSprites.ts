@@ -4,12 +4,16 @@ const small = (id: string) => ({ key: `digimon-${id}-fan`, path: `assets/sprites
   frameWidth: 64, frameHeight: 64, footPivot: { x: 32, y: 59 } });
 const large = (id: string) => ({ key: `digimon-${id}-fan`, path: `assets/sprites/${id}-fan-views.png`,
   frameWidth: 160, frameHeight: 160, footPivot: { x: 80, y: 155 } });
+const projectSmall = (id: string) => ({ key: `digimon-${id}-project`, path: `assets/sprites/${id}-views-v2.png`,
+  frameWidth: 64, frameHeight: 64, footPivot: { x: 32, y: 59 } });
+const projectLarge = (id: string) => ({ key: `digimon-${id}-project`, path: `assets/sprites/${id}-views-v2.png`,
+  frameWidth: 160, frameHeight: 160, footPivot: { x: 80, y: 155 } });
 
 export const digimonSpriteSheets = {
   ...partnerSpriteSheets,
   gabumon: small('gabumon'), piyomon: small('piyomon'), tentomon: small('tentomon'),
   palmon: small('palmon'), gomamon: small('gomamon'), patamon: small('patamon'),
-  gatomon: small('gatomon'), roamer: small('roamer'), guardian: large('guardian'),
+  gatomon: small('gatomon'), roamer: projectSmall('gazimon'), guardian: projectLarge('kuwagamon'),
   garurumon: large('garurumon'),
 } as const;
 
@@ -23,7 +27,8 @@ export const fieldWalkSpriteSheets = {
   piyomon: fieldWalkSheet('piyomon'), tentomon: fieldWalkSheet('tentomon'),
   palmon: fieldWalkSheet('palmon'), gomamon: fieldWalkSheet('gomamon'),
   patamon: fieldWalkSheet('patamon'), gatomon: fieldWalkSheet('gatomon'),
-  roamer: fieldWalkSheet('roamer'),
+  roamer: { key: 'field-walk-gazimon-v2', path: 'assets/sprites/gazimon-field-walk-v2.png',
+    frameWidth: 64, frameHeight: 64 },
 } as const;
 
 // Field sprites are read next to a 48x64 human sprite; keep Rookie forms at child height.
@@ -38,6 +43,7 @@ export const digimonSpriteCoverage = {
   gabumon: 'front and back; side reused', piyomon: 'front and side; back side reused',
   tentomon: 'front and back; side reused', palmon: 'front and back; side reused',
   gomamon: 'front and side; back side reused', patamon: 'front, back and side',
-  gatomon: 'front only', roamer: 'Gazimon side only', guardian: 'Kuwagamon three-quarter only',
+  gatomon: 'front only', roamer: 'project-authored front, back, left, and right views',
+  guardian: 'project-authored front, back, left, and right views',
   garurumon: 'three-quarter only',
 } as const;

@@ -3,11 +3,58 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { enterFirstField } from './prologue-screen-route.mjs';
 
 const evidence = resolve('docs/refinement/evidence');
 await mkdir(evidence, { recursive: true });
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 } });
 let browser;
+
+async function hookField(page) {
+  await page.evaluate(async () => {
+    const { PrototypeScene } = await import('/src/game/scenes/PrototypeScene.ts');
+    const create = PrototypeScene.prototype.create;
+    PrototypeScene.prototype.create = function (...args) {
+      window.day08Field = this;
+      return create.apply(this, args);
+    };
+  });
+}
+
+async function moveNearRole(page, roleId) {
+  for (let step = 0; step < 8; step++) {
+    const offset = await page.evaluate((id) => {
+      const scene = window.day08Field;
+      const npc = scene.npcs.find((entry) => entry.roleId === id);
+      return npc && { x: npc.x - scene.actor.x, y: npc.y - scene.actor.y };
+    }, roleId);
+    assert(offset, `${roleId} NPC should be present in the field`);
+    if (Math.hypot(offset.x, offset.y) <= 36) return;
+    const horizontal = Math.abs(offset.x) > Math.abs(offset.y);
+    const distance = horizontal ? offset.x : offset.y;
+    await page.keyboard.down(horizontal ? distance > 0 ? 'ArrowRight' : 'ArrowLeft'
+      : distance > 0 ? 'ArrowDown' : 'ArrowUp');
+    await page.waitForTimeout(Math.max(100, Math.min(450, Math.abs(distance) / 125 * 1000)));
+    await page.keyboard.up(horizontal ? distance > 0 ? 'ArrowRight' : 'ArrowLeft'
+      : distance > 0 ? 'ArrowDown' : 'ArrowUp');
+  }
+}
+
+async function moveToPoint(page, target) {
+  for (let step = 0; step < 10; step++) {
+    const offset = await page.evaluate((point) => ({
+      x: point.x - window.day08Field.actor.x, y: point.y - window.day08Field.actor.y,
+    }), target);
+    if (Math.hypot(offset.x, offset.y) <= 12) return;
+    const horizontal = Math.abs(offset.x) > Math.abs(offset.y);
+    const distance = horizontal ? offset.x : offset.y;
+    const key = horizontal ? distance > 0 ? 'ArrowRight' : 'ArrowLeft'
+      : distance > 0 ? 'ArrowDown' : 'ArrowUp';
+    await page.keyboard.down(key);
+    await page.waitForTimeout(Math.max(100, Math.min(450, Math.abs(distance) / 125 * 1000)));
+    await page.keyboard.up(key);
+  }
+}
 try {
   await server.listen();
   const address = server.httpServer.address();
@@ -18,6 +65,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin);
+  await hookField(page);
   await page.getByRole('button', { name: '새 게임' }).click();
   await page.getByRole('button', { name: '선택' }).first().click();
   await page.getByRole('button', { name: '다음' }).click();
@@ -26,31 +74,24 @@ try {
   await page.getByRole('radio', { name: /아구몬/ }).check();
   await page.getByRole('button', { name: '다음' }).click();
   await page.getByRole('button', { name: '확정하고 시작' }).click();
-  const dialogue = page.getByRole('region', { name: '대화' });
-  await dialogue.waitFor();
-  for (let step = 0; step < 100 && await dialogue.isVisible(); step++)
-    await dialogue.getByRole('button').first().click();
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(3800);
-  await page.keyboard.up('ArrowUp');
+  await enterFirstField(page);
   await page.getByText('디지몬검수 · 디지털 월드').waitFor({ timeout: 5000 });
-  await page.keyboard.down('ArrowDown');
-  await page.waitForTimeout(170);
-  await page.keyboard.up('ArrowDown');
+  await moveNearRole(page, 'friendship');
   await page.keyboard.down('t');
   await page.waitForTimeout(140);
   await page.keyboard.up('t');
+  const dialogue = page.getByRole('region', { name: '대화' });
   for (let step = 0; step < 30 && await dialogue.isVisible(); step++)
     await dialogue.getByRole('button').first().click();
   const joined = await page.evaluate(() => JSON.parse(localStorage.getItem('digimon-adventure-progress') ?? '{}').joinedRoleIds ?? []);
+  if (!joined.includes('friendship')) console.error('Day 08 companion route state:', await page.evaluate(() => ({
+    actor: window.day08Field?.actor, npc: window.day08Field?.npcs.find((entry) => entry.roleId === 'friendship'),
+    flags: JSON.parse(localStorage.getItem('digimon-adventure-progress') ?? '{}').flags,
+  })));
   assert(joined.includes('friendship'), 'friendship companion must join through field interaction');
+  await page.waitForTimeout(900);
   await page.screenshot({ path: resolve(evidence, 'day-08-field-companion.png') });
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(170);
-  await page.keyboard.up('ArrowUp');
-  await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(450);
-  await page.keyboard.up('ArrowRight');
+  await moveToPoint(page, { x: 376, y: 176 });
   await page.getByText('디지몬검수 · 숲').waitFor({ timeout: 5000 });
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(4050);
@@ -88,7 +129,7 @@ try {
     const context = createBattleContext('boss-001', 'normal', field, 'agumon', new Set(['friendship']));
     game.events.once('ready', () => game.scene.start('Battle', context));
   });
-  await bossPage.waitForFunction(() => window.day08BossGame?.scene.getScene('Battle')?.enemyVisual?.texture?.key === 'digimon-guardian-fan', undefined, { timeout: 5000 });
+  await bossPage.waitForFunction(() => window.day08BossGame?.scene.getScene('Battle')?.enemyVisual?.texture?.key === 'digimon-kuwagamon-project', undefined, { timeout: 5000 });
   await bossPage.screenshot({ path: resolve(evidence, 'day-08-boss-preview.png') });
   assert.deepEqual(bossErrors, [], 'boss preview page errors');
   console.log('Day 08 Chrome: field companion, forest roamer, normal battle, boss scene preview; 0 page errors');

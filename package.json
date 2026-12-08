@@ -15,6 +15,7 @@
     "art:partner-check": "node scripts/partner-art-check.mjs",
     "art:explorer-check": "node scripts/explorer-art-check.mjs",
     "art:day08-check": "node scripts/day08-art-check.mjs",
+    "art:day08-generate": "node scripts/generate-day08-ai-sprites.mjs && node scripts/generate-field-walk-sprites.mjs",
     "art:forest-battle-check": "node scripts/forest-battle-art-check.mjs",
     "art:battle-fx-check": "node scripts/battle-effects-check.mjs",
     "art:evolution-check": "node scripts/evolution-art-check.mjs",

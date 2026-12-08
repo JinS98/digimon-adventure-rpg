@@ -921,7 +921,7 @@ it('advances boss phases, resolves victory once, and returns to the field', () =
   expect(onEvent.mock.calls.filter(([event]) => event.type === 'battle-ended')).toEqual([
     [{ type: 'battle-ended', sceneId: BATTLE_SCENE_ID, encounterId: 'boss-001', outcome: 'victory' }],
   ]);
-  expect(view.images.find((image) => image.key === 'digimon-guardian-fan'))
+  expect(view.images.find((image) => image.key === 'digimon-kuwagamon-project'))
     .toMatchObject({ visible: false });
   bridge.sendCommand({ type: 'leave-battle', sceneId: BATTLE_SCENE_ID, mode: 'return' });
   expect(view.scene.stop).toHaveBeenCalledWith(BATTLE_SCENE_ID);
@@ -1008,10 +1008,10 @@ it('uses the selected partner and mapped enemy art without exposing collision re
   ] : [] }) });
   scene.preload();
   scene.create();
-  expect(view.load.spritesheet).toHaveBeenCalledWith('digimon-guardian-fan',
-    'assets/sprites/guardian-fan-views.png', { frameWidth: 160, frameHeight: 160 });
+  expect(view.load.spritesheet).toHaveBeenCalledWith('digimon-kuwagamon-project',
+    'assets/sprites/kuwagamon-views-v2.png', { frameWidth: 160, frameHeight: 160 });
   expect(view.images.some((image) => image.key === 'field-walk-piyomon')).toBe(true);
-  expect(view.images.some((image) => image.key === 'field-walk-roamer')).toBe(true);
+  expect(view.images.some((image) => image.key === 'field-walk-gazimon-v2')).toBe(true);
   expect(view.rectangles.some((rectangle) => rectangle.x === 500 && rectangle.y === 210)).toBe(false);
   view.events.emit('shutdown');
 });
@@ -1026,7 +1026,7 @@ it('renders a non-Agumon player and the mapped Kuwagamon boss in battle', () => 
   scene.create();
   const view = scene as unknown as TestSceneView;
   expect(view.actors.at(-1)).toMatchObject({ key: 'digimon-piyomon-fan' });
-  expect(view.images.some((image) => image.key === 'digimon-guardian-fan')).toBe(true);
+  expect(view.images.some((image) => image.key === 'digimon-kuwagamon-project')).toBe(true);
   expect(view.images.some((image) => image.key === 'digimon-gabumon-fan')).toBe(true);
   expect(view.rectangles[0]).toMatchObject({ visible: false });
   expect(view.rectangles[1]).toMatchObject({ visible: false });

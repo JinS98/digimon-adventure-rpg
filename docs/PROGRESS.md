@@ -32,6 +32,12 @@
 - 검증: `node scripts/field-battle-interaction-screen.mjs` Chrome 1280×720 통과. 인간 걷기 재생, 파트너 보폭 프레임 변동, 방향키 네 방향의 바라보기, Q/E/R·메가 플레임 사거리/시전 자세를 확인했고 페이지 예외 0건. `npm run test` 105파일 222/222 통과, `npm run build` 통과(1.87MB JS 청크 경고).
 - 남은 문제: 정식 대기·이동 프레임 수, 파트너 종별 동작, 전용 공격·피격·회피 애니메이션과 장시간 실플레이는 남아 **Day 07은 부분 완료**다. 방향별 화면은 `docs/refinement/evidence/interaction-battle-facing-*.png`에 저장했다.
 
+## Refinement Day 08 추가 작업 — 가즈몬·쿠가몬 자체 제작 방향 시트 / 부분 완료 (2026-12-08)
+
+- 변경: `image_gen` 자체 제작 시안을 바탕으로 가즈몬 64px·쿠가몬 160px 네 방향 시트를 만들고 런타임 적 매핑에 연결했다. 가즈몬 필드 보폭도 새 시트에서 파생했다. 생성 원본·파생물·캐릭터 IP 분리를 `public/assets/licenses.csv`에 기록했다. 기존 팬 픽셀 산출물은 덮어쓰지 않았다.
+- 검증: `npm run art:day08-generate`, `npm run art:day08-check`, `npm run test` 105파일 222/222, `npm run build` 통과(1,869.97 kB JS 청크 경고), `node scripts/refinement-day08-screen.mjs` 통과. Chrome 1280×720에서 필드 합류, 숲의 가즈몬, 일반 전투, 쿠가몬 보스 미리보기를 확인했고 페이지 예외 0건. 증거 4장은 `docs/refinement/evidence/day-08-*.png`.
+- 남은 문제: 다른 8종의 팬 픽셀 시점·자세와 전용 공격/피격 그림, 쿠가몬 실제 스토리 조우, 사용자 직접 장시간 검수, 디지몬 캐릭터 배포 권한은 남아 **Day 08은 부분 완료**다.
+
 ## Refinement Day 17 — 17단계·30분 플레이 경로 통과 / 그래픽 품질 부분 완료 (2026-12-07)
 
 - 변경 파일: `src/components/GrowthHud.tsx`와 테스트, `src/data/items.ts`, `src/game/scenes/PrototypeScene.ts`와 테스트, 자체 제작 수집물 SVG 2개·`public/assets/licenses.csv`, `scripts/refinement-day17-screen.mjs`, `docs/MANUAL-TEST-CHECKLIST.md`·`docs/refinement/day-17.md`와 캡처 12장·세션 JSON.
